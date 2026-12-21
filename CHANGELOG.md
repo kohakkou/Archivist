@@ -34,6 +34,13 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.2.0 (2026-12-21)
+
+-   **Emblema novo:** a letra A com o losango do Archivist no lugar do traço, no cabeçalho, na
+    aba do navegador, no ícone do app instalado e nas imagens exportadas.
+-   **Prévia do link nova:** ao enviar o endereço do site num chat, a imagem mostra o nome, o
+    emblema e o atlas celeste da página inicial.
+
 ## 3.1.0 (2026-12-21)
 
 -   **O que falta para montar o deck:** quem tem cartas em binders vê, no topo do deck, quantas

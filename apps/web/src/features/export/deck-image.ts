@@ -16,6 +16,7 @@
  * consegue preencher nítida, ganha um desfoque intencional.
  */
 
+import { BRAND_MARK_PATH, BRAND_MARK_SIZE } from '../../ui/brand-mark-path';
 import { elementColor } from '../stats/element-colors';
 import { naturalSize, resample } from './image-resample';
 
@@ -292,7 +293,7 @@ export function fitText(
   return `${cut}…`;
 }
 
-/** Emblema do app (o desenho de `ui/BrandMark.tsx`): carta com um losango, `size`×`size`. */
+/** Emblema do app (o desenho de `ui/BrandMark.tsx`), `size`×`size`. */
 export function drawBrandMark(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -300,20 +301,12 @@ export function drawBrandMark(
   size: number,
   color: string,
 ) {
-  const k = size / 32;
+  const k = size / BRAND_MARK_SIZE;
   ctx.save();
-  ctx.strokeStyle = color;
+  ctx.translate(x, y);
+  ctx.scale(k, k);
   ctx.fillStyle = color;
-  ctx.lineWidth = 2 * k;
-  roundRect(ctx, x + 9 * k, y + 5 * k, 14 * k, 22 * k, 2.5 * k);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x + 16 * k, y + 10 * k);
-  ctx.lineTo(x + 19.4 * k, y + 16 * k);
-  ctx.lineTo(x + 16 * k, y + 22 * k);
-  ctx.lineTo(x + 12.6 * k, y + 16 * k);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fill(new Path2D(BRAND_MARK_PATH));
   ctx.restore();
 }
 

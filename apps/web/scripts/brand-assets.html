@@ -9,6 +9,10 @@
         src: url('CINZEL_URL') format('woff2');
         font-weight: 400 900;
       }
+      @font-face {
+        font-family: 'Alice';
+        src: url('ALICE_URL') format('woff2');
+      }
       * {
         box-sizing: border-box;
         margin: 0;
@@ -16,127 +20,70 @@
       body {
         background: transparent;
       }
+      /*
+       * Prévia do link: o frontispício do site. Tudo centrado, porque alguns
+       * mensageiros recortam a imagem num quadrado.
+       */
       .og {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         width: 1200px;
         height: 630px;
         overflow: hidden;
         background:
-          radial-gradient(760px 520px at 92% 0%, rgba(217, 184, 103, 0.22), transparent 70%),
-          radial-gradient(720px 560px at 0% 100%, rgba(96, 120, 210, 0.2), transparent 70%), #10131b;
-        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+          radial-gradient(720px 460px at 88% 0%, rgba(217, 184, 103, 0.2), transparent 70%),
+          radial-gradient(760px 540px at 6% 100%, rgba(132, 144, 234, 0.22), transparent 70%),
+          #10131b;
         color: #ece6d6;
       }
-      .og__panel {
+      /* Filete duplo das molduras do site. */
+      .og__frame {
         position: absolute;
-        left: 72px;
-        top: 76px;
-        width: 640px;
-        height: 478px;
-        padding: 56px 56px 48px;
-        border-radius: 32px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 140px),
-          rgba(23, 27, 38, 0.72);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.12),
-          0 40px 80px -30px rgba(0, 0, 0, 0.8);
+        inset: 22px;
+        border: 1.5px solid rgba(217, 184, 103, 0.5);
+        outline: 1px solid rgba(217, 184, 103, 0.24);
+        outline-offset: -9px;
       }
-      .og__eyebrow {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        font-family: 'Cinzel', serif;
-        font-weight: 600;
-        font-size: 22px;
-        letter-spacing: 6px;
-        color: #d9b867;
-      }
-      .og__eyebrow svg {
-        width: 34px;
-        height: 34px;
-      }
-      .og__name {
-        margin-top: 28px;
-        font-family: 'Cinzel', serif;
-        font-weight: 700;
-        font-size: 104px;
-        line-height: 1;
-        letter-spacing: 2px;
-        color: #f3ead2;
-      }
-      .og__rule {
-        width: 120px;
-        height: 3px;
-        margin-top: 30px;
-        border-radius: 2px;
-        background: linear-gradient(90deg, #d9b867, transparent);
-      }
-      .og__tagline {
-        margin-top: 26px;
-        font-size: 30px;
-        line-height: 1.35;
-        color: #cfc7b5;
-      }
-      .og__foot {
-        position: absolute;
-        left: 56px;
-        bottom: 40px;
-        font-size: 20px;
-        color: #a9a293;
-      }
-      .og__cards {
-        position: absolute;
-        right: 70px;
-        top: 120px;
-        width: 380px;
-        height: 420px;
-      }
-      .og__card {
-        position: absolute;
-        width: 220px;
-        height: 308px;
-        border-radius: 14px;
-        border: 2px solid rgba(217, 184, 103, 0.75);
-        background:
-          linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02) 45%),
-          rgba(31, 36, 50, 0.7);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.18),
-          0 30px 60px -24px rgba(0, 0, 0, 0.85);
-      }
-      .og__card::after {
-        content: '';
+      .og .orrery {
         position: absolute;
         left: 50%;
         top: 50%;
-        width: 56px;
-        height: 96px;
+        width: 860px;
+        height: 860px;
         transform: translate(-50%, -50%);
-        background: linear-gradient(180deg, #f0d488, #c9a24c);
-        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-        opacity: 0.9;
+        color: #d9b867;
+        opacity: 0.26;
+        /* Some atrás do nome e da frase, para nada encostar nas letras. */
+        mask-image: radial-gradient(470px 250px at 50% 54%, transparent 78%, #000 112%);
       }
-      .og__card--1 {
-        left: 0;
-        top: 40px;
-        transform: rotate(-12deg);
-        opacity: 0.55;
+      .og__mark {
+        position: relative;
+        width: 148px;
+        height: 148px;
       }
-      .og__card--2 {
-        left: 150px;
-        top: 30px;
-        transform: rotate(10deg);
-        opacity: 0.7;
+      .og__name {
+        position: relative;
+        margin-top: 14px;
+        font-family: 'Cinzel', serif;
+        font-weight: 600;
+        font-size: 146px;
+        line-height: 1.05;
+        letter-spacing: 1px;
+        background: linear-gradient(180deg, #f3ead2 30%, #b3b8f2);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
       }
-      .og__card--3 {
-        left: 78px;
-        top: 0;
-        background:
-          linear-gradient(115deg, transparent 30%, rgba(255, 228, 150, 0.35) 46%, transparent 62%),
-          linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%),
-          rgb(31, 36, 50);
+      .og__tagline {
+        position: relative;
+        margin-top: 22px;
+        font-family: 'Alice', serif;
+        font-size: 42px;
+        line-height: 1.2;
+        color: #e4dcc8;
       }
       /* Ícone da tela inicial: quadrado cheio (o iOS aplica a própria máscara arredondada). */
       .icon {
@@ -173,58 +120,28 @@
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f0d488" />
+          <stop offset="1" stop-color="#c9a24c" />
+        </linearGradient>
+      </defs>
+    </svg>
     <div class="og" id="og">
-      <div class="og__cards">
-        <div class="og__card og__card--1"></div>
-        <div class="og__card og__card--2"></div>
-        <div class="og__card og__card--3"></div>
-      </div>
-      <div class="og__panel">
-        <div class="og__eyebrow">
-          <svg viewBox="0 0 32 32">
-            <rect
-              x="9"
-              y="5"
-              width="14"
-              height="22"
-              rx="2.5"
-              fill="none"
-              stroke="#d9b867"
-              stroke-width="2"
-            />
-            <path d="M16 10l3.4 6-3.4 6-3.4-6z" fill="#d9b867" />
-          </svg>
-          GRAND ARCHIVE TCG
-        </div>
-        <div class="og__name">Archivist</div>
-        <div class="og__rule"></div>
-        <div class="og__tagline">Deckbuilder &amp; wantlists<br />for Grand Archive TCG</div>
-        <div class="og__foot">Fan project · card data from the official API</div>
-      </div>
+      ORRERY_SVG
+      <div class="og__frame"></div>
+      <svg class="og__mark" viewBox="0 0 32 32"><path d="MARK_PATH" fill="url(#gold)" /></svg>
+      <div class="og__name">Archivist</div>
+      <div class="og__tagline">Deckbuilder for Grand Archive TCG</div>
     </div>
     <div class="icon" id="icon"><img src="FAVICON_URL" alt="" /></div>
     <div class="icon icon--192" id="icon192"><img src="FAVICON_URL" alt="" /></div>
     <div class="icon icon--512" id="icon512"><img src="FAVICON_URL" alt="" /></div>
     <div class="maskable" id="maskable">
-      <!-- Só a carta dourada do favicon: o sistema já recorta o fundo em círculo/squircle. -->
-      <svg viewBox="8 4 16 24" width="196" height="294">
-        <defs>
-          <linearGradient id="mgold" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#f0d488" />
-            <stop offset="1" stop-color="#c9a24c" />
-          </linearGradient>
-        </defs>
-        <rect
-          x="9"
-          y="5.5"
-          width="14"
-          height="21"
-          rx="2.5"
-          fill="none"
-          stroke="url(#mgold)"
-          stroke-width="2"
-        />
-        <path d="M16 10.2l3.3 5.8-3.3 5.8-3.3-5.8z" fill="url(#mgold)" />
+      <!-- Só o emblema do favicon: o sistema já recorta o fundo em círculo/squircle. -->
+      <svg viewBox="0 0 32 32" width="316" height="316">
+        <path d="MARK_PATH" fill="url(#gold)" />
       </svg>
     </div>
   </body>

@@ -119,9 +119,11 @@ E2E_BASE_URL=http://localhost:3000/ bun run e2e      # em outro terminal
   disponível lá for antiga demais para o `bun.lock`, o log do build mostrará o erro na instalação.
 
 **Prévia do link e ícones:** `index.html` declara as meta tags Open Graph/Twitter com a imagem
-`https://archivist.moe/og.png` (URL absoluta, exigida pelas redes sociais). Se o
-endereço do site mudar, atualize `og:url` e `og:image`. As imagens são geradas por
-`bun run brand:assets`.
+`https://archivist.moe/og.png?v=N` (URL absoluta, exigida pelas redes sociais). Se o
+endereço do site mudar, atualize `og:url` e `og:image`. Ao trocar a imagem, suba o `N`: os
+mensageiros guardam a prévia pelo endereço da imagem. As imagens e o `favicon.svg` são gerados por
+`bun run brand:assets`, com o desenho do emblema em `apps/web/src/ui/brand-mark-path.ts` (o mesmo
+do cabeçalho e das imagens exportadas).
 
 ## 2.1 Formulário de contato na Vercel (2026-11-19)
 
