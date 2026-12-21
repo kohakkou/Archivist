@@ -121,8 +121,6 @@ export const en = {
     title: 'Archivist',
     eyebrow: 'Deckbuilder for Grand Archive TCG',
     facts: ['Free', 'No sign-up required', 'Works offline'],
-    /** Legenda das artes sorteadas (índice e convite final): qual carta está ali. */
-    artCaption: (name: string) => `Art: ${name}`,
     statsLabel: 'The catalog today',
     statCards: 'cards',
     statChampions: 'Champions',

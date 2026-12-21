@@ -4,7 +4,6 @@ import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContex
 import type { Messages } from '../../i18n/en';
 import { useI18n } from '../../i18n/store';
 import { routeHref, type Route } from '../../routing';
-import { BannerArt } from '../../ui/BannerArt';
 import { Frame, Rubric } from '../../ui/Ornaments';
 import { editionImageUrl } from '../catalog-browser/format';
 import { elementAccent } from '../stats/element-colors';
@@ -19,6 +18,9 @@ const LINKS: Readonly<Record<string, Route>> = {
   tierlists: { name: 'tierlists' },
   counter: { name: 'counter' },
 };
+
+/** Champions em leque no alto de cada grupo do índice. */
+const GROUP_CARDS = 3;
 
 interface Showcased {
   readonly name: string;
@@ -38,7 +40,7 @@ export function HomeIntro(props: { readonly actions: ReactNode; readonly closing
   // Sorteio fixo durante a visita (nada muda a cada renderização).
   const [seed] = useState(() => Math.random());
   const arts = useMemo(
-    () => pickChampions(data, seed, t.groups.length),
+    () => pickChampions(data, seed, t.groups.length * GROUP_CARDS),
     [data, seed, t.groups.length],
   );
 
@@ -62,7 +64,7 @@ type Group = Messages['home']['groups'][number];
 
 /**
  * Índice de recursos em abas: à esquerda os quatro grupos (número, nome e resumo), com
- * filete dourado no ativo; à direita, numa moldura, a arte de um Champion e os recursos do
+ * filete dourado no ativo; à direita, numa moldura, um leque de Champions e os recursos do
  * grupo. Os painéis inativos ficam no documento, ocultos (`hidden`). Setas, Home e End
  * trocam de aba (padrão de abas da WAI-ARIA, ativação automática).
  */
@@ -71,9 +73,8 @@ function FeatureTabs({
   arts,
 }: {
   readonly groups: readonly Group[];
-  readonly arts: readonly (Showcased | undefined)[];
+  readonly arts: readonly Showcased[];
 }) {
-  const { m } = useI18n();
   const [active, setActive] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const select = (index: number) => {
@@ -125,7 +126,7 @@ function FeatureTabs({
       </div>
       <Frame className="intro-tabs__frame" panelClassName="intro-tabs__panel">
         {groups.map((group, i) => {
-          const art = arts[i];
+          const cards = arts.slice(i * GROUP_CARDS, (i + 1) * GROUP_CARDS);
           return (
             <div
               key={group.title}
@@ -135,12 +136,23 @@ function FeatureTabs({
               aria-labelledby={`home-tab-${i}`}
               hidden={i !== active}
             >
-              <div className="intro-group__art" style={elementAccent(art?.elements ?? [])}>
-                <BannerArt imageUrl={art?.imageUrl} />
+              <div className="intro-group__art" style={elementAccent(cards[1]?.elements ?? [])}>
                 <span className="intro-group__name" aria-hidden="true">
                   {group.title}
                 </span>
-                {art && <span className="art-caption">{m.home.artCaption(art.name)}</span>}
+                <span className="intro-group__cards">
+                  {cards.map((card) => (
+                    <img
+                      key={card.name}
+                      src={card.imageUrl}
+                      alt=""
+                      width={500}
+                      height={700}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ))}
+                </span>
               </div>
               <ul className="intro-group__items">
                 {group.items.map((item) => {

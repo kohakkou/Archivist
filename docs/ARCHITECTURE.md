@@ -968,7 +968,8 @@ publicação em [`DEPLOYMENT.md`](DEPLOYMENT.md) §2.3.
   escolhe entre a apresentação (nada salvo) e o hub. Enquanto as listas carregam, nada é mostrado,
   para não piscar a apresentação para quem já tem dados.
   - **Apresentação (`HomeIntro.tsx`):** a história em capítulos (`HomeStory.tsx`, §5.30) e, no
-    fim, o índice com um Champion sorteado por grupo (`pickChampions`). Números do catálogo contados
+    fim, o índice com três Champions sorteados por grupo (`pickChampions`), em cartas inteiras e
+    sempre menores que os 500 × 700 originais (a ilustração esticada pela faixa ficava pixelada). Números do catálogo contados
     das cartas carregadas. Índice de recursos vindo de `m.home.groups` (grupo → itens;
     `link` opcional mapeado para uma rota em `LINKS`). Estilo editorial: sem caixa de vidro, sem
     texto em degradê e sem grade de ícones; grupos numerados separados por filetes.
@@ -1280,8 +1281,7 @@ lente). Isso inclui 1024×768 (antes quebrava em duas linhas) e 1100–1339 px c
 Conferido sem rolagem horizontal em 800×600, 844×390, 1024×768, 1100×825, 1280×800 e 1280×960;
 `e2e:account` e `e2e:binders` medem o cabeçalho também em 1024 e 1099 px.
 
-**Legendas e polimento:** as artes sorteadas do índice levam uma legenda
-(`.art-caption`, "Arte: nome da carta") no canto, sobre a arte. Uma
+**Polimento:** uma
 auditoria de geometria (sobreposição de irmãos, filho saindo do pai, texto cortado, padding
 assimétrico e conteúdo fora do centro em botões, em 1440, 1280, 1024, 800 e 390 px, temas
 escuro e claro, em todas as telas principais) guiou os ajustes listados no CHANGELOG da 2.0.0.

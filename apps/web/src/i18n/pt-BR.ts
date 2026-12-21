@@ -118,8 +118,6 @@ export const ptBR: Messages = {
     title: 'Archivist',
     eyebrow: 'Deckbuilder para Grand Archive TCG',
     facts: ['Gratuito', 'Sem cadastro necessário', 'Funciona offline'],
-    /** Legenda das artes sorteadas (índice e convite final): qual carta está ali. */
-    artCaption: (name: string) => `Arte: ${name}`,
     statsLabel: 'O catálogo hoje',
     statCards: 'cartas',
     statChampions: 'Champions',

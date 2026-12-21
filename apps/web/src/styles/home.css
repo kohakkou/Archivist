@@ -257,54 +257,68 @@
   padding: var(--space-4);
 }
 
-/* Faixa com a arte de um Champion no alto do painel, com o nome do grupo sobre ela. */
+/*
+ * Alto do painel: o nome do grupo e três cartas saindo de trás do filete. As cartas aparecem
+ * inteiras e sempre menores que o original (as imagens oficiais têm 500 × 700): esticar a
+ * ilustração pela faixa a deixava pixelada em qualquer tela.
+ */
 .intro-group__art {
   position: relative;
-  height: 132px;
+  display: flex;
+  align-items: flex-end;
+  height: 164px;
   overflow: hidden;
   /* Concêntrico com o painel (raio da moldura − respiro), igual nos quatro cantos. */
   border-radius: var(--radius-sm);
-  background: linear-gradient(150deg, var(--surface-3), var(--surface-2));
-}
-
-.intro-group__art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.62), transparent 70%);
-}
-
-/*
- * Legenda das artes sorteadas do índice: qual carta está ali. Pequena, no canto de baixo à direita, sobre a arte.
- */
-.art-caption {
-  position: absolute;
-  z-index: 1;
-  right: var(--space-3);
-  bottom: var(--space-2);
-  max-width: calc(100% - 2 * var(--space-3));
-  overflow: hidden;
-  font-size: 0.6875rem;
-  line-height: 1.3;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  /* Sobre a arte, igual nos três temas. */
-  color: rgb(246 241 228 / 0.85);
-  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+  border-bottom: 1px solid var(--border-strong);
+  background:
+    radial-gradient(
+      360px 220px at calc(100% - 190px) 100%,
+      color-mix(in srgb, var(--element-1, var(--accent)) 24%, transparent),
+      transparent
+    ),
+    var(--surface-2);
 }
 
 .intro-group__name {
-  position: absolute;
-  z-index: 1;
-  left: var(--space-6);
-  bottom: var(--space-4);
+  padding: var(--space-4) var(--space-6);
   font-family: var(--font-heading);
   font-size: 1.875rem;
   line-height: 1;
-  /* Sobre a arte, igual nos três temas (como as sombras de carta). */
-  color: #f6f1e4;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.5);
+  color: var(--text);
+}
+
+.intro-group__cards {
+  --card-w: 132px;
+  position: absolute;
+  right: calc(var(--space-6) + 12px);
+  bottom: 0;
+  width: calc(var(--card-w) * 2.3);
+  height: 100%;
+}
+
+.intro-group__cards img {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  width: var(--card-w);
+  height: auto;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+  rotate: -7deg;
+}
+
+.intro-group__cards img:nth-child(2) {
+  z-index: 1;
+  top: 14px;
+  left: calc(var(--card-w) * 0.65);
+  rotate: none;
+}
+
+.intro-group__cards img:nth-child(3) {
+  left: calc(var(--card-w) * 1.3);
+  rotate: 7deg;
 }
 
 .intro-group__items {
@@ -416,12 +430,21 @@
   }
 
   .intro-group__art {
-    height: 104px;
+    height: 116px;
   }
 
   .intro-group__name {
-    left: var(--space-4);
-    font-size: 1.5rem;
+    padding: var(--space-3);
+    font-size: 1.375rem;
+  }
+
+  .intro-group__cards {
+    --card-w: 84px;
+    right: var(--space-3);
+  }
+
+  .intro-group__cards img {
+    top: 20px;
   }
 
   .intro-group__items {
