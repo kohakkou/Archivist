@@ -9,11 +9,14 @@ import {
   countZone,
   refreshNameSnapshots,
   assertNameAllowed,
+  changeQuantity,
   renameDeck,
   setFormat,
+  setQuantity,
   type CatalogCard,
   type Deck,
   type DeckId,
+  type ZoneId,
 } from '@ga-deckbuilder/core';
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
@@ -37,6 +40,8 @@ import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { FINE_POINTER_QUERY, PHONE_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
 import { CatalogPane } from '../../ui/CatalogPane';
 import { useCatalogCollapsed } from '../../ui/catalog-pane';
+import { useCardShortcuts } from './useCardShortcuts';
+import { useDeckOwnership, useOwnedCounts } from '../binders/useCollection';
 import { ADD_TARGETS, useZoneTargeting, type AddTarget } from './zone-targeting';
 import type { WantAddMode } from '../wantlists/AddToWantlist';
 import type { BinderAddMode } from '../binders/AddToBinder';
@@ -136,7 +141,11 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
   const [versionsOpen, setVersionsOpen] = useState(false);
   const exportReady = useOpenedOnce(exporting);
   const versionsReady = useOpenedOnce(versionsOpen);
-  const [sendingWants, setSendingWants] = useState(false);
+  // "Para a wantlist": o deck inteiro (menu) ou só o que falta (painel da coleção).
+  const [sendingWants, setSendingWants] = useState<'all' | 'missing' | null>(null);
+  const owned = useOwnedCounts();
+  const ownership = useDeckOwnership(deck, owned);
+  const [collectionOpen, setCollectionOpen] = useState(false);
   const [drag, setDrag] = useState<CardDrag | null>(null);
   const [busy, setBusy] = useState(false);
   const [deckError, setDeckError] = useState<string | null>(null);
@@ -165,6 +174,38 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
       });
   };
 
+  /** Tira uma cópia; a última some da lista, então o aviso oferece desfazer. */
+  const removeOne = (cardId: string, zone: ZoneId) => {
+    const entry = deck.zones[zone].find((e) => e.cardId === cardId);
+    if (!entry) return;
+    const name = data?.byId.get(cardId)?.name ?? entry.nameSnapshot;
+    apply(
+      (d) => changeQuantity(d, zone, cardId, -1),
+      entry.quantity === 1 ? { notice: t.removed(name, ZONES[zone].label) } : {},
+    );
+  };
+
+  // 0–9 e +/− na carta apontada, no catálogo (destino escolhido) ou no deck (a própria zona).
+  useCardShortcuts(!readOnly && !viewing, ({ cardId, zone: from }, change) => {
+    const card = data?.byId.get(cardId);
+    const zone = from ?? (card ? targeting.resolve(card, target).zone : null);
+    if (!zone) return;
+    const entry = deck.zones[zone].find((e) => e.cardId === cardId);
+    const name = card?.name ?? entry?.nameSnapshot ?? '';
+    const current = entry?.quantity ?? 0;
+    if ('delta' in change && change.delta === -1) return removeOne(cardId, zone);
+    const next = 'set' in change ? change.set : current + 1;
+    if (next === current) return;
+    const label = ZONES[zone].label;
+    apply(
+      (d) =>
+        d.zones[zone].some((e) => e.cardId === cardId)
+          ? setQuantity(d, zone, cardId, next)
+          : addCard(d, zone, { cardId, name }, next),
+      { notice: next === 0 ? t.removed(name, label) : t.quantitySet(next, name, label) },
+    );
+  });
+
   const deckAdd: DeckAddOptions | undefined = readOnly
     ? undefined
     : {
@@ -177,6 +218,10 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
           return zone ? (deck.zones[zone].find((e) => e.cardId === card.id)?.quantity ?? 0) : 0;
         },
         onAdd: (card) => addTo(card, target),
+        onRemove: (card) => {
+          const { zone } = targeting.resolve(card, target);
+          if (zone) removeOne(card.id, zone);
+        },
         // "Adicionar em…": os destinos que não são o do botão principal.
         alternatives: {
           options: (card) =>
@@ -282,7 +327,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
         className="more-menu__item"
         title={t.toWantlistTitle}
         disabled={isEmpty}
-        onClick={() => setSendingWants(true)}
+        onClick={() => setSendingWants('all')}
       >
         {t.toWantlist}
       </button>
@@ -413,9 +458,11 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
       )}
 
       <SendToWantlistDialog
-        open={sendingWants}
-        onClose={() => setSendingWants(false)}
+        open={sendingWants !== null}
+        onClose={() => setSendingWants(null)}
         deck={deck}
+        owned={owned}
+        missingOnly={sendingWants === 'missing'}
       />
 
       {deckError && (
@@ -490,7 +537,14 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
               )}
             </div>
           )}
-          <DeckSummary deck={deck} report={validation} formatLabel={labelOf(deck.format)} />
+          <DeckSummary
+            deck={deck}
+            report={validation}
+            formatLabel={labelOf(deck.format)}
+            ownership={ownership}
+            onSendMissing={() => setSendingWants('missing')}
+            onCollectionOpen={setCollectionOpen}
+          />
           <div className="deck-toolbar">
             <EditModeToggle mode={editMode} onChange={changeEditMode} />
             {!viewing && (
@@ -550,6 +604,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
             drag={drag}
             onDragChange={setDrag}
             organization={organization}
+            ownership={collectionOpen ? ownership : null}
           />
         </section>
       </div>

@@ -34,6 +34,23 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.1.0 (2026-12-21)
+
+-   **O que falta para montar o deck:** quem tem cartas em binders vê, no topo do deck, quantas
+    cópias já tem ("Você tem 68 de 75"). Ao abrir, a lista do que falta, as cartas marcadas no
+    próprio deck e um botão para enviar só as que faltam para uma wantlist. Vale qualquer
+    edição, acabamento e condição; enviar de novo não repete os pedidos. Funciona também num
+    deck aberto por link.
+-   **"Já tenho" na wantlist:** passa a carta para um binder e a tira da lista de uma vez, com
+    Desfazer para as duas coisas.
+-   **Montar o deck pelo teclado:** com o mouse numa carta (na busca ou no deck), 0 a 9 define
+    quantas cópias e + ou − soma ou tira uma. Estão na janela de atalhos (tecla `?`).
+-   **Tirar cartas pela busca:** cartas que já estão no deck ganham um "−" na grade, sem
+    precisar ir até a aba do deck no celular.
+-   **Correções no celular:** o cabeçalho do editor não pula mais de linha a cada alteração, e
+    a seta não fica mais em cima de "Mão de exemplo". Opções de texto longo nos diálogos não
+    passam mais da borda.
+
 ## 3.0.0 (2026-12-17)
 
 -   **Conecte o Claude à sua conta:** o Archivist agora tem um conector para o Claude (no site,

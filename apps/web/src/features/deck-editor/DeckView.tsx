@@ -18,6 +18,7 @@ import {
   type CatalogFacets,
   type Deck,
   type DeckEntry,
+  type DeckOwnership,
   type GroupLabel,
   type ZoneId,
 } from '@ga-deckbuilder/core';
@@ -36,6 +37,7 @@ import type { WantAddMode } from '../wantlists/AddToWantlist';
 import type { BinderAddMode } from '../binders/AddToBinder';
 import { beginCardDrag, dragEffect, isCardDrag, type CardDrag } from './card-drag';
 import { SideboardPoints } from './SideboardPoints';
+import { shortcutTarget } from './useCardShortcuts';
 
 import type { DeckViewMode } from '../../ui/ViewModeToggle';
 import { Bump } from '../../ui/Bump';
@@ -67,6 +69,8 @@ interface DeckViewProps {
   readonly onDragChange?: (drag: CardDrag | null) => void;
   /** Agrupar e ordenar dentro de cada zona (spec 05); só apresentação. */
   readonly organization?: ListOrganization;
+  /** Marca as cartas que faltam na coleção (painel "Coleção" aberto). */
+  readonly ownership?: DeckOwnership | null;
 }
 
 /** Dados de exibição de uma entrada do deck, comuns às duas visualizações. */
@@ -83,6 +87,8 @@ interface EntryView {
   readonly moveTargets: readonly ZoneId[];
   readonly misplaced: boolean;
   readonly issues: readonly string[];
+  /** "tem 2 de 4", só quando falta alguma cópia e o painel da coleção está aberto. */
+  readonly missing: string | null;
 }
 
 /** Deck separado por zona, em imagens (padrão) ou lista compacta. */
@@ -99,6 +105,7 @@ export function DeckView({
   drag = null,
   onDragChange,
   organization = DEFAULT_LIST_ORGANIZATION,
+  ownership = null,
 }: DeckViewProps) {
   const [selected, setSelected] = useState<{ card: CatalogCard; zone: ZoneId } | null>(null);
   const [over, setOver] = useState<ZoneId | null>(null);
@@ -120,6 +127,7 @@ export function DeckView({
     const edition = card
       ? (card.editions.find((e) => e.id === entry.editionId) ?? getDefaultEdition(card))
       : null;
+    const owned = ZONES[zone].official ? ownership?.byCard.get(entry.cardId) : undefined;
     return {
       entry,
       zone,
@@ -132,6 +140,7 @@ export function DeckView({
       moveTargets: targeting.moveTargets(card, zone),
       misplaced: targeting.isMisplaced(card, zone),
       issues: issueBadges(entry.cardId, zone),
+      missing: owned && owned.missing > 0 ? m.collection.badge(owned.owned, owned.needed) : null,
     };
   };
 
@@ -436,6 +445,7 @@ function EntryBadges({ view }: { readonly view: EntryView }) {
           {issue}
         </span>
       ))}
+      {view.missing && <span className="badge badge--missing">{view.missing}</span>}
     </>
   );
 }
@@ -538,7 +548,12 @@ function ImageTile(props: EntryProps) {
   );
   const t = useI18n().m.deckView;
   return (
-    <li className="deck-tile" data-copies={Math.min(entry.quantity, 4)} {...dragSource(props)}>
+    <li
+      className="deck-tile"
+      data-copies={Math.min(entry.quantity, 4)}
+      {...shortcutTarget(entry.cardId, view.zone)}
+      {...dragSource(props)}
+    >
       <div className="deck-tile__media">
         {card ? (
           <button
@@ -577,7 +592,7 @@ function ListRow(props: EntryProps & { readonly catalogLoaded: boolean }) {
   const { m } = useI18n();
   const t = m.deckView;
   return (
-    <li className="deck-entry" {...dragSource(props)}>
+    <li className="deck-entry" {...shortcutTarget(entry.cardId, zone)} {...dragSource(props)}>
       <span className="deck-entry__name">
         {card ? (
           <button type="button" className="text-button" onClick={() => onOpen(card)}>

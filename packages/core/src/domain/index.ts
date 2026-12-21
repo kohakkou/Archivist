@@ -18,4 +18,5 @@ export * from './tournament-repository';
 export * from './binder';
 export * from './binder-repository';
 export * from './binder-view';
+export * from './collection';
 export * from './limits';

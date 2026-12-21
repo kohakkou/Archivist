@@ -423,6 +423,7 @@ export const ptBR: Messages = {
         : `Nenhuma carta tem “${text}” no nome. Confira a grafia ou marque “Buscar também no texto”.`,
     showMore: (n) => `Mostrar mais (${n} restantes)`,
     inZone: (n, zone) => `${n} em ${zone}`,
+    removeFrom: (zone) => `Tirar uma de ${zone}`,
     addCardTo: (card, zone) => `Adicionar ${card} em ${zone}`,
     addTo: (zone) => `Adicionar em ${zone}`,
     imageUnavailable: 'Imagem indisponível',
@@ -646,6 +647,7 @@ export const ptBR: Messages = {
     added: (name, zone) => `${name} adicionada em ${zone}`,
     removed: (name, zone) => `${name} removida de ${zone}`,
     moved: (n, name, zone) => `${n}× ${name} movida(s) para ${zone}`,
+    quantitySet: (n, name, zone) => `${n}× ${name} em ${zone}`,
     dismiss: 'Fechar aviso',
     toWantlist: 'Para a wantlist',
     toWantlistTitle: 'Enviar as cartas deste deck para uma wantlist',
@@ -1267,6 +1269,19 @@ export const ptBR: Messages = {
     label: 'Resumo do deck',
   },
 
+  collection: {
+    title: 'Coleção',
+    summary: (owned, needed) => `Você tem ${owned} de ${needed}`,
+    complete: 'Você tem todas as cartas deste deck.',
+    missingLead: (n) => `${plural(n, 'carta falta', 'cartas faltam')} nos seus binders.`,
+    sendMissing: 'Enviar as que faltam para uma wantlist',
+    list: (n) => `Lista (${plural(n, 'carta diferente', 'cartas diferentes')})`,
+    ownedOf: (owned, needed) => `${owned} de ${needed}`,
+    badge: (owned, needed) => `tem ${owned} de ${needed}`,
+    basis:
+      'Vale qualquer edição, acabamento e condição. Tokens e Maybeboard ficam de fora. Cada deck é contado sozinho: cópias usadas em outro deck também contam aqui.',
+  },
+
   listOrganization: {
     toggle: 'Organizar',
     toggleLabel: 'Agrupar e ordenar a lista do deck',
@@ -1721,6 +1736,12 @@ export const ptBR: Messages = {
     defaultName: (deck) => `Wants: ${deck}`,
     zones: 'Zonas',
     keepEditions: 'Pedir as versões escolhidas no deck (senão, qualquer versão)',
+    missingOnly: 'Só as cópias que faltam nos meus binders',
+    missingNote: 'O que a wantlist já pede é descontado: enviar de novo não repete os pedidos.',
+    doneMissing: (n, wantlist) =>
+      n === 0
+        ? `“${wantlist}” já pedia tudo o que falta.`
+        : `“${wantlist}” atualizada: ${plural(n, 'cópia adicionada', 'cópias adicionadas')}.`,
     maxNote:
       'Uma carta que já está na wantlist fica com a maior quantidade: enviar o mesmo deck de novo não dobra os pedidos.',
     submit: (n) => `Enviar ${plural(n, 'carta', 'cartas')}`,
@@ -1771,6 +1792,11 @@ export const ptBR: Messages = {
     removeOne: (name) => `Remover uma cópia de ${name}`,
     addOne: (name) => `Adicionar uma cópia de ${name}`,
     remove: (name) => `Remover ${name} da wantlist`,
+    haveIt: 'Já tenho',
+    haveItLabel: (name) => `Já tenho: passar ${name} para um binder`,
+    receiveTitle: (name) => `Já tenho: ${name}`,
+    receiveIntro: 'As cópias entram no binder e saem desta wantlist.',
+    received: (n, name, binder) => `${n}× ${name} em “${binder}”`,
   },
 
   binderErrors: {
@@ -2053,6 +2079,8 @@ export const ptBR: Messages = {
     open: 'Atalhos de teclado',
     title: 'Atalhos de teclado',
     search: 'Ir para a busca de cartas (catálogo e editor de deck)',
+    setCopies: 'No editor de deck, com o mouse numa carta: definir quantas cópias',
+    stepCopies: 'No editor de deck, com o mouse numa carta: somar ou tirar uma cópia',
     undo: 'Desfazer a última alteração (editores de deck e wantlist)',
     redo: 'Refazer (também Ctrl+Y no Windows)',
     escape: 'Fechar diálogos e menus; cancelar um arrastar',

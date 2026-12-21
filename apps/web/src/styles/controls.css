@@ -224,6 +224,15 @@ input[type='radio'] {
   white-space: nowrap;
 }
 
+/* Em diálogos, uma opção de texto longo quebra linha em vez de passar da borda. */
+.modal .checkbox {
+  white-space: normal;
+}
+
+.modal .checkbox input {
+  flex: none;
+}
+
 .chip-group {
   border: none;
   margin: 0;

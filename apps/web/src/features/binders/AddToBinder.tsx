@@ -9,6 +9,7 @@ import {
   countBinderCards,
   countBinderOf,
   getDefaultEdition,
+  type Binder,
   type BinderCardInput,
   type BinderCondition,
   type BinderFinish,
@@ -53,11 +54,17 @@ export function AddToBinder({
   card,
   edition,
   mode,
+  received,
 }: {
   readonly card: CatalogCard;
   /** Edição em exibição no diálogo: o padrão do formulário. */
   readonly edition: CardEdition | null;
   readonly mode: BinderAddMode;
+  /** "Já tenho" da wantlist: quantas cópias eram pedidas e o que fazer ao guardá-las. */
+  readonly received?: {
+    readonly quantity: number;
+    readonly onAdded: (binder: Binder, card: BinderCardInput, quantity: number) => void;
+  };
 }) {
   const { m } = useI18n();
   const t = m.binderAdd;
@@ -65,7 +72,8 @@ export function AddToBinder({
   const [editionId, setEditionId] = useState(fallback?.id ?? '');
   const [finish, setFinish] = useState<BinderFinish>(DEFAULT_BINDER_FINISH);
   const [condition, setCondition] = useState<BinderCondition>(DEFAULT_BINDER_CONDITION);
-  const [quantity, setQuantity] = useState(1);
+  const maxQuantity = received?.quantity ?? BINDER_QUANTITY_MAX;
+  const [quantity, setQuantity] = useState(received?.quantity ?? 1);
   const [note, setNote] = useState('');
   const [picker, setPicker] = useState<PickerValue>(UNPICKED);
   const [busy, setBusy] = useState(false);
@@ -103,6 +111,7 @@ export function AddToBinder({
         note,
       );
       rememberBinder(binder.id);
+      if (received) return received.onAdded(binder, input, quantity);
       setPicker({
         id: binder.id,
         newName: '',
@@ -183,11 +192,11 @@ export function AddToBinder({
             type="number"
             inputMode="numeric"
             min={1}
-            max={BINDER_QUANTITY_MAX}
+            max={maxQuantity}
             value={quantity}
             onChange={(e) => {
               const n = Math.trunc(Number(e.target.value));
-              setQuantity(Number.isFinite(n) ? Math.min(BINDER_QUANTITY_MAX, Math.max(1, n)) : 1);
+              setQuantity(Number.isFinite(n) ? Math.min(maxQuantity, Math.max(1, n)) : 1);
             }}
           />
         </div>

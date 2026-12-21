@@ -1,11 +1,19 @@
-import { useState, type FormEvent } from 'react';
-import { ZONES, countWants, countZone, type Deck, type ZoneId } from '@ga-deckbuilder/core';
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  ZONES,
+  countWants,
+  countZone,
+  deckOwnership,
+  type Deck,
+  type OwnedCounts,
+  type ZoneId,
+} from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
 import { describeWantlistError } from '../../i18n/wantlist-errors';
 import { routeHref } from '../../routing';
 import { Modal } from '../../ui/Modal';
 import { displayZones } from '../deck-editor/zone-targeting';
-import { sendDeckToWantlist } from './wantlist-actions';
+import { sendDeckToWantlist, sendMissingToWantlist } from './wantlist-actions';
 import {
   UNPICKED,
   WantlistPicker,
@@ -22,19 +30,28 @@ interface SendToWantlistDialogProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly deck: Deck;
+  /** Cópias possuídas; `null` sem coleção (a opção "só o que falta" não aparece). */
+  readonly owned: OwnedCounts | null;
+  /** Abre com "só o que falta" marcado (painel da coleção). */
+  readonly missingOnly: boolean;
 }
 
 /** Editor de deck → "Enviar à wantlist": leva as cartas (por zona) para uma wantlist. */
-export function SendToWantlistDialog({ open, onClose, deck }: SendToWantlistDialogProps) {
+export function SendToWantlistDialog({ open, onClose, ...form }: SendToWantlistDialogProps) {
   const t = useI18n().m.sendToWantlist;
   return (
     <Modal open={open} title={t.title} onClose={onClose}>
-      {open && <SendForm deck={deck} onClose={onClose} />}
+      {open && <SendForm {...form} onClose={onClose} />}
     </Modal>
   );
 }
 
-function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: () => void }) {
+function SendForm({
+  deck,
+  onClose,
+  owned,
+  missingOnly: startMissingOnly,
+}: Omit<SendToWantlistDialogProps, 'open'>) {
   const { m } = useI18n();
   const t = m.sendToWantlist;
   const available = displayZones(deck).filter((z) => deck.zones[z].length > 0);
@@ -42,13 +59,20 @@ function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: ()
     available.filter((z) => !PERSONAL_ZONES.includes(z)),
   );
   const [keepEditions, setKeepEditions] = useState(false);
+  const [missingChecked, setMissingOnly] = useState(startMissingOnly);
+  const collection = missingChecked ? owned : null;
+  const missing = useMemo(
+    () => (collection ? deckOwnership(deck, collection).missingByZone : null),
+    [deck, collection],
+  );
+  const countOf = (zone: ZoneId) => (missing ? missing[zone] : countZone(deck, zone));
   const [picker, setPicker] = useState<PickerValue>(UNPICKED);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const saved = useSavedWantlists();
   const defaultName = t.defaultName(deck.name);
-  const copies = zones.reduce((sum, zone) => sum + countZone(deck, zone), 0);
+  const copies = zones.reduce((sum, zone) => sum + countOf(zone), 0);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -56,18 +80,24 @@ function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: ()
     setError(null);
     setDone(null);
     try {
-      const { wantlist, changed } = await sendDeckToWantlist(
-        pickerTarget(picker, defaultName),
-        deck,
-        { zones, keepEditions },
-      );
+      const target = pickerTarget(picker, defaultName);
+      const options = { zones, keepEditions };
+      const { wantlist, text } = collection
+        ? await sendMissingToWantlist(target, deck, collection, options).then((r) => ({
+            wantlist: r.wantlist,
+            text: t.doneMissing(r.added, r.wantlist.name),
+          }))
+        : await sendDeckToWantlist(target, deck, options).then((r) => ({
+            wantlist: r.wantlist,
+            text: t.done(r.changed, r.wantlist.name),
+          }));
       rememberWantlist(wantlist.id);
       setPicker({
         id: wantlist.id,
         newName: '',
         label: m.wantAdd.option(wantlist.name, countWants(wantlist)),
       });
-      setDone({ id: wantlist.id, text: t.done(changed, wantlist.name) });
+      setDone({ id: wantlist.id, text });
     } catch (e) {
       setError(describeWantlistError(e));
     } finally {
@@ -85,6 +115,16 @@ function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: ()
         onChange={setPicker}
         newNamePlaceholder={defaultName}
       />
+      {owned && (
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={missingChecked}
+            onChange={(e) => setMissingOnly(e.target.checked)}
+          />
+          {t.missingOnly}
+        </label>
+      )}
       <fieldset className="radio-group">
         <legend className="field__label">{t.zones}</legend>
         {available.map((zone) => (
@@ -100,7 +140,7 @@ function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: ()
                 )
               }
             />
-            {ZONES[zone].label} ({countZone(deck, zone)})
+            {ZONES[zone].label} ({countOf(zone)})
           </label>
         ))}
       </fieldset>
@@ -112,7 +152,7 @@ function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: ()
         />
         {t.keepEditions}
       </label>
-      <p className="muted small">{t.maxNote}</p>
+      <p className="muted small">{collection ? t.missingNote : t.maxNote}</p>
       {error && (
         <p className="alert alert--error" role="alert">
           {error}
@@ -133,7 +173,7 @@ function SendForm({ deck, onClose }: { readonly deck: Deck; readonly onClose: ()
         <button type="button" className="button button--secondary" onClick={onClose}>
           {m.common.close}
         </button>
-        <button type="submit" className="button" disabled={busy || zones.length === 0}>
+        <button type="submit" className="button" disabled={busy || copies === 0}>
           {t.submit(copies)}
         </button>
       </div>

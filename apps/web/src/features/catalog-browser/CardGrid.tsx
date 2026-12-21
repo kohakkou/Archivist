@@ -3,8 +3,9 @@ import type { CardSearchResult } from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
 import { CardImage } from '../../ui/CardImage';
 import { foilTier } from '../../ui/foil';
-import { PlusIcon } from '../../ui/icons';
+import { MinusIcon, PlusIcon } from '../../ui/icons';
 import type { CardSize } from '../../ui/useCardSize';
+import { shortcutTarget } from '../deck-editor/useCardShortcuts';
 import type { DeckAddOptions } from './CatalogBrowser';
 import { editionImageUrl } from './format';
 
@@ -64,6 +65,7 @@ export function CardGrid({
             <li
               key={card.id}
               className="card-grid__item"
+              {...(deck?.onRemove ? shortcutTarget(card.id, null) : {})}
               draggable={deck?.drag ? true : undefined}
               onDragStart={deck?.drag ? (event) => deck.drag?.start(event, card) : undefined}
               onDragEnd={deck?.drag?.end}
@@ -113,6 +115,17 @@ export function CardGrid({
                     >
                       ⊘
                     </span>
+                  )}
+                  {deck.onRemove && inDeck > 0 && destination.label !== null && (
+                    <button
+                      type="button"
+                      className="card-tile__remove"
+                      aria-label={m.deckView.removeOne(card.name, destination.label)}
+                      title={t.removeFrom(destination.label)}
+                      onClick={() => deck.onRemove?.(card)}
+                    >
+                      <MinusIcon />
+                    </button>
                   )}
                 </>
               )}

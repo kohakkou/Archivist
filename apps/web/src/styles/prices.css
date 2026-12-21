@@ -315,3 +315,9 @@
 .badge--warn {
   color: var(--warn);
 }
+
+/* Falta na coleção: informação, não erro. */
+.badge--missing {
+  color: var(--text);
+  background: var(--surface-2);
+}

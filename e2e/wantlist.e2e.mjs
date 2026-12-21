@@ -307,6 +307,8 @@ async function closeDialog(page) {
 
   // ---------- Pelo catálogo ----------
   await page.goto(`${BASE}#/catalog`);
+  // O editor da wantlist também tem uma busca: sem esperar ele sair, o texto pode ir para ela.
+  await waitFor(page, () => !document.querySelector('.want-entry'));
   const catalogDialog = await openCard(page, 'Lost in Thought');
   // A wantlist é ação secundária no detalhe da carta: começa recolhida, depois do texto.
   ok(

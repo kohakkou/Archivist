@@ -189,9 +189,13 @@
     flex: 1 1 100%;
   }
 
-  /* As bases forçam a quebra: nome na linha do "← Meus decks", formato na seguinte. */
+  /*
+   * As bases forçam a quebra: nome na linha do "← Meus decks", formato na seguinte. A do
+   * nome reserva a seta (36px) e o estado mais largo ("Salvando…"): com uma base fixa, em
+   * 360 px o estado descia e o cabeçalho pulava uma linha a cada alteração.
+   */
   .editor-header .field--grow {
-    flex: 1 1 200px;
+    flex: 1 1 calc(100% - 148px);
     min-width: 0;
   }
 

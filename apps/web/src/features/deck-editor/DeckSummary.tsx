@@ -1,13 +1,14 @@
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Bump } from '../../ui/Bump';
-import type { Deck, ValidationReport } from '@ga-deckbuilder/core';
+import type { Deck, DeckOwnership, ValidationReport } from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
 import { PriceDetails, useDeckPrice, usePriceSummary } from '../prices/PricePanel';
 import { lazyNamed } from '../../ui/lazy';
+import { CollectionDetails, useCollectionSummary } from './CollectionDetails';
 import { StatsDetails, useStatsSummary } from './stats';
 import { ValidationDetails, useValidationHeadline } from './validation';
 
-type Section = 'validation' | 'stats' | 'price' | 'hand';
+type Section = 'validation' | 'stats' | 'price' | 'collection' | 'hand';
 
 /**
  * Faixa de resumo do deck (editor e deck compartilhado): validade,
@@ -15,6 +16,8 @@ type Section = 'validation' | 'stats' | 'price' | 'hand';
  * detalhes num painel logo abaixo (um de cada vez). Como no painel antigo, a
  * validação abre sozinha quando o deck fica inválido e fecha quando fica
  * válido; a mudança é anunciada por uma região `role="status"`.
+ *
+ * "Coleção" só aparece para quem tem cartas em binders (`ownership` não nulo).
  */
 // Mão de exemplo e mesa de teste: código separado, baixa ao abrir o painel.
 const SampleHandPanel = lazyNamed(() => import('../sample-hand/SampleHand'), 'SampleHandPanel');
@@ -23,24 +26,37 @@ export function DeckSummary({
   deck,
   report,
   formatLabel,
+  ownership,
+  onSendMissing,
+  onCollectionOpen,
 }: {
   readonly deck: Deck;
   readonly report: ValidationReport;
   readonly formatLabel: string;
+  readonly ownership: DeckOwnership | null;
+  readonly onSendMissing: () => void;
+  /** O painel da coleção abriu ou fechou (o deck marca as cartas que faltam). */
+  readonly onCollectionOpen: (open: boolean) => void;
 }) {
   const { m } = useI18n();
   const headline = useValidationHeadline(report, formatLabel);
   const statsSummary = useStatsSummary(deck);
   const price = useDeckPrice(deck);
   const priceSummary = usePriceSummary(price);
+  const collectionSummary = useCollectionSummary(ownership);
   const panelId = useId();
   const status = report.status;
   // Deck recém-criado (vazio): o convite "Este deck está vazio" já orienta; os erros
   // esperados ficam na faixa, sem abrir sozinhos. Com cartas, um deck inválido abre a validação.
   const empty = Object.values(deck.zones).every((zone) => zone.length === 0);
-  const [open, setOpen] = useState<Section | null>(
+  const [chosen, setOpen] = useState<Section | null>(
     status !== 'valid' && !empty ? 'validation' : null,
   );
+
+  // A coleção pode sumir com o painel aberto (ex.: binder excluído em outra aba).
+  const open = chosen === 'collection' && !ownership ? null : chosen;
+  const collectionOpen = open === 'collection';
+  useEffect(() => onCollectionOpen(collectionOpen), [onCollectionOpen, collectionOpen]);
 
   const previous = useRef(status);
   useEffect(() => {
@@ -111,6 +127,12 @@ export function DeckSummary({
             )}
           </>,
         )}
+        {ownership &&
+          item(
+            'collection',
+            m.collection.title,
+            <span className="deck-summary__collection">{collectionSummary}</span>,
+          )}
         {item(
           'hand',
           m.sampleHand.summary,
@@ -130,6 +152,8 @@ export function DeckSummary({
             <ValidationDetails report={report} />
           ) : open === 'stats' ? (
             <StatsDetails deck={deck} />
+          ) : open === 'collection' ? (
+            ownership && <CollectionDetails ownership={ownership} onSendMissing={onSendMissing} />
           ) : open === 'hand' ? (
             <Suspense fallback={<p className="muted small">{m.common.loading}</p>}>
               <SampleHandPanel deck={deck} />

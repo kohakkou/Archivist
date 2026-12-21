@@ -2,6 +2,7 @@ import {
   BINDER_NAME_MAX_LENGTH,
   addToBinder,
   assertNameAllowed,
+  changeBinderQuantity,
   createBinder,
   duplicateBinder,
   mergeBinderEntries,
@@ -11,6 +12,7 @@ import {
   type BinderCardInput,
   type BinderEntry,
   type BinderId,
+  type BinderKey,
 } from '@ga-deckbuilder/core';
 import { describeBinderError } from '../../i18n/binder-errors';
 import { messages } from '../../i18n/store';
@@ -93,6 +95,11 @@ export function addCardToBinder(
   note: string,
 ): Promise<Binder> {
   return update(target, (b) => addToBinder(b, card, quantity, note));
+}
+
+/** Tira cópias de uma entrada (desfazer do "Já tenho" da wantlist). */
+export function takeFromBinder(id: BinderId, key: BinderKey, quantity: number): Promise<Binder> {
+  return update({ id }, (b) => changeBinderQuantity(b, key, -quantity));
 }
 
 /** Junta entradas (importação) num binder, somando quantidades das chaves repetidas. */

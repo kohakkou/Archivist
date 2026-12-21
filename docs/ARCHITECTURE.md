@@ -1309,6 +1309,34 @@ Detalhes em [`MCP.md`](MCP.md). Resumo das decisões:
 - **Dados da conta:** só o que sincronizou (`user_records`), lido com o token da pessoa e os mesmos
   `parseStored…` do app.
 
+### 5.32 Coleção no deck e quantidade rápida (3.1.0, 2026-12-21)
+
+**Coleção × deck × wantlist** (`core/domain/collection.ts`, puro e testado):
+
+- `ownedCounts` soma todos os binders por carta. "Ter" vale em qualquer edição, acabamento e
+  condição (decisão do mantenedor).
+- `deckOwnership` distribui as cópias pelas zonas (Material, Main, Pantheon, Song, Sideboard e,
+  por último, Tokens e Maybeboard): uma cópia atende uma zona só. Tokens e Maybeboard ficam fora
+  dos totais.
+- `addMissingToWantlist` soma só a diferença entre o que falta e o que a wantlist já pede da
+  carta, em qualquer versão. Repetir o envio não muda nada.
+- **Limitação:** cada deck é contado sozinho, sem reserva de cópias entre decks; o painel avisa.
+
+Na interface, `useOwnedCounts` devolve `null` sem nenhuma carta em binders, e aí nada de coleção
+aparece. O item "Coleção" da faixa (`DeckSummary`) abre `CollectionDetails`; só enquanto ele está
+aberto o `DeckView` marca as cartas incompletas. Vale também no deck compartilhado.
+
+**"Já tenho"** (`WantlistEditor`): grava primeiro no binder e só então tira da wantlist, então uma
+falha não perde o pedido. O Desfazer do aviso reverte os dois registros; o Ctrl+Z do editor
+reverte só a wantlist.
+
+**Quantidade rápida** (`useCardShortcuts`): os itens do catálogo e do deck levam
+`data-shortcut-card`, e a tecla age no que está sob o mouse (`:hover`) ou com foco de teclado
+(`:focus-visible`), sem estado nem render a cada movimento. Não age em campos de texto, com
+diálogo aberto, em Visualizar nem com Ctrl/⌘/Alt. O "−" da grade é `DeckAddOptions.onRemove`.
+
+E2e: `e2e/collection.e2e.mjs`.
+
 ## 6. Execução e implantação
 
 - **Desenvolvimento:** `bun run dev` inicia servidor (porta 3000) e Vite (5173). O Vite encaminha

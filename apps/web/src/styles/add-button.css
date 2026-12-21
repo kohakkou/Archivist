@@ -120,3 +120,63 @@ button.card-tile__add:focus-visible {
     transform: translateY(-3px);
   }
 }
+
+/*
+ * Tirar uma cópia sem ir até o deck: a mesma lente, logo abaixo do "+". Com mouse, só
+ * aparece na carta apontada (ou com foco); no toque fica à vista nas cartas do deck.
+ */
+.card-tile__remove {
+  position: absolute;
+  top: 43px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--glass-rim);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--shadow-float);
+  cursor: pointer;
+  transition:
+    opacity 0.135s ease,
+    transform 0.135s var(--ease-settle),
+    background-color 0.135s ease;
+}
+
+/* Área de toque maior, sem encostar na do "+". */
+.card-tile__remove::before {
+  content: '';
+  position: absolute;
+  inset: -2px -6px -8px;
+}
+
+.card-tile__remove svg {
+  width: 16px;
+  height: 16px;
+}
+
+.card-tile__remove:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .card-tile__remove {
+    opacity: 0;
+  }
+
+  .card-grid__item:hover .card-tile__remove,
+  .card-grid__item:focus-within .card-tile__remove {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+
+  .card-tile__remove:hover {
+    background: var(--surface);
+  }
+}

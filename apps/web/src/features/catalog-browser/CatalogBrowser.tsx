@@ -44,6 +44,8 @@ export type AddDestination =
 export interface DeckAddOptions {
   /** Adiciona uma cópia da carta ao deck (na zona dada por `destination`). */
   readonly onAdd: (card: CatalogCard) => void;
+  /** Tira uma cópia da zona de destino (o "−" da grade; só no editor de deck). */
+  readonly onRemove?: (card: CatalogCard) => void;
   readonly destination: (card: CatalogCard) => AddDestination;
   /** Cópias da carta já presentes na zona de destino. */
   readonly countFor: (card: CatalogCard) => number;

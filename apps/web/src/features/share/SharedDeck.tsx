@@ -19,6 +19,8 @@ import { useListOrganization } from '../../ui/list-organization';
 import { ListOrganizationControl } from '../../ui/ListOrganizationControl';
 import { cardIssueBadges, useDeckValidation } from '../deck-editor/validation';
 import { DeckSummary } from '../deck-editor/DeckSummary';
+import { useDeckOwnership, useOwnedCounts } from '../binders/useCollection';
+import { SendToWantlistDialog } from '../wantlists/SendToWantlistDialog';
 import { useZoneTargeting } from '../deck-editor/zone-targeting';
 import { describeDeckError, saveNewDeck } from '../decks/deck-actions';
 import { useFormatOptions } from '../decks/formats';
@@ -118,6 +120,10 @@ function SharedDeckView({ deck, skipped }: { readonly deck: Deck; readonly skipp
   const [exporting, setExporting] = useState(false);
   const exportReady = useOpenedOnce(exporting);
   const [organization, setOrganization] = useListOrganization();
+  const owned = useOwnedCounts();
+  const ownership = useDeckOwnership(deck, owned);
+  const [collectionOpen, setCollectionOpen] = useState(false);
+  const [sendingMissing, setSendingMissing] = useState(false);
 
   const save = async () => {
     setSaving(true);
@@ -170,6 +176,13 @@ function SharedDeckView({ deck, skipped }: { readonly deck: Deck; readonly skipp
           />
         </Suspense>
       )}
+      <SendToWantlistDialog
+        open={sendingMissing}
+        onClose={() => setSendingMissing(false)}
+        deck={deck}
+        owned={owned}
+        missingOnly
+      />
       {error && (
         <p className="alert alert--error" role="alert">
           {error}
@@ -182,12 +195,20 @@ function SharedDeckView({ deck, skipped }: { readonly deck: Deck; readonly skipp
       )}
       <p className="muted small">{t.notesNote}</p>
       <section className="editor-deck shared-deck__body" aria-label={deck.name}>
-        <DeckSummary deck={deck} report={validation} formatLabel={labelOf(deck.format)} />
+        <DeckSummary
+          deck={deck}
+          report={validation}
+          formatLabel={labelOf(deck.format)}
+          ownership={ownership}
+          onSendMissing={() => setSendingMissing(true)}
+          onCollectionOpen={setCollectionOpen}
+        />
         <div className="deck-toolbar">
           <ListOrganizationControl value={organization} onChange={setOrganization} />
         </div>
         <DeckView
           organization={organization}
+          ownership={collectionOpen ? ownership : null}
           deck={deck}
           data={data}
           mode="images"

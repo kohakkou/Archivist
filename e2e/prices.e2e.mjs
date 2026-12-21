@@ -109,6 +109,24 @@ async function chooseEdition(dialog, prefix) {
   await select.selectOption(option.value);
 }
 
+/** Uma edição só com menor anúncio (sem preço de mercado) nos preços de agora. */
+async function findLowOnlyEdition() {
+  const [prices, catalog] = await Promise.all(
+    ['api/prices', 'api/catalog'].map(async (path) => (await fetch(new URL(path, BASE))).json()),
+  );
+  const lowOnly = (row) => !row || (row.market === null && row.low !== null);
+  for (const card of catalog.cards) {
+    if (!/^[A-Za-z ]+$/.test(card.name)) continue;
+    for (const edition of card.editions) {
+      const price = prices.editions[edition.id];
+      if ((price?.normal || price?.foil) && lowOnly(price.normal) && lowOnly(price.foil)) {
+        return { name: card.name, prefix: `${edition.set.prefix} #${edition.collectorNumber}` };
+      }
+    }
+  }
+  throw new Error('nenhuma edição só com menor anúncio nos preços atuais');
+}
+
 // ---------- 1. Detalhe da carta (desktop) ----------
 {
   const { ctx, page } = await newPage({ width: 1366, height: 900 });
@@ -148,9 +166,19 @@ async function chooseEdition(dialog, prefix) {
   const promoText = await rows.innerText();
   ok('trocar a edição troca o preço', promoText !== hvnText, promoText.replace(/\s+/g, ' '));
 
-  await chooseEdition(dialog, 'RDOPD #048B');
-  const lowText = await block.innerText();
-  ok('sem preço de mercado: mostra o "menor anúncio" rotulado', /menor anúncio/.test(lowText));
+  await closeDialog(page);
+
+  // Edição sem preço de mercado: escolhida nos preços do dia, porque uma fixa
+  // deixa de servir assim que alguém a vende.
+  const low = await findLowOnlyEdition();
+  const lowDialog = await openCard(page, low.name);
+  await chooseEdition(lowDialog, low.prefix);
+  const lowText = await lowDialog.locator('.price-card').innerText();
+  ok(
+    'sem preço de mercado: mostra o "menor anúncio" rotulado',
+    /menor anúncio/.test(lowText),
+    `${low.name}, ${low.prefix}`,
+  );
   await closeDialog(page);
 
   // Balão "não encontrada": FTCA não existe no TCGplayer.

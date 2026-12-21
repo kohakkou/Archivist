@@ -1,6 +1,7 @@
 import {
   WANTLIST_NAME_MAX_LENGTH,
   addDeckToWantlist,
+  addMissingToWantlist,
   addWant,
   assertNameAllowed,
   createWantlist,
@@ -10,6 +11,7 @@ import {
   type AddDeckToWantlistOptions,
   type CardRef,
   type Deck,
+  type OwnedCounts,
   type Wantlist,
   type WantlistId,
 } from '@ga-deckbuilder/core';
@@ -112,6 +114,22 @@ export async function sendDeckToWantlist(
     return result.wantlist;
   });
   return { wantlist, changed };
+}
+
+/** Leva só as cópias que faltam na coleção (ver `addMissingToWantlist` no core). */
+export async function sendMissingToWantlist(
+  target: WantTarget,
+  deck: Deck,
+  owned: OwnedCounts,
+  options: AddDeckToWantlistOptions,
+): Promise<{ wantlist: Wantlist; added: number }> {
+  let added = 0;
+  const wantlist = await update(target, (w) => {
+    const result = addMissingToWantlist(w, deck, owned, options);
+    added = result.added;
+    return result.wantlist;
+  });
+  return { wantlist, added };
 }
 
 export { describeWantlistError };

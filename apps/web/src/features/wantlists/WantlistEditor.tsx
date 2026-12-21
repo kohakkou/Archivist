@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
   WANT_NOTE_MAX_LENGTH,
   WANTLIST_NAME_MAX_LENGTH,
@@ -25,6 +25,9 @@ import {
   type WantLine,
   type Wantlist,
   type WantlistId,
+  type Binder,
+  type BinderCardInput,
+  type WantEntry,
 } from '@ga-deckbuilder/core';
 import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
@@ -41,6 +44,10 @@ import { CardDetailDialog } from '../catalog-browser/CardDetailDialog';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
 import { editionImageUrl, rarityLabel } from '../catalog-browser/format';
 import { SaveIndicator } from '../deck-editor/SaveIndicator';
+import { Modal } from '../../ui/Modal';
+import { AddToBinder, type BinderAddMode } from '../binders/AddToBinder';
+import { describeBinderError, takeFromBinder } from '../binders/binder-actions';
+import { EditNoticeToast } from '../deck-editor/EditNoticeToast';
 import type { WantAddMode } from './AddToWantlist';
 import { lazyNamed, useOpenedOnce } from '../../ui/lazy';
 import { WantPricePanel, WantPriceTag } from '../prices/WantPricePanel';
@@ -53,6 +60,15 @@ const WantlistExportDialog = lazyNamed(
   () => import('./WantlistExportDialog'),
   'WantlistExportDialog',
 );
+
+const BINDER_PICK: BinderAddMode = { kind: 'pick' };
+
+/** "Já tenho": aviso com o que voltar atrás (a wantlist e o binder juntos). */
+interface ReceivedNotice {
+  readonly id: number;
+  readonly text: string;
+  readonly undo: () => Promise<void>;
+}
 
 export function WantlistEditor({ id }: { readonly id: WantlistId }) {
   const editor = useWantlistEditor(id);
@@ -120,6 +136,10 @@ function EditorView({
     saveEditMode(next);
     if (next === 'view') setPane('list');
   };
+  const [receiving, setReceiving] = useState<{ entry: WantEntry; card: CatalogCard } | null>(null);
+  const [received, setReceived] = useState<ReceivedNotice | null>(null);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const dismissReceived = useCallback(() => setReceived(null), []);
   const readOnly = saveStatus.state === 'read-only';
   const phone = useMediaQuery(PHONE_QUERY);
   const { m, locale } = useI18n();
@@ -144,6 +164,32 @@ function EditorView({
   // F04: Material e Main pela regra do deckbuilder (ruleset Standard); calculado, nunca gravado.
   const ruleset = data ? (snapshot?.rulesets[WANT_SECTION_FORMAT] ?? null) : null;
   const sections = useMemo(() => groupWantSections(lines, ruleset), [lines, ruleset]);
+
+  /** As cópias já estão no binder: saem da wantlist; o aviso desfaz as duas coisas. */
+  const finishReceiving = (
+    entry: WantEntry,
+    binder: Binder,
+    input: BinderCardInput,
+    quantity: number,
+  ) => {
+    setReceiving(null);
+    setUndoError(null);
+    apply((w) => changeWantQuantity(w, entry, -quantity));
+    const { cardId, editionId } = input;
+    const key = { cardId, editionId, finish: input.finish!, condition: input.condition! };
+    setReceived((previous) => ({
+      id: (previous?.id ?? 0) + 1,
+      text: t.received(quantity, input.name, binder.name),
+      undo: async () => {
+        try {
+          await takeFromBinder(binder.id, key, quantity);
+          apply((w) => addWant(w, { ...entry, name: entry.nameSnapshot }, quantity, entry.note));
+        } catch (error) {
+          setUndoError(describeBinderError(error));
+        }
+      },
+    }));
+  };
 
   // "+" na busca: uma cópia, qualquer versão.
   const quickAdd: DeckAddOptions | undefined = readOnly
@@ -214,6 +260,40 @@ function EditorView({
             wantlist={wantlist}
           />
         </Suspense>
+      )}
+
+      <Modal
+        open={receiving !== null}
+        title={receiving ? t.receiveTitle(receiving.card.name) : ''}
+        onClose={() => setReceiving(null)}
+      >
+        {receiving && (
+          <>
+            <p className="muted small">{t.receiveIntro}</p>
+            <AddToBinder
+              card={receiving.card}
+              edition={
+                receiving.card.editions.find((e) => e.id === receiving.entry.editionId) ?? null
+              }
+              mode={BINDER_PICK}
+              received={{
+                quantity: receiving.entry.quantity,
+                onAdded: (...args) => finishReceiving(receiving.entry, ...args),
+              }}
+            />
+          </>
+        )}
+      </Modal>
+      <EditNoticeToast
+        notice={received}
+        canUndo={!readOnly}
+        onUndo={() => void received?.undo()}
+        onDismiss={dismissReceived}
+      />
+      {undoError && (
+        <p className="alert alert--error" role="alert">
+          {undoError}
+        </p>
       )}
 
       {editor.operationError && (
@@ -310,6 +390,7 @@ function EditorView({
                           readOnly={readOnly}
                           viewing={viewing}
                           onOpen={setSelected}
+                          onReceive={(entry, card) => setReceiving({ entry, card })}
                         />
                       ))}
                     </ul>
@@ -367,6 +448,7 @@ function WantRow({
   readOnly,
   viewing,
   onOpen,
+  onReceive,
 }: {
   readonly line: WantLine;
   /** Seção incerta (F04): a entrada fica no Main com este aviso. */
@@ -377,6 +459,8 @@ function WantRow({
   /** Modo Visualizar (F01): versão e observação como texto, sem controles. */
   readonly viewing: boolean;
   readonly onOpen: (card: CatalogCard) => void;
+  /** "Já tenho": guardar no binder e tirar da wantlist. */
+  readonly onReceive: (entry: WantEntry, card: CatalogCard) => void;
 }) {
   const { entry, card, name } = line;
   const { apply } = editor;
@@ -479,6 +563,17 @@ function WantRow({
         </div>
       ) : (
         <div className="want-entry__controls">
+          {card && (
+            <button
+              type="button"
+              className="button button--ghost button--compact want-entry__have"
+              aria-label={t.haveItLabel(name)}
+              disabled={readOnly}
+              onClick={() => onReceive(entry, card)}
+            >
+              {t.haveIt}
+            </button>
+          )}
           <button
             type="button"
             className="qty-button"

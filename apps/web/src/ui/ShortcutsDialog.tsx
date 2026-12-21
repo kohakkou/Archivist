@@ -27,6 +27,8 @@ export function ShortcutsButton() {
   const mod = IS_APPLE ? '⌘' : 'Ctrl';
   const rows: readonly (readonly [readonly string[], string])[] = [
     [['/'], t.search],
+    [['0', '…', '9'], t.setCopies],
+    [['+', '−'], t.stepCopies],
     [[mod, 'Z'], t.undo],
     [[mod, 'Shift', 'Z'], t.redo],
     [['Esc'], t.escape],

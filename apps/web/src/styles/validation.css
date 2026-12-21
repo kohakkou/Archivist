@@ -173,12 +173,14 @@
 /* Estatísticas e preço dividem o espaço que sobra por igual, com linhas equilibradas
  * (em 1024 px o preço quebrava em três linhas ao lado de estatísticas mais largas). */
 .deck-summary__item--stats,
-.deck-summary__item--price {
+.deck-summary__item--price,
+.deck-summary__item--collection {
   flex: 1 1 0;
 }
 
 .deck-summary__item--stats .deck-summary__text,
-.deck-summary__item--price .deck-summary__text {
+.deck-summary__item--price .deck-summary__text,
+.deck-summary__item--collection .deck-summary__text {
   text-wrap: balance;
 }
 
@@ -187,7 +189,8 @@
   white-space: nowrap;
 }
 
-.deck-summary__price {
+.deck-summary__price,
+.deck-summary__collection {
   font-size: 0.875rem;
 }
 
@@ -215,6 +218,68 @@
 .deck-summary__panel .validation__issues,
 .deck-summary__panel .deck-stats__zones {
   margin-top: 0;
+}
+
+/* Coleção: o que falta, com o envio para a wantlist ao lado. */
+.deck-collection details {
+  margin-top: var(--space-2);
+}
+
+.deck-collection summary {
+  cursor: pointer;
+}
+
+.deck-collection > .muted {
+  margin: var(--space-2) 0 0;
+}
+
+.deck-collection__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.deck-collection__head p,
+.deck-collection__complete {
+  margin: 0;
+  font-weight: 600;
+}
+
+.deck-collection__list {
+  list-style: none;
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 0;
+  columns: 260px;
+  column-gap: var(--space-4);
+}
+
+.deck-collection__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+  break-inside: avoid;
+}
+
+/* Com pouca largura (o deck ao lado da busca), a coleção desce para uma linha própria. */
+.deck-summary {
+  container-type: inline-size;
+}
+
+@container (max-width: 720px) {
+  .deck-summary__bar:has(.deck-summary__item--collection) {
+    flex-wrap: wrap;
+  }
+
+  .deck-summary__item + .deck-summary__item--collection {
+    order: 5;
+    flex-basis: 100%;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }
 
 /* Celular: barra em duas linhas e faixa de resumo em grade 2×2. */
@@ -249,6 +314,11 @@
     order: 2;
   }
 
+  /* Em 360 px o título não cabia numa linha e ficava sob a seta. */
+  .deck-summary__item--hand .deck-summary__title {
+    white-space: normal;
+  }
+
   .deck-summary__item--stats {
     order: 3;
     border-left: none;
@@ -258,8 +328,16 @@
     order: 4;
   }
 
+  /* Só para quem tem binders: uma linha inteira embaixo da grade. */
+  .deck-summary__item--collection {
+    order: 5;
+    grid-column: 1 / -1;
+    border-left: none;
+  }
+
   .deck-summary__item--stats,
-  .deck-summary__item--price {
+  .deck-summary__item--price,
+  .deck-summary__item--collection {
     border-top: 1px solid var(--border);
   }
 }

@@ -425,6 +425,7 @@ export const en = {
         : `No card has “${text}” in its name. Check the spelling or turn on “Also search card text”.`,
     showMore: (n: number) => `Show more (${n} left)`,
     inZone: (n: number, zone: string) => `${n} in ${zone}`,
+    removeFrom: (zone: string) => `Remove one from ${zone}`,
     addCardTo: (card: string, zone: string) => `Add ${card} to ${zone}`,
     addTo: (zone: string) => `Add to ${zone}`,
     imageUnavailable: 'Image unavailable',
@@ -646,6 +647,7 @@ export const en = {
     added: (name: string, zone: string) => `Added ${name} to ${zone}`,
     removed: (name: string, zone: string) => `Removed ${name} from ${zone}`,
     moved: (n: number, name: string, zone: string) => `Moved ${n}× ${name} to ${zone}`,
+    quantitySet: (n: number, name: string, zone: string) => `${n}× ${name} in ${zone}`,
     dismiss: 'Dismiss',
     toWantlist: 'To wantlist',
     toWantlistTitle: 'Send this deck’s cards to a wantlist',
@@ -1269,6 +1271,19 @@ export const en = {
     label: 'Deck summary',
   },
 
+  collection: {
+    title: 'Collection',
+    summary: (owned: number, needed: number) => `You own ${owned} of ${needed}`,
+    complete: 'You own every card in this deck.',
+    missingLead: (n: number) => `${plural(n, 'card is', 'cards are')} missing from your binders.`,
+    sendMissing: 'Send missing to a wantlist',
+    list: (n: number) => `List (${plural(n, 'different card', 'different cards')})`,
+    ownedOf: (owned: number, needed: number) => `${owned} of ${needed}`,
+    badge: (owned: number, needed: number) => `own ${owned} of ${needed}`,
+    basis:
+      'Any edition, finish and condition counts. Tokens and Maybeboard are left out. Each deck is counted on its own: copies you use in another deck still count here.',
+  },
+
   listOrganization: {
     toggle: 'Organize',
     toggleLabel: 'Group and sort the deck list',
@@ -1729,6 +1744,13 @@ export const en = {
     defaultName: (deck: string) => `Wants: ${deck}`,
     zones: 'Zones',
     keepEditions: 'Ask for the versions chosen in the deck (otherwise, any version)',
+    missingOnly: 'Only the copies missing from my binders',
+    missingNote:
+      'Copies the wantlist already asks for are discounted: sending again does not repeat them.',
+    doneMissing: (n: number, wantlist: string) =>
+      n === 0
+        ? `“${wantlist}” already asked for everything that is missing.`
+        : `“${wantlist}” updated: ${plural(n, 'copy', 'copies')} added.`,
     maxNote:
       'A card already in the wantlist keeps the larger quantity: sending the same deck again does not double it.',
     submit: (n: number) => `Send ${plural(n, 'card', 'cards')}`,
@@ -1779,6 +1801,11 @@ export const en = {
     removeOne: (name: string) => `Remove one copy of ${name}`,
     addOne: (name: string) => `Add one copy of ${name}`,
     remove: (name: string) => `Remove ${name} from the wantlist`,
+    haveIt: 'Got it',
+    haveItLabel: (name: string) => `Got it: move ${name} to a binder`,
+    receiveTitle: (name: string) => `Got it: ${name}`,
+    receiveIntro: 'The copies go to the binder and leave this wantlist.',
+    received: (n: number, name: string, binder: string) => `${n}× ${name} moved to “${binder}”`,
   },
 
   binderErrors: {
@@ -2063,6 +2090,8 @@ export const en = {
     open: 'Keyboard shortcuts',
     title: 'Keyboard shortcuts',
     search: 'Go to the card search (catalog and deck editor)',
+    setCopies: 'In the deck editor, with the mouse over a card: set how many copies',
+    stepCopies: 'In the deck editor, with the mouse over a card: add or remove a copy',
     undo: 'Undo the last change (deck and wantlist editors)',
     redo: 'Redo (also Ctrl+Y on Windows)',
     escape: 'Close dialogs and menus; cancel a drag',
