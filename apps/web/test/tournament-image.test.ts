@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { PALETTES } from '../src/features/export/deck-image';
+import { PALETTES } from '../src/features/export/image-kit';
 import { resultColor, wrapText } from '../src/features/tournaments/tournament-image';
 
 /** Contexto falso: cada caractere mede 10 px. */

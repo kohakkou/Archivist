@@ -335,12 +335,17 @@ Implementada e conferida contra o validador oficial com 26 decklists reais
 ### 5.5 Exportação de imagem
 Canvas 2D nativo + `canvas.toBlob()`. Imagens da API com CORS `*` (`crossOrigin = 'anonymous'`).
 Visual do tema do site (redesenho de 2026-11-15): as cores são uma cópia dos tokens de
-`styles/tokens.css` em `PALETTES` (`deck-image.ts`), em versão escura e clara, porque o canvas não lê
+`styles/tokens.css` em `PALETTES` (`image-kit.ts`), em versão escura e clara, porque o canvas não lê
 as variáveis CSS de um tema que não está aplicado. Ao mudar os tokens, atualize as duas.
 Qualidade (2026-11-24): canvas sempre em 2× (`IMAGE_SCALE`, layout em unidades lógicas com
 `setTransform`), cartas reduzidas em etapas com `imageSmoothingQuality = 'high'`
-(`image-resample.ts`, testado em `web/test/image-resample.test.ts`) e arte do cabeçalho desfocada
-de propósito. Detalhes e medições em `IMPORT-EXPORT.md` §4.
+(`image-resample.ts`, testado em `web/test/image-resample.test.ts`). Detalhes e medições em
+`IMPORT-EXPORT.md` §4.
+Peças comuns (3.3.0, 2026-12-21): `image-kit.ts` tem o que as imagens de deck, wantlist, tierlist,
+torneio e prévia de link dividem: paletas, fontes, fundo, moldura de filete duplo, atlas celeste,
+título de seção, nervura, rodapé com a marca. Cada desenho cuida só do próprio layout; elemento
+novo que sirva a mais de um entra no kit. `image-names.ts` quebra os nomes das cartas em linhas, com
+um tamanho de fonte só na imagem inteira (testado em `web/test/image-names.test.ts`).
 
 ### 5.6 Tema visual "Arquivo noturno" (2026-11-14)
 - **CSS por área** (2026-11-27): o antigo `theme.css` único (~8.400 linhas) virou 34 arquivos
@@ -1023,10 +1028,9 @@ Exportação em
   dado, placar nem quem começou; fora das estatísticas por Champion) e `finished` (só leitura até
   reabrir; substitui Editar/Visualizar nesta tela). Decisões de projeto de 2026-11-28.
 - **Imagem do torneio (0.13.2, 2026-11-28)**, referência do mantenedor: `tournament-image.ts` desenha
-  no canvas com a paleta, as fontes e a escala 2× da imagem do deck (`export/deck-image.ts`, que
-  ganhou as cores de derrota e empate). Largura de 1080 px lógicos e altura pelo conteúdo
+  no canvas com a paleta, as fontes e a escala 2× das outras imagens (`export/image-kit.ts`). Largura de 1080 px lógicos e altura pelo conteúdo
   (comentários quebram em até 6 linhas). Cabeçalho com a arte do Champion usado (mesmo recorte do
-  `ChampionTile`), retrospecto, nome, data, etiquetas e "Feito com Archivist"; uma faixa por
+  `ChampionTile`), retrospecto, nome, data e etiquetas (a marca fica no rodapé); uma faixa por
   rodada com selos e o tom do resultado; a decklist (código GADB1 congelado), se pedida.
   `TournamentImageExport.tsx` é carregado só ao abrir a exportação de um torneio (aba padrão).
 - **Testes:** `core/domain/tournament-*.test.ts`, `core/stats/tournament-stats.test.ts`,

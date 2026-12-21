@@ -2,15 +2,23 @@ import {
   CARD_RATIO,
   IMAGE_SCALE,
   PALETTES,
+  SECTION_TITLE_H,
+  cardSampler,
+  drawBackdrop,
   drawBrandMark,
+  drawFooter,
+  drawOrrery,
+  drawPageFrame,
+  drawSectionTitle,
   fitText,
   loadImage,
+  loadImageFonts,
   roundRect,
   withAlpha,
   type ImageFonts,
   type ImageTheme,
   type Palette,
-} from '../export/deck-image';
+} from '../export/image-kit';
 import { naturalSize, resample } from '../export/image-resample';
 
 /**
@@ -19,8 +27,8 @@ import { naturalSize, resample } from '../export/image-resample';
  * retrospecto e os dados do evento; uma faixa por rodada (arte do Champion do oponente,
  * selos de dado, 1º/2º e resultado, com o tom do resultado à direita) e o comentário logo
  * abaixo; a decklist, se pedida. Largura fixa e altura pelo conteúdo (o número de rodadas
- * e de comentários muda de torneio para torneio). Mesma paleta, fontes e escala 2× da
- * imagem do deck (`export/deck-image.ts`).
+ * e de comentários muda de torneio para torneio). Mesma paleta, fontes, escala 2× e
+ * ornamentos das outras imagens (`export/image-kit.ts`).
  */
 
 /** Largura lógica da imagem (o arquivo sai em `IMAGE_SCALE`×). */
@@ -78,8 +86,6 @@ export interface TournamentImageInput {
   readonly noRounds: string;
   readonly vs: string;
   readonly deck: { readonly title: string; readonly zones: readonly TournamentImageZone[] } | null;
-  readonly madeWith: string;
-  readonly brand: string;
   readonly footer: string;
   readonly canvasUnavailable: string;
 }
@@ -93,13 +99,14 @@ export interface TournamentImageResult {
 
 // ---------- Medidas (px lógicos) ----------
 const W = TOURNAMENT_IMAGE_WIDTH;
-const MARGIN = 32;
+const MARGIN = 28;
 const PAD = 32;
 const X0 = MARGIN + PAD;
 const X1 = W - MARGIN - PAD;
 const INNER = X1 - X0;
 const HERO = 176;
 const ROW_H = 112;
+const ROUND_RADIUS = 10;
 const TILE = 80;
 const BADGE = 60;
 const BADGE_GAP = 10;
@@ -108,11 +115,14 @@ const COMMENT_FONT = 26;
 const COMMENT_LINE = 36;
 const COMMENT_PAD = 18;
 const COMMENT_INSET = 30;
+/** Nome da decklist acima das zonas, e o vão entre uma zona e a outra. */
+const DECK_TITLE_H = 70;
+const ZONE_GAP = 14;
 /** O painel do comentário começa por baixo da faixa da rodada. */
 const COMMENT_TUCK = 16;
 const DECK_COLS = 8;
 const DECK_GAP = 10;
-const FOOTER_H = 72;
+const FOOTER_H = 58;
 
 export function resultColor(result: ImageRoundResult, colors: Palette): string {
   if (result === 'win' || result === 'noShow') return colors.ok;
@@ -172,13 +182,13 @@ export async function renderTournamentImage(
   scale: number = IMAGE_SCALE,
 ): Promise<TournamentImageResult> {
   const colors = PALETTES[theme];
-  const family = fonts.body || 'system-ui, sans-serif';
-  const display = fonts.display || 'Georgia, serif';
-  try {
-    await document.fonts.load(`600 40px ${display}`);
-  } catch {
-    // Sem a fonte, o canvas usa as alternativas da pilha.
-  }
+  const { body: family, heading } = fonts;
+  await loadImageFonts(
+    fonts,
+    [input.title, input.deck?.title, ...(input.deck?.zones.map((z) => z.label) ?? [])]
+      .filter(Boolean)
+      .join(' '),
+  );
 
   // ---------- Medir (comentários quebram em linhas) ----------
   let ctx = canvas.getContext('2d');
@@ -197,11 +207,12 @@ export async function renderTournamentImage(
     height += ROW_H + (lines ? commentHeight(lines) : 0) + ROUND_GAP;
   });
   if (input.deck && input.deck.zones.length > 0) {
-    height += 28 + 52;
-    for (const zone of input.deck.zones) height += 44 + deckRows(zone) * (deckCardH + DECK_GAP);
+    height += DECK_TITLE_H;
+    for (const zone of input.deck.zones)
+      height += SECTION_TITLE_H + deckRows(zone) * (deckCardH + DECK_GAP) + ZONE_GAP;
   }
-  const panelBottom = Math.ceil(height - ROUND_GAP + PAD);
-  const H = panelBottom + FOOTER_H;
+  const footerY = Math.ceil(height + 14);
+  const H = footerY + FOOTER_H + MARGIN;
 
   canvas.width = Math.round(W * scale);
   canvas.height = Math.round(H * scale);
@@ -222,6 +233,7 @@ export async function renderTournamentImage(
   const images = new Map<string, HTMLImageElement | null>();
   await Promise.all([...urls].map(async (url) => images.set(url, await loadImage(url))));
   const missing = new Set<string>();
+  const sharp = cardSampler(scale);
 
   const art = (champion: ImageChampion | null) => {
     if (!champion?.artUrl) return null;
@@ -335,19 +347,14 @@ export async function renderTournamentImage(
   };
 
   // ---------- Fundo e moldura ----------
-  c.fillStyle = colors.bg;
-  c.fillRect(0, 0, W, H);
-  const glow = c.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, W * 0.9);
-  glow.addColorStop(0, colors.glow);
-  glow.addColorStop(1, withAlpha(colors.bg, 0));
-  c.fillStyle = glow;
-  c.fillRect(0, 0, W, H);
-  roundRect(c, MARGIN, MARGIN, W - 2 * MARGIN, panelBottom - MARGIN, 28);
-  c.fillStyle = withAlpha(colors.surface, 0.55);
-  c.fill();
-  c.strokeStyle = colors.border;
-  c.lineWidth = 2;
-  c.stroke();
+  drawBackdrop(c, W, H, colors);
+  drawOrrery(
+    c,
+    { cx: W - 130, cy: 26, radius: 236, from: [120, -90], to: [-150, 110], opacity: 0.42 },
+    { width: W, height: H, u: 1 },
+    colors,
+  );
+  drawPageFrame(c, W, H, 1, colors);
 
   // ---------- Cabeçalho ----------
   let y = MARGIN + PAD;
@@ -357,14 +364,14 @@ export async function renderTournamentImage(
   const infoW = X1 - rightW - 24 - infoX;
 
   text(input.deckLine, infoX, y + 36, 26, 500, colors.muted, 'left', family, infoW, 18);
-  text(input.score, infoX, y + 108, 92, 700, colors.text, 'left', family, infoW, 48);
+  text(input.score, infoX, y + 104, 96, 400, colors.text, 'left', heading, infoW, 48);
   if (input.recordNote)
     text(input.recordNote, infoX, y + 162, 22, 500, colors.muted, 'left', family, infoW, 16);
 
   let ry = y + 22;
   if (input.title) {
-    text(input.title, X1, ry, 36, 700, colors.text, 'right', display, rightW, 22);
-    ry += 40;
+    text(input.title, X1, ry + 4, 42, 400, colors.text, 'right', heading, rightW, 24);
+    ry += 50;
   }
   text(input.date, X1, ry, 22, 500, colors.muted, 'right', family, rightW);
   ry += 50;
@@ -381,13 +388,6 @@ export async function renderTournamentImage(
     chip(label, chipRight - w, ry, 22, item.color);
     chipRight -= w + 10;
   }
-  // "Feito com" + emblema + nome do site.
-  const madeY = y + HERO - 14;
-  c.font = `700 22px ${display}`;
-  const brandW = c.measureText(input.brand).width;
-  text(input.brand, X1, madeY, 22, 700, colors.accent, 'right', display);
-  drawBrandMark(c, X1 - brandW - 32, madeY - 15, 30, colors.accent);
-  text(input.madeWith, X1 - brandW - 40, madeY, 20, 500, colors.muted, 'right');
 
   y += HERO + 28;
   c.fillStyle = colors.border;
@@ -411,7 +411,7 @@ export async function renderTournamentImage(
         y + ROW_H - COMMENT_TUCK,
         INNER - 2 * COMMENT_INSET,
         ch + COMMENT_TUCK,
-        18,
+        ROUND_RADIUS,
       );
       c.fillStyle = colors.surface2;
       c.fill();
@@ -431,11 +431,11 @@ export async function renderTournamentImage(
     }
 
     // Faixa: fundo, tom do resultado à direita e contorno.
-    roundRect(c, X0, y, INNER, ROW_H, 18);
+    roundRect(c, X0, y, INNER, ROW_H, ROUND_RADIUS);
     c.fillStyle = colors.surface;
     c.fill();
     c.save();
-    roundRect(c, X0, y, INNER, ROW_H, 18);
+    roundRect(c, X0, y, INNER, ROW_H, ROUND_RADIUS);
     c.clip();
     const tint = c.createLinearGradient(X0 + INNER * 0.55, 0, X1, 0);
     tint.addColorStop(0, withAlpha(color, 0));
@@ -443,13 +443,13 @@ export async function renderTournamentImage(
     c.fillStyle = tint;
     c.fillRect(X0, y, INNER, ROW_H);
     c.restore();
-    roundRect(c, X0, y, INNER, ROW_H, 18);
+    roundRect(c, X0, y, INNER, ROW_H, ROUND_RADIUS);
     c.strokeStyle = colors.border;
     c.lineWidth = 2;
     c.stroke();
 
     const cy = y + ROW_H / 2;
-    text(String(round.number), X0 + 28, cy, 26, 600, colors.muted, 'center');
+    text(String(round.number), X0 + 28, cy, 30, 400, colors.muted, 'center', heading);
     tile(round.champion, X0 + 54, y + (ROW_H - TILE) / 2, TILE);
 
     // Selos (da direita para a esquerda: resultado, 1º/2º, dado).
@@ -517,16 +517,19 @@ export async function renderTournamentImage(
 
   // ---------- Decklist ----------
   if (input.deck && input.deck.zones.length > 0) {
-    y += 28 - ROUND_GAP;
-    c.fillStyle = colors.border;
-    c.fillRect(X0, y, INNER, 2);
-    y += 18;
-    text(input.deck.title, X0, y + 16, 28, 600, colors.text, 'left', display, INNER);
-    y += 34 + ROUND_GAP;
+    y += 20;
+    text(input.deck.title, X0, y + 16, 36, 400, colors.text, 'left', heading, INNER, 24);
+    y += DECK_TITLE_H - 20;
     for (const zone of input.deck.zones) {
       const count = zone.cards.reduce((sum, card) => sum + card.quantity, 0);
-      text(`${zone.label.toUpperCase()} · ${count}`, X0, y + 16, 20, 700, colors.accent);
-      y += 44;
+      drawSectionTitle(
+        c,
+        { x: X0, y, w: INNER, label: zone.label, count: String(count) },
+        1,
+        fonts,
+        colors,
+      );
+      y += SECTION_TITLE_H;
       zone.cards.forEach((card, n) => {
         const x = X0 + (n % DECK_COLS) * (deckCardW + DECK_GAP);
         const top = y + Math.floor(n / DECK_COLS) * (deckCardH + DECK_GAP);
@@ -535,14 +538,8 @@ export async function renderTournamentImage(
         roundRect(c, x, top, deckCardW, deckCardH, 6);
         c.clip();
         if (img) {
-          const { w: iw, h: ih } = naturalSize(img);
           c.drawImage(
-            resample(
-              img,
-              { x: 0, y: 0, w: iw, h: ih },
-              Math.round(deckCardW * scale),
-              Math.round(deckCardH * scale),
-            ),
+            sharp(card.imageUrl!, img, deckCardW, deckCardH),
             x,
             top,
             deckCardW,
@@ -567,38 +564,31 @@ export async function renderTournamentImage(
         }
         c.restore();
         if (card.quantity > 1) {
+          // Quantidade como no editor: fundo da superfície e borda dourada.
           const label = `×${card.quantity}`;
           c.font = `700 18px ${family}`;
           const w = c.measureText(label).width + 14;
-          roundRect(c, x + deckCardW - w - 4, top + deckCardH - 30, w, 26, 6);
-          c.fillStyle = 'rgba(0, 0, 0, 0.78)';
+          roundRect(c, x + deckCardW - w - 5, top + deckCardH - 31, w, 26, 5);
+          c.fillStyle = colors.surface;
           c.fill();
-          text(
-            label,
-            x + deckCardW - w / 2 - 4,
-            top + deckCardH - 16,
-            18,
-            700,
-            '#ffffff',
-            'center',
-          );
+          c.strokeStyle = colors.accent;
+          c.lineWidth = 1.25;
+          c.stroke();
+          const mid = x + deckCardW - w / 2 - 5;
+          text(label, mid, top + deckCardH - 17, 18, 700, colors.text, 'center');
         }
       });
-      y += deckRows(zone) * (deckCardH + DECK_GAP);
+      y += deckRows(zone) * (deckCardH + DECK_GAP) + ZONE_GAP;
     }
   }
 
   // ---------- Rodapé ----------
-  text(
-    input.footer,
-    W / 2,
-    panelBottom + FOOTER_H / 2,
-    20,
-    500,
-    colors.muted,
-    'center',
-    family,
-    W - 2 * MARGIN,
+  drawFooter(
+    c,
+    { x: X0, right: X1, midY: footerY + FOOTER_H / 2 - 8, credits: input.footer },
+    1,
+    fonts,
+    colors,
   );
 
   return { missingImages: [...missing], height: H };

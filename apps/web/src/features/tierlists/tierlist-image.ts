@@ -1,21 +1,22 @@
 import { tierTextColor } from '@ga-deckbuilder/core';
+import { IMAGE_PRESETS, type DeckImageResult, type ImagePreset } from '../export/deck-image';
 import {
   CARD_RATIO,
-  IMAGE_PRESETS,
   IMAGE_SCALE,
   PALETTES,
-  drawBrandMark,
+  cardSampler,
+  drawBackdrop,
+  drawEyebrow,
+  drawFooter,
+  drawOrrery,
+  drawPageFrame,
   fitText,
   loadImage,
+  loadImageFonts,
   roundRect,
-  setTracking,
-  withAlpha,
-  type DeckImageResult,
   type ImageFonts,
-  type ImagePreset,
   type ImageTheme,
-} from '../export/deck-image';
-import { naturalSize, resample } from '../export/image-resample';
+} from '../export/image-kit';
 
 /**
  * Imagem da tierlist (spec 04): mesmos formatos, temas, escala 2× e redução em
@@ -76,8 +77,7 @@ export async function renderTierlistImage(
   const colors = PALETTES[theme];
   const u = preset === 'wide' ? H / 900 : W / 1080;
   const pad = Math.round(56 * u);
-  const family = fonts.body || 'system-ui, sans-serif';
-  const display = fonts.display || 'Georgia, serif';
+  const { body: family, heading } = fonts;
   canvas.width = W * scale;
   canvas.height = H * scale;
   const ctx = canvas.getContext('2d');
@@ -85,11 +85,7 @@ export async function renderTierlistImage(
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  try {
-    await document.fonts.load(`600 48px ${display}`);
-  } catch {
-    // Sem a fonte, o canvas usa as alternativas da pilha.
-  }
+  await loadImageFonts(fonts, input.title);
 
   const urls = new Set(
     input.rows.flatMap((r) => r.cards.flatMap((c) => (c.imageUrl ? [c.imageUrl] : []))),
@@ -97,57 +93,41 @@ export async function renderTierlistImage(
   const images = new Map<string, HTMLImageElement | null>();
   await Promise.all([...urls].map(async (url) => images.set(url, await loadImage(url))));
   const missing = new Set<string>();
-  const sampled = new Map<string, HTMLCanvasElement>();
-  const sharp = (url: string, img: HTMLImageElement, w: number, h: number) => {
-    const pw = Math.round(w * scale);
-    const ph = Math.round(h * scale);
-    const key = `${url}@${pw}x${ph}`;
-    let out = sampled.get(key);
-    if (!out) {
-      const { w: iw, h: ih } = naturalSize(img);
-      out = resample(img, { x: 0, y: 0, w: iw, h: ih }, pw, ph);
-      sampled.set(key, out);
-    }
-    return out;
-  };
+  const sharp = cardSampler(scale);
 
   // ---------- Fundo e moldura ----------
-  ctx.fillStyle = colors.bg;
-  ctx.fillRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, W * 0.9);
-  glow.addColorStop(0, colors.glow);
-  glow.addColorStop(1, withAlpha(colors.bg, 0));
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-  const inset = 18 * u;
-  roundRect(ctx, inset, inset, W - 2 * inset, H - 2 * inset, 18 * u);
-  ctx.strokeStyle = colors.border;
-  ctx.lineWidth = Math.max(1, 1.5 * u);
-  ctx.stroke();
+  drawBackdrop(ctx, W, H, colors);
+  drawOrrery(
+    ctx,
+    {
+      cx: W - 130 * u,
+      // Termina onde começa a primeira linha.
+      cy: 0,
+      radius: 208 * u,
+      from: [120, -90],
+      to: [-150, 110],
+      opacity: 0.55,
+    },
+    { width: W, height: H, u },
+    colors,
+  );
+  drawPageFrame(ctx, W, H, u, colors);
 
   // ---------- Cabeçalho ----------
   let y = pad;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  drawBrandMark(ctx, pad - 5 * u, y - 2 * u, 30 * u, colors.accent);
-  ctx.fillStyle = colors.accent;
-  ctx.font = `600 ${19 * u}px ${display}`;
-  setTracking(ctx, 3 * u);
-  ctx.fillText(input.eyebrow.toUpperCase(), pad + 32 * u, y + 13 * u);
-  setTracking(ctx, 0);
-  y += 40 * u;
-  const titleSize = 54 * u;
+  drawEyebrow(ctx, input.eyebrow, pad, y + 10 * u, u, fonts, colors);
+  y += 32 * u;
+  const titleSize = 58 * u;
   ctx.fillStyle = colors.text;
-  const title = fitText(ctx, input.title, W - 2 * pad, titleSize, 600, display);
-  ctx.fillText(title, pad, y + titleSize * 0.55);
-  y += titleSize * 1.15;
+  const title = fitText(ctx, input.title, W - 2 * pad, titleSize, 400, heading);
+  ctx.fillText(title, pad, y + titleSize * 0.6);
+  y += titleSize * 1.2;
   ctx.fillStyle = colors.muted;
-  ctx.font = `500 ${22 * u}px ${family}`;
-  ctx.fillText(fitText(ctx, input.subtitle, W - 2 * pad, 22 * u, 500, family), pad, y + 14 * u);
-  y += 44 * u;
+  ctx.fillText(fitText(ctx, input.subtitle, W - 2 * pad, 22 * u, 400, family), pad, y + 14 * u);
+  y += 52 * u;
 
   // ---------- Linhas ----------
-  const footerH = 40 * u;
+  const footerH = 58 * u;
   const areaTop = y;
   const areaH = H - pad - footerH - areaTop;
   const labelW = Math.round(110 * u);
@@ -171,7 +151,7 @@ export async function renderTierlistImage(
     const lines = Math.max(1, Math.ceil(row.cards.length / perRow));
     const rowH = lines * (h + gap) - gap;
     // Rótulo: bloco colorido da altura da linha.
-    roundRect(ctx, pad, y, labelW, rowH, 10 * u);
+    roundRect(ctx, pad, y, labelW, rowH, 4 * u);
     ctx.fillStyle = row.color;
     ctx.fill();
     ctx.fillStyle = tierTextColor(row.color);
@@ -183,7 +163,7 @@ export async function renderTierlistImage(
       y + rowH / 2,
     );
     // Faixa das cartas.
-    roundRect(ctx, cardsX - 6 * u, y, cardsW + 6 * u, rowH, 10 * u);
+    roundRect(ctx, cardsX - 6 * u, y, cardsW + 6 * u, rowH, 4 * u);
     ctx.fillStyle = colors.surface;
     ctx.fill();
     row.cards.forEach((card, i) => {
@@ -212,13 +192,12 @@ export async function renderTierlistImage(
   }
 
   // ---------- Rodapé ----------
-  ctx.textAlign = 'center';
-  ctx.fillStyle = colors.muted;
-  ctx.font = `500 ${16 * u}px ${family}`;
-  ctx.fillText(
-    fitText(ctx, input.footer, W - 2 * pad, 16 * u, 500, family),
-    W / 2,
-    H - pad + 6 * u,
+  drawFooter(
+    ctx,
+    { x: pad, right: W - pad, midY: H - pad - 14 * u, credits: input.footer },
+    u,
+    fonts,
+    colors,
   );
 
   return { missingImages: [...missing], tileWidth: w };

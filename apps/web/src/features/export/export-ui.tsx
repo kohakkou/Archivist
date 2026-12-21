@@ -4,15 +4,13 @@ import { track } from '../../usage/usage';
 import { currentTheme } from '../../ui/theme';
 import {
   IMAGE_PRESETS,
-  IMAGE_SCALE,
   PRESET_ORDER,
   renderDeckImage,
   type DeckImageInput,
   type DeckImageResult,
-  type ImageFonts,
   type ImagePreset,
-  type ImageTheme,
 } from './deck-image';
+import { IMAGE_SCALE, currentImageFonts, type ImageFonts, type ImageTheme } from './image-kit';
 
 export { CopyButton } from './copy-button';
 
@@ -100,11 +98,7 @@ export function ImageExportView({
     if (!element) return;
     let cancelled = false;
     setState({ phase: 'rendering' });
-    const style = getComputedStyle(document.documentElement);
-    const fonts = {
-      body: getComputedStyle(document.body).fontFamily,
-      display: style.getPropertyValue('--font-display').trim(),
-    };
+    const fonts = currentImageFonts();
     document.fonts.ready
       .then(() =>
         render

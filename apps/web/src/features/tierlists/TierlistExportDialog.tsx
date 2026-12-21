@@ -12,7 +12,8 @@ import { useI18n } from '../../i18n/store';
 import { routeHref } from '../../routing';
 import { Modal } from '../../ui/Modal';
 import { editionImageUrl } from '../catalog-browser/format';
-import type { ImageFonts, ImagePreset, ImageTheme } from '../export/deck-image';
+import type { ImagePreset } from '../export/deck-image';
+import type { ImageFonts, ImageTheme } from '../export/image-kit';
 import { CopyButton, ImageExportView, download, fileBase } from '../export/export-ui';
 import { renderTierlistImage, type TierlistImageInput } from './tierlist-image';
 

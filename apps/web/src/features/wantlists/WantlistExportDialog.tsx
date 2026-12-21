@@ -272,7 +272,7 @@ function raritySummary(
   }));
   if (stats.unknown > 0)
     items.push({ label: t.rarityUnknown, count: stats.unknown, note: null, highlight: false });
-  return { title: t.rarityTitle.toUpperCase(), items, hidden: t.rarityHidden };
+  return { title: t.rarityTitle, items, hidden: t.rarityHidden };
 }
 
 function WantlistImage({

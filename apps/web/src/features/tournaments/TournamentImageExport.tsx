@@ -15,7 +15,7 @@ import { useI18n } from '../../i18n/store';
 import { currentTheme } from '../../ui/theme';
 import { editionImageUrl } from '../catalog-browser/format';
 import { download, fileBase } from '../export/export-ui';
-import { IMAGE_SCALE } from '../export/deck-image';
+import { IMAGE_SCALE, currentImageFonts } from '../export/image-kit';
 import { useFormatOptions } from '../decks/formats';
 import { elementColor } from '../stats/element-colors';
 import { cardArtUrl, championsByName, resolveChampion, type ChampionRef } from './ChampionTile';
@@ -164,8 +164,6 @@ export function TournamentImageExport({ tournament }: { readonly tournament: Tou
       deck: decklist
         ? { title: [t.imageDeck, decklist.name].filter(Boolean).join(' · '), zones: decklist.zones }
         : null,
-      madeWith: t.imageMadeWith,
-      brand: m.home.title,
       footer: m.image.footer,
       canvasUnavailable: x.imageUnavailable,
     };
@@ -176,11 +174,7 @@ export function TournamentImageExport({ tournament }: { readonly tournament: Tou
     if (!element) return;
     let cancelled = false;
     setState({ phase: 'rendering' });
-    const style = getComputedStyle(document.documentElement);
-    const fonts = {
-      body: getComputedStyle(document.body).fontFamily,
-      display: style.getPropertyValue('--font-display').trim(),
-    };
+    const fonts = currentImageFonts();
     const theme = currentTheme() === 'light' ? 'light' : 'dark';
     document.fonts.ready
       .then(() => renderTournamentImage(element, input, fonts, theme))

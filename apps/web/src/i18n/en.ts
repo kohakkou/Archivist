@@ -1026,7 +1026,6 @@ export const en = {
     imageDeckHint: 'Choose a decklist for this tournament to include it.',
     imageComments: 'Round comments',
     imageOpponents: 'Opponents’ names',
-    imageMadeWith: 'Made with',
     imageVs: 'VS',
     imageTitle: (name: string) => `Image of “${name}”`,
     imageSize: (size: string) => `${size} px, PNG. The height follows the number of rounds.`,
@@ -1639,8 +1638,7 @@ export const en = {
 
   image: {
     footer: 'Cards and images: Grand Archive · fan project',
-    scope: (zone: string, n: number) =>
-      `${zone.toUpperCase()} · ${n} ${n === 1 ? 'CARD' : 'CARDS'}`,
+    scope: (zone: string, n: number) => `${zone} · ${plural(n, 'card', 'cards')}`,
     typesHidden: (n: number): string => (n === 1 ? 'type not shown' : 'types not shown'),
     others: (n: number) => `+${n} others`,
     cost: 'Cost',

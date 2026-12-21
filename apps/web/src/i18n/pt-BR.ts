@@ -1024,7 +1024,6 @@ export const ptBR: Messages = {
     imageDeckHint: 'Escolha uma decklist para este torneio para incluí-la.',
     imageComments: 'Comentários das rodadas',
     imageOpponents: 'Nomes dos oponentes',
-    imageMadeWith: 'Feito com',
     imageVs: 'VS',
     imageTitle: (name: string) => `Imagem de “${name}”`,
     imageSize: (size: string) => `${size} px, PNG. A altura acompanha o número de rodadas.`,
@@ -1632,7 +1631,7 @@ export const ptBR: Messages = {
 
   image: {
     footer: 'Cartas e imagens: Grand Archive · projeto de fã',
-    scope: (zone, n) => `${zone.toUpperCase()} · ${n} ${n === 1 ? 'CARTA' : 'CARTAS'}`,
+    scope: (zone, n) => `${zone} · ${plural(n, 'carta', 'cartas')}`,
     typesHidden: (n) => (n === 1 ? 'tipo não mostrado' : 'tipos não mostrados'),
     others: (n) => `+${n} outros`,
     cost: 'Custo',

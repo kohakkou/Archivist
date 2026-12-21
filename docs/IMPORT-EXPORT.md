@@ -231,11 +231,10 @@ Formatos:
 (decisão de projeto: sem opção na interface), nítido em telas de alta densidade, no Discord e em
 tela cheia; Instagram e WhatsApp reduzem para ~1080 px de qualquer forma. As cartas são reduzidas
 de 500×700 em etapas (metade por passo) com suavização alta (`features/export/image-resample.ts`),
-o que acabou com o serrilhado da grade e do Champion em destaque. A arte do cabeçalho, que a fonte
-não consegue preencher nítida, é desfocada de propósito (reduzida a 1/12 e ampliada de volta).
-Medição com um deck de 64 cartas distintas (Edge, cache quente): renderização de ~50 ms para
-~75 ms; PNG de ~1,5 MB para ~4,5 MB no Post, ~0,9 para ~2,9 MB no Quadrado, ~1,6 para ~5,6 MB no
-16:9 e ~2,4 para ~8,2 MB no Stories.
+o que acabou com o serrilhado da grade e do Champion em destaque.
+Medição de 2026-11-24, anterior ao redesenho da 3.3.0, com um deck de 64 cartas distintas (Edge,
+cache quente): renderização de ~50 ms para ~75 ms; PNG de ~1,5 MB para ~4,5 MB no Post, ~0,9 para
+~2,9 MB no Quadrado, ~1,6 para ~5,6 MB no 16:9 e ~2,4 para ~8,2 MB no Stories.
 
 Conteúdo: carta de destaque (Champion de maior nível do Material; senão a primeira carta), nome
 do deck, Champion de destaque com a(s) classe(s), contagem por zona, formato (com ✓ **só** se a
@@ -257,19 +256,21 @@ por deck (ex.: Fractal of Insight, "Card Counts" e "Elements"):
   dois. O que não couber vira "N tipos não mostrados".
 - **Elementos**: barra proporcional e legenda com cópias e % das cartas do Main (uma carta com dois
   elementos conta nos dois); o que não couber vira "+N outros".
-- **Curva de custo**: secundária, compacta, com o custo médio (no 16:9, na base do painel).
+- **Curva de custo**: barras sobre uma grade fina, com o custo médio, embaixo das contagens (no
+  16:9, na base do painel). Sai quando as contagens ocupam a altura dela.
 
-- Visual do site ("Arquivo noturno", redesenho de 2026-11-15): fundo grafite com brilho
-  dourado, arte do Champion de destaque ao fundo do cabeçalho (recorte da ilustração, desfocado,
-  como na lista de decks), títulos e rótulos das zonas em Cinzel com filete dourado, emblema do app no
-  topo e no rodapé, quantidade no estilo do editor e painel de estatísticas com as superfícies
-  e a curva dourada do site. **Tema da imagem**: escuro ou claro, começando pelo tema em uso
+- Visual do site (redesenho da 3.3.0, 2026-12-21): moldura de filete duplo, atlas celeste da
+  página inicial atrás do cabeçalho, títulos e zonas em Alice com a contagem dourada e um filete,
+  contagens separadas por nervuras, marca e número de chamada no rodapé. As peças são as mesmas
+  nas imagens de wantlist, tierlist, torneio e prévia de link (`features/export/image-kit.ts`). **Tema da imagem**: escuro ou claro, começando pelo tema em uso
   no site.
 - Ordem das cartas igual à do editor (`core/domain/card-order.ts`; ver `ARCHITECTURE.md` §5.8).
 - Zonas selecionáveis; Tokens e Maybeboard desmarcados por padrão.
 - O tamanho das cartas é o maior que faz todas as zonas caberem; abaixo de 80 px a tela sugere
-  outro formato ou menos zonas. Nomes longos são reduzidos ou cortados com "…".
-- Imagem que não carrega: a carta é desenhada com o nome e a tela lista quais faltaram.
+  outro formato ou menos zonas. Nomes de carta quebram em até três linhas; com cartas demais para
+  o formato (ex.: 87 distintas no Quadrado), voltam a uma linha cortada com "…".
+- Imagem que não carrega: no lugar da carta fica o emblema, com o nome embaixo, e a tela lista
+  quais faltaram.
 - Sem QR code (exigiria publicar o app num endereço público).
 - Verificado em `bun run e2e:export`: PNG com as dimensões certas nos 4 formatos, canvas com as
   imagens desenhadas, sem imagens faltando, celular sem rolagem horizontal, nos dois temas da

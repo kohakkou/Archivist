@@ -93,14 +93,13 @@ export function ShortLinkSection({
   const content = async () => {
     const input = previewInput();
     const canvas = document.createElement('canvas');
-    const fonts = {
-      body: getComputedStyle(document.body).fontFamily,
-      display: getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim(),
-    };
     await document.fonts.ready;
     // O gerador de imagem só baixa quando a pessoa cria o link.
-    const { renderDeckImage } = await import('../export/deck-image');
-    await renderDeckImage(canvas, input, 'link', fonts, 'dark', 1);
+    const [{ renderDeckImage }, { currentImageFonts }] = await Promise.all([
+      import('../export/deck-image'),
+      import('../export/image-kit'),
+    ]);
+    await renderDeckImage(canvas, input, 'link', currentImageFonts(), 'dark', 1);
     const summary = shareSummary(deck, (id) => data?.byId.get(id), formatLabel);
     return {
       recordId: deck.id,

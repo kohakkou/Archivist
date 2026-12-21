@@ -34,6 +34,18 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.3.0 (2026-12-21)
+
+-   **Imagens exportadas redesenhadas:** deck, wantlist, tierlist, torneio e a prévia dos links
+    curtos seguem o visual atual do site, com moldura de filete duplo, o atlas celeste da página
+    inicial e os títulos na mesma letra das telas, no tema escuro e no claro.
+-   **Nomes das cartas inteiros:** na imagem do deck, os nomes quebram em até três linhas em vez
+    de terminar em "…". Só decks com cartas demais para o formato ainda cortam.
+-   **Nome comprido do deck** quebra em linhas em vez de ser cortado, e o painel do Main Deck
+    ganhou a curva de custo com grade.
+-   Links curtos já criados mantêm a prévia antiga até você tocar em "Atualizar link"
+    no deck.
+
 ## 3.2.0 (2026-12-21)
 
 -   **Emblema novo:** a letra A com o losango do Archivist no lugar do traço, no cabeçalho, na
