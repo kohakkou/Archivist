@@ -34,6 +34,16 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.4.0 (2026-12-21)
+
+-   **Página inicial em forma de história:** para quem ainda não tem nada salvo, a apresentação
+    conta a história de um deck, da primeira carta à lista pronta. Um Champion sorteado a cada
+    visita e cartas de verdade do catálogo mudam de lugar conforme a página rola: as estantes, o
+    encontro, a curva de custo, o limite de cópias, a primeira mão e a exportação. Com "reduzir
+    movimento", as cenas trocam sem animação.
+-   **Índice de recursos mais nítido:** "Tudo o que o Archivist faz" mostra cartas inteiras no
+    lugar da arte ampliada, que ficava pixelada.
+
 ## 3.3.0 (2026-12-21)
 
 -   **Imagens exportadas redesenhadas:** deck, wantlist, tierlist, torneio e a prévia dos links
