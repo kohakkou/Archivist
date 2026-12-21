@@ -120,10 +120,7 @@ export const en = {
   home: {
     title: 'Archivist',
     eyebrow: 'Deckbuilder for Grand Archive TCG',
-    lead: 'Build decks from the official card catalog, see whether they are legal in your format while you build, and take the list wherever you need it: Omnidex, an image, a link or paper.',
     facts: ['Free', 'No sign-up required', 'Works offline'],
-    heroCardsLabel: 'Champions from the catalog',
-    heroCaption: (names: readonly string[]) => `Drawn from the catalog: ${names.join(' · ')}`,
     /** Legenda das artes sorteadas (índice e convite final): qual carta está ali. */
     artCaption: (name: string) => `Art: ${name}`,
     statsLabel: 'The catalog today',
@@ -131,7 +128,6 @@ export const en = {
     statChampions: 'Champions',
     statSets: 'sets',
     statElements: 'elements',
-    statsNote: 'Counted from the official catalog, refreshed daily.',
     browseCatalog: 'Browse the catalog',
     hubGreeting: 'Welcome back',
     hubGreetingName: (name: string) => `Welcome back, ${name}`,
@@ -148,33 +144,66 @@ export const en = {
     createBinder: 'Create a binder',
     noTierlists: 'No tierlists yet.',
     createTierlist: 'Create a tierlist',
-    statement: [
-      { text: 'A deckbuilder that checks your deck ' },
-      { text: 'against the official rules', ink: true },
-      { text: ' while you build, and takes the list ' },
-      { text: 'wherever you play' },
-      { text: '.' },
-    ],
-    pillarsLabel: 'Why Archivist',
-    rubrics: ['The catalog today', 'What it is', 'Principles', 'The index', 'Begin here'],
-    pillars: [
-      {
-        title: 'Official catalog',
-        text: 'Every card from the official database, with the official images, refreshed daily.',
+    /**
+     * The home page story: one deck, from the catalog to the table. `who` is the short name of
+     * the Champion drawn for this visit (null until the catalog arrives).
+     */
+    story: {
+      opening: 'Every deck starts with one card.',
+      hint: 'Scroll to turn the first one',
+      navLabel: 'Chapters',
+      chapters: {
+        archive: {
+          name: 'The archive',
+          title: 'First, the shelves.',
+          text: 'The whole official catalog is here, with the official images, checked again every day. Somewhere in it is the card you are looking for.',
+        },
+        meeting: {
+          name: 'The meeting',
+          title: (who: string | null) =>
+            who ? `Today, the card is ${who}.` : 'One of them turns.',
+          text: (name: string | null) =>
+            `Every story needs someone at its center. ${name ? `On this visit, the draw brought ${name}.` : 'On this visit, the draw picks for you.'} In your deck, the choice is yours, and everything that follows turns around it.`,
+        },
+        company: {
+          name: 'The company',
+          title: 'Nobody plays alone.',
+          text: (who: string | null, classes: string | null) =>
+            `${who && classes ? `Around ${who}, ${classes} cards arrive` : 'Around the Champion, cards of the same class arrive'}, each in the column of its cost. In the editor, the catalog sits beside the deck, and the curve draws itself as you build.`,
+        },
+        trial: {
+          name: 'The trial',
+          title: 'The archivist lifts the pen.',
+          text: 'In Standard, each Main Deck card goes up to four copies. The fifth does not pass: Archivist shows the rule and the card right away, in the format you picked.',
+        },
+        hand: {
+          name: 'The first hand',
+          title: 'Seven cards, and the deck answers.',
+          text: (odds: string) =>
+            `Before the event, draw as many sample hands as you like. With four copies in sixty cards, the chance of opening with at least one in seven is ${odds}%. Archivist works that out for every card, turn by turn.`,
+        },
+        road: {
+          name: 'The road',
+          title: 'The list leaves the shelf.',
+          text: 'It goes to Omnidex, becomes an image for the group, a link for a friend or paper proxies to try at the table. The record stays on your device, with no sign-up and even offline.',
+        },
       },
-      {
-        title: 'Rules as you build',
-        text: 'Errors and warnings name the rule and the cards involved, for the format you pick.',
+      epilogue: {
+        name: 'Epilogue',
+        title: 'The next card is yours.',
+        text: 'Pick the format, find who goes at the center and begin the story of your deck.',
       },
-      {
-        title: 'Anywhere you play',
-        text: 'Omnidex, plain text, an image, a link or Print & Play, from the same list.',
+      /** Stage notes (illustration, hidden from screen readers). */
+      stage: {
+        caption: (name: string) => `Drawn today: ${name}`,
+        deckLine: '12 Material · 60 Main',
+        fourCopies: '4 copies',
+        fifthCopy: '5th copy',
+        odds: 'to open with at least one of the four copies',
+        roads: ['Omnidex', 'Image', 'Link', 'Paper'],
       },
-      {
-        title: 'Yours, on any device',
-        text: 'Saved in your browser with no sign-up. Install it to use offline, or sign in to sync.',
-      },
-    ],
+    },
+    appendix: 'Appendix',
     featuresTitle: 'Everything Archivist does',
     groups: [
       {
@@ -286,8 +315,6 @@ export const en = {
         ],
       },
     ],
-    closingTitle: 'Start with your first deck',
-    closingText: 'Pick the format, add your Champion and take the rest from the catalog.',
     fanNote:
       'Archivist is a free fan project, not affiliated with Grand Archive. Card data and images belong to their owners.',
   },

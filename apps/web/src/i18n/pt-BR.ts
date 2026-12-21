@@ -117,10 +117,7 @@ export const ptBR: Messages = {
   home: {
     title: 'Archivist',
     eyebrow: 'Deckbuilder para Grand Archive TCG',
-    lead: 'Monte decks com o catálogo oficial de cartas, veja se estão legais no formato enquanto monta e leve a lista para onde precisar: Omnidex, imagem, link ou papel.',
     facts: ['Gratuito', 'Sem cadastro necessário', 'Funciona offline'],
-    heroCardsLabel: 'Champions do catálogo',
-    heroCaption: (names: readonly string[]) => `Sorteados do catálogo: ${names.join(' · ')}`,
     /** Legenda das artes sorteadas (índice e convite final): qual carta está ali. */
     artCaption: (name: string) => `Arte: ${name}`,
     statsLabel: 'O catálogo hoje',
@@ -128,7 +125,6 @@ export const ptBR: Messages = {
     statChampions: 'Champions',
     statSets: 'coleções',
     statElements: 'elementos',
-    statsNote: 'Contados no catálogo oficial, atualizado todo dia.',
     browseCatalog: 'Explorar o catálogo',
     hubGreeting: 'Que bom ter você de volta',
     hubGreetingName: (name: string) => `Olá, ${name}`,
@@ -145,33 +141,65 @@ export const ptBR: Messages = {
     createBinder: 'Criar um binder',
     noTierlists: 'Nenhuma tierlist ainda.',
     createTierlist: 'Criar uma tierlist',
-    statement: [
-      { text: 'Um deckbuilder que confere o deck ' },
-      { text: 'com as regras oficiais', ink: true },
-      { text: ' enquanto você monta, e leva a lista ' },
-      { text: 'para onde você joga' },
-      { text: '.' },
-    ],
-    pillarsLabel: 'Por que o Archivist',
-    rubrics: ['O catálogo hoje', 'O que é', 'Princípios', 'O índice', 'Comece aqui'],
-    pillars: [
-      {
-        title: 'Catálogo oficial',
-        text: 'Todas as cartas da base oficial, com as imagens oficiais, atualizadas todo dia.',
+    /**
+     * A história da página inicial: um deck, do catálogo à mesa. `who` é o nome curto do
+     * Champion sorteado na visita (nulo até o catálogo chegar).
+     */
+    story: {
+      opening: 'Todo deck começa com uma carta.',
+      hint: 'Role para virar a primeira',
+      navLabel: 'Capítulos',
+      chapters: {
+        archive: {
+          name: 'O arquivo',
+          title: 'Primeiro, as estantes.',
+          text: 'O catálogo oficial inteiro está aqui, com as imagens oficiais, e é conferido de novo todo dia. Em algum lugar dele está a carta que você procura.',
+        },
+        meeting: {
+          name: 'O encontro',
+          title: (who: string | null) => (who ? `Hoje, a carta é ${who}.` : 'Uma delas se vira.'),
+          text: (name: string | null) =>
+            `Toda história precisa de alguém no centro. ${name ? `Nesta visita, o sorteio trouxe ${name}.` : 'Nesta visita, o sorteio escolhe por você.'} No seu deck, quem escolhe é você, e tudo o que vem depois gira em volta dessa escolha.`,
+        },
+        company: {
+          name: 'A companhia',
+          title: 'Ninguém joga sozinho.',
+          text: (who: string | null, classes: string | null) =>
+            `${who && classes ? `Em volta de ${who} chegam cartas de ${classes}` : 'Em volta do Champion chegam as cartas da mesma classe'}, cada uma na coluna do seu custo. No editor, o catálogo fica ao lado do deck, e a curva se desenha enquanto você monta.`,
+        },
+        trial: {
+          name: 'A prova',
+          title: 'O arquivista ergue a pena.',
+          text: 'No Standard, cada carta do Main Deck vai até quatro cópias. A quinta não passa: o Archivist mostra a regra e a carta na hora, no formato que você escolheu.',
+        },
+        hand: {
+          name: 'A primeira mão',
+          title: 'Sete cartas, e o deck responde.',
+          text: (odds: string) =>
+            `Antes do torneio, compre quantas mãos de exemplo quiser. Com quatro cópias em sessenta cartas, a chance de abrir com ao menos uma em sete é de ${odds}%. O Archivist faz essa conta para cada carta, turno a turno.`,
+        },
+        road: {
+          name: 'A estrada',
+          title: 'A lista sai da estante.',
+          text: 'Ela vai para o Omnidex, vira imagem para o grupo, link para um amigo ou proxies de papel para testar na mesa. A ficha continua guardada no seu aparelho, sem cadastro e mesmo sem internet.',
+        },
       },
-      {
-        title: 'Regras enquanto monta',
-        text: 'Erros e avisos citam a regra e as cartas envolvidas, no formato que você escolher.',
+      epilogue: {
+        name: 'Epílogo',
+        title: 'A próxima carta é sua.',
+        text: 'Escolha o formato, encontre quem vai no centro e comece a história do seu deck.',
       },
-      {
-        title: 'Onde você jogar',
-        text: 'Omnidex, texto simples, imagem, link ou Print & Play, a partir da mesma lista.',
+      /** Notas do palco (ilustração, fora do leitor de tela). */
+      stage: {
+        caption: (name: string) => `Sorteio de hoje: ${name}`,
+        deckLine: '12 Material · 60 Main',
+        fourCopies: '4 cópias',
+        fifthCopy: '5ª cópia',
+        odds: 'de abrir com ao menos uma das quatro cópias',
+        roads: ['Omnidex', 'Imagem', 'Link', 'Papel'],
       },
-      {
-        title: 'Seu, em qualquer aparelho',
-        text: 'Salvo no navegador, sem cadastro. Instale para usar offline ou entre na conta para sincronizar.',
-      },
-    ],
+    },
+    appendix: 'Apêndice',
     featuresTitle: 'Tudo o que o Archivist faz',
     groups: [
       {
@@ -283,8 +311,6 @@ export const ptBR: Messages = {
         ],
       },
     ],
-    closingTitle: 'Comece pelo primeiro deck',
-    closingText: 'Escolha o formato, adicione o Champion e o resto vem do catálogo.',
     fanNote:
       'O Archivist é um projeto de fã gratuito, sem vínculo com Grand Archive. Dados e imagens das cartas pertencem aos seus donos.',
   },

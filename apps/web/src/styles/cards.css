@@ -83,8 +83,7 @@
   .card-tile:hover .foil::after,
   .card-tile:focus-visible .foil::after,
   .deck-tile__image:hover .foil::after,
-  .deck-tile__image:focus-visible .foil::after,
-  .intro-cards__card:hover .foil::after {
+  .deck-tile__image:focus-visible .foil::after {
     opacity: 1;
     /* Atravessa a carta e repousa com o reflexo à vista enquanto o mouse está em cima. */
     background-position: 28% 28%;

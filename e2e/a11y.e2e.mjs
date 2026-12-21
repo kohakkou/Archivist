@@ -75,8 +75,13 @@ for (const scheme of ['dark', 'light']) {
 
   // Apresentação (nada salvo ainda neste contexto).
   await page.goto(BASE);
-  await page.locator('.intro-cards__card img').first().waitFor({ timeout: 30000 });
+  await page.locator('.story-card img').first().waitFor({ timeout: 30000, state: 'attached' });
   check(`${tag} página inicial (apresentação)`, await audit(page));
+  // A história, com as notas do palco à vista (capítulo da prova).
+  await page.locator('.story-nav button').nth(3).click();
+  await page.locator('.story-stage[data-scene="4"]').waitFor();
+  await page.waitForTimeout(700);
+  check(`${tag} página inicial (capítulo da história)`, await audit(page));
 
   // Atalhos de teclado: "?" abre a lista (desktop), Esc fecha.
   await page.keyboard.press('Shift+Slash');

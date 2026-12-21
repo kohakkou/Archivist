@@ -967,14 +967,9 @@ publicação em [`DEPLOYMENT.md`](DEPLOYMENT.md) §2.3.
 - **Página inicial (0.11.2):** `Home.tsx` carrega as três listas (decks, wantlists, tierlists) e
   escolhe entre a apresentação (nada salvo) e o hub. Enquanto as listas carregam, nada é mostrado,
   para não piscar a apresentação para quem já tem dados.
-  - **Apresentação (`HomeIntro.tsx`):** texto e atalhos à esquerda; Champions (nível 2 ou mais)
-    sorteados uma vez por visita (`pickChampions`: ponto de partida aleatório, passo fixo) — três
-    em leque no topo (brilho na cor do elemento do Champion do meio; entrada "distribuída" e leque
-    que se abre no hover, só com `opacity`/`transform`; a carta apontada vem para a frente com o
-    brilho foil do catálogo, no mínimo o "rare" para ser visível), um na coluna de cada grupo e um no convite
-    final (arte que se dissolve antes do texto, para não afetar o contraste). Molduras vazias
-    enquanto o catálogo carrega. Números do catálogo contados das cartas carregadas (cartas,
-    Champions, coleções e elementos). Índice de recursos vindo de `m.home.groups` (grupo → itens;
+  - **Apresentação (`HomeIntro.tsx`):** a história em capítulos (`HomeStory.tsx`, §5.30) e, no
+    fim, o índice com um Champion sorteado por grupo (`pickChampions`). Números do catálogo contados
+    das cartas carregadas. Índice de recursos vindo de `m.home.groups` (grupo → itens;
     `link` opcional mapeado para uma rota em `LINKS`). Estilo editorial: sem caixa de vidro, sem
     texto em degradê e sem grade de ícones; grupos numerados separados por filetes.
     Ao acrescentar um recurso ao site, acrescente o item nos dois dicionários.
@@ -1161,7 +1156,7 @@ tela): `Sparkle` (✧, a "marca do impressor"; também como máscara CSS `--spar
 (moldura de filete duplo: borda e uma linha interna, ícone opcional no alto); `Rubric` (numeral
 romano em Cinzel na tinta de rubrica, filete neutro e rótulo em maiúsculas espaçadas); `Orrery`
 (planisfério inspirado na *Harmonia Macrocosmica* de Cellarius, em filete neutro e bem apagado
-atrás do leque da página inicial).
+atrás das cartas da página inicial).
 
 **Vidro líquido** (`styles/liquid.css`):
 
@@ -1178,24 +1173,32 @@ atrás do leque da página inicial).
   baixo do cabeçalho, o centro dele troca a marca por "nome do deck · formato", como o
   título no alto das páginas de um livro (só a partir de 1340 px; a marca volta ao receber foco;
   nome comprido corta com reticências). Só visual: o título continua na página.
-- **Luz que segue o ponteiro** (`ui/pointer-light.ts`): no leque da página inicial e na carta do
+- **Luz que segue o ponteiro** (`ui/pointer-light.ts`): na carta do
   diálogo de detalhe, um reflexo acompanha o ponteiro e a carta inclina até ~7°, com a sombra se
   deslocando ao contrário. Um ouvinte por contêiner, atualizado uma vez por quadro, só com
   ponteiro fino; com "reduzir movimento" fica só o reflexo.
-- O planisfério gira poucos graus com a rolagem (`animation-timeline: view()`).
+- O planisfério da página inicial gira poucos graus com a rolagem (`--turn`, `useStoryScroll`).
 - Acessibilidade: "reduzir transparência" deixa as superfícies opacas (glass.css); "mais
   contraste" troca o reflexo e o filete dourado por uma borda firme; "reduzir movimento" desliga
   inclinação, giro e o crescer da lente. Os testes e2e que esperam animações terminarem ignoram
   as guiadas pela rolagem (`a.timeline instanceof DocumentTimeline`), que só terminam rolando.
 
-**Página inicial (apresentação):** "Archivist" enorme em Cinzel sob um céu estático, com o leque
-de Champions logo abaixo (sem cobrir o nome); números do catálogo separados por ✧; uma declaração
-em serifa com uma só expressão em dourado; quatro pilares em `Frame`, com o texto começando na
-mesma altura (subgrid); o índice de recursos em **abas** (padrão de abas da WAI-ARIA, ativação
-automática, setas/Home/End; as inativas "a seco", com filete sem cor, e a ativa com filete
-dourado); e o convite final, sem moldura. Seções numeradas por rubricas de I a V. Em telas baixas
-entre 700 e 899 px (800×600, celular deitado) o topo volta às duas colunas, para o "Novo deck"
-ficar à vista.
+**Página inicial (apresentação):** uma história em capítulos (`HomeStory.tsx`), a de um deck: o
+baralho fechado, o arquivo, o encontro com o Champion, a companhia (curva de custo), a prova (limite
+de cópias), a primeira mão, a estrada (exportar) e o epílogo; depois, como apêndice, o índice de
+recursos em **abas** (padrão da WAI-ARIA, setas/Home/End).
+
+- **Elenco** (`features/home/story.ts`, `pickCast`, puro e testado): um Champion sorteado por visita e
+  14 cartas reais de Main Deck da classe e do elemento dele, espalhadas pelos custos.
+- **Palco:** as mesmas 19 cartas (as quatro cópias extras só aparecem na prova) ficam num palco
+  `sticky` e vão de uma pose a outra (`storyPoses`) conforme a rolagem. `useStoryScroll` escreve
+  `transform` e opacidade direto no elemento, uma vez por quadro e só quando a página rola; não
+  prende nem altera a rolagem. Com "reduzir movimento", as cartas trocam de cena de uma vez.
+- **Acessibilidade:** o palco é ilustração (`aria-hidden`); tudo o que ele mostra está no texto dos
+  capítulos, que rola normalmente. A fita de capítulos à margem aparece a partir de 1340 px.
+- **Dados:** o topo mostra só o verso das cartas (desenhado em CSS); as 15 imagens começam a baixar
+  1,2 s depois ou na primeira rolagem.
+- Abaixo de 760 px o palco fica preso no alto e o texto passa por baixo dele.
 
 **Hub e lista de decks:** os cartões de deck viram fichas de catálogo, com um número de chamada
 decorativo (`features/decks/call-number.ts`: formato, primeira palavra do Champion e um número
@@ -1277,8 +1280,8 @@ lente). Isso inclui 1024×768 (antes quebrava em duas linhas) e 1100–1339 px c
 Conferido sem rolagem horizontal em 800×600, 844×390, 1024×768, 1100×825, 1280×800 e 1280×960;
 `e2e:account` e `e2e:binders` medem o cabeçalho também em 1024 e 1099 px.
 
-**Legendas e polimento:** as artes sorteadas do índice e do convite final levam uma legenda
-(`.art-caption`, "Arte: nome da carta") no canto, sobre a arte, como a legenda do leque. Uma
+**Legendas e polimento:** as artes sorteadas do índice levam uma legenda
+(`.art-caption`, "Arte: nome da carta") no canto, sobre a arte. Uma
 auditoria de geometria (sobreposição de irmãos, filho saindo do pai, texto cortado, padding
 assimétrico e conteúdo fora do centro em botões, em 1440, 1280, 1024, 800 e 390 px, temas
 escuro e claro, em todas as telas principais) guiou os ajustes listados no CHANGELOG da 2.0.0.

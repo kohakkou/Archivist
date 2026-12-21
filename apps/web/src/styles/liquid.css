@@ -191,13 +191,11 @@
 }
 
 /* Reflexo e inclinação que seguem o ponteiro (ui/pointer-light.ts). */
-.intro-cards__card,
 .card-detail__art .card-frame {
   --px: 0.5;
   --py: 0.3;
 }
 
-.intro-cards__card .foil::before,
 .card-detail__art .card-frame::after {
   content: '';
   position: absolute;
@@ -220,19 +218,11 @@
   position: relative;
 }
 
-.intro-cards__card[data-lit] .foil::before,
 .card-detail__art .card-frame[data-lit]::after {
   opacity: 1;
 }
 
-/* Com o ponteiro em cima, o reflexo foil acompanha a luz, no sentido contrário. */
-.intro-cards__card[data-lit] .foil::after {
-  background-position: calc(20% + var(--px) * 50%) calc(20% + var(--py) * 50%);
-  transition: opacity var(--dur-fast) ease-out;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .intro-cards__card,
   .card-detail__art .card-frame {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition:
@@ -242,42 +232,11 @@
   }
 
   /* Enquanto acompanha o ponteiro, a inclinação responde rápido; ao sair, assenta devagar. */
-  .intro-cards__card[data-lit],
   .card-detail__art .card-frame[data-lit] {
     transition:
       translate 0.35s var(--ease-settle),
       rotate 0.35s var(--ease-settle),
       transform 0.1s linear;
-  }
-
-  /* A sombra se desloca contra a inclinação: a carta parece erguida da mesa. */
-  .intro-cards__card[data-lit] {
-    box-shadow:
-      calc((0.5 - var(--px)) * 28px) calc((0.5 - var(--py)) * 28px + 18px) 40px -12px
-        rgba(0, 0, 0, 0.6),
-      var(--shadow-3);
-  }
-}
-
-/* O planisfério gira uns poucos graus com a rolagem (só onde o navegador sabe fazer). */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* O orrery gira uns poucos graus enquanto o herói passa pela tela. */
-    .intro-cards__orrery {
-      animation: orrery-turn linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-  }
-}
-
-@keyframes orrery-turn {
-  from {
-    rotate: -6deg;
-  }
-
-  to {
-    rotate: 14deg;
   }
 }
 
@@ -301,7 +260,6 @@
     box-shadow: inset 0 0 0 1px var(--text);
   }
 
-  .intro-cards__card .foil::before,
   .card-detail__art .card-frame::after {
     display: none;
   }

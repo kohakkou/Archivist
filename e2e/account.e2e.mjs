@@ -292,6 +292,9 @@ const deckNames = (page) => page.locator('.deck-card__name').allTextContents();
 async function newDevice(browser, { signedIn }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await context.route(`${SUPABASE}/**`, fakeSupabase);
+  // Em desenvolvimento cada módulo é um arquivo e o registro de recursos (250 entradas por
+  // padrão) enche antes das chamadas que o teste procura.
+  await context.addInitScript(() => performance.setResourceTimingBufferSize(2000));
   if (signedIn) {
     await context.addInitScript((session) => {
       if (!localStorage.getItem('e2e-seeded')) {

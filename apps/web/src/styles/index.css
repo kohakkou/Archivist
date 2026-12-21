@@ -29,6 +29,7 @@
 @import './add-button.css'; /* Botão de adicionar carta */
 @import './account.css'; /* Conta e sincronização */
 @import './home.css'; /* Página inicial */
+@import './home-story.css'; /* A história da página inicial */
 @import './share.css'; /* Deck compartilhado por link */
 @import './drag.css'; /* Arrastar e soltar no editor */
 @import './feedback.css'; /* Formulário de contato */

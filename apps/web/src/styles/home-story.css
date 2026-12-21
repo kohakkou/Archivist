@@ -1,0 +1,604 @@
+/* ---------- A história da página inicial (features/home/HomeStory.tsx) ---------- */
+
+/*
+ * Duas colunas: o texto rola em capítulos e o palco fica preso à tela. A posição das cartas
+ * é escrita pelo componente (transform, opacidade); aqui ficam a aparência delas e as notas
+ * de cada cena, que aparecem quando as cartas param (`data-scene`). Tudo no palco é medido em
+ * `--u`, a unidade da caixa de 620 × 640 em que as cenas são desenhadas.
+ */
+.story {
+  position: relative;
+  /* O atlas gira e passaria da borda da tela. `clip` (não `hidden`) mantém o palco preso. */
+  overflow-x: clip;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: clamp(12px, 2.5vw, 28px) var(--space-4) 0;
+}
+
+.story__book {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+  column-gap: clamp(24px, 4vw, 64px);
+}
+
+.story__pin {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: var(--header-offset, 0px);
+  align-self: start;
+  height: calc(100svh - var(--header-offset, 0px));
+}
+
+.story__text {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Texto ---------- */
+
+.story__scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 108svh;
+}
+
+/* O prólogo cabe na primeira tela, com o nome do site em cima. */
+.story__scene--prologue {
+  min-height: calc(100svh - var(--header-offset, 0px) - clamp(110px, 17vw, 220px));
+  padding-bottom: 6svh;
+}
+
+.story__scene--epilogue {
+  min-height: calc(100svh - var(--header-offset, 0px));
+}
+
+.story__opening,
+.story__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.16;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+.story__opening {
+  font-size: clamp(2rem, 3.9vw, 3.25rem);
+}
+
+.story__title {
+  font-size: clamp(1.875rem, 3.3vw, 2.75rem);
+}
+
+.story__eyebrow {
+  margin: var(--space-3) 0 var(--space-6);
+  color: var(--text-muted);
+  font-size: 1.0625rem;
+}
+
+.story__body {
+  max-width: 46ch;
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+.story__body p {
+  margin: 0;
+}
+
+.story__body .home__actions,
+.story__body .intro-numbers__list {
+  margin-top: var(--space-6);
+}
+
+.story__link {
+  display: inline-block;
+  margin-top: var(--space-6);
+  color: var(--accent);
+  font-size: var(--control-font);
+  font-weight: 600;
+}
+
+/* Convite à rolagem: um fio que desce, como o fitilho de um livro. */
+.story__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: clamp(20px, 5svh, 48px) 0 0;
+  color: var(--text-muted);
+  font-size: var(--control-font-sm);
+}
+
+.story__hint::before {
+  content: '';
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(transparent, var(--accent));
+}
+
+/* ---------- Palco ---------- */
+
+.story-stage {
+  --u: 1px;
+  position: relative;
+  height: 100%;
+}
+
+.story-stage__orrery {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 640);
+  height: calc(var(--u) * 640);
+  translate: -50% -50%;
+  rotate: var(--turn, 0deg);
+  color: var(--text-muted);
+  opacity: 0.2;
+}
+
+/* A cor do elemento do Champion chega com ele, no encontro, e fica até o epílogo. */
+.story-stage__glow {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--element-1, var(--accent)) 26%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.story[data-chapter='2'] .story-stage__glow {
+  opacity: 1;
+}
+
+.story:is([data-chapter='3'], [data-chapter='5'], [data-chapter='6']) .story-stage__glow {
+  opacity: 0.45;
+}
+
+.story-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 240);
+  height: calc(var(--u) * 336);
+  margin: calc(var(--u) * -168) 0 0 calc(var(--u) * -120);
+  border-radius: calc(var(--u) * 12);
+  box-shadow: var(--shadow-2);
+  will-change: transform;
+}
+
+.story-card__front,
+.story-card__back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.story-card__front {
+  background: linear-gradient(150deg, var(--surface-3), var(--surface-2));
+}
+
+.story-card__front img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* O verso é a capa de um livro do Archivist: filete duplo e o emblema em dourado. */
+.story-card__back {
+  display: none;
+  place-items: center;
+  border: 1px solid var(--accent-line);
+  background: radial-gradient(90% 60% at 20% 0%, var(--wash-gold), transparent), var(--surface);
+  color: var(--accent);
+}
+
+.story-card__back::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * 10);
+  border: 1px solid var(--accent-line);
+  border-radius: calc(var(--u) * 5);
+}
+
+.story-card__back svg {
+  width: 38%;
+  height: auto;
+}
+
+.story-card[data-back] .story-card__back {
+  display: grid;
+}
+
+.story-card[data-back] .story-card__front {
+  display: none;
+}
+
+/* A quinta cópia, na prova. */
+.story-card[data-copy='5']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: calc(var(--u) * 5) solid var(--error);
+  border-radius: inherit;
+}
+
+/* ---------- Notas das cenas ---------- */
+
+.story-note {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.story-stage[data-scene='1'] [data-note='1'],
+.story-stage[data-scene='2'] [data-note='2'],
+.story-stage[data-scene='3'] [data-note='3'],
+.story-stage[data-scene='4'] [data-note='4'],
+.story-stage[data-scene='5'] [data-note='5'],
+.story-stage[data-scene='6'] [data-note='6'] {
+  opacity: 1;
+  transition-duration: 0.5s;
+}
+
+/* As notas posicionadas partem do meio do palco, como as cartas. */
+.story-note--shelf,
+.story-note--ficha,
+.story-note--curve,
+.story-note--trial,
+.story-note--roads {
+  top: 50%;
+  left: 50%;
+}
+
+.story-note--curve,
+.story-note--trial,
+.story-note--odds,
+.story-note--roads,
+.story-note--caption {
+  z-index: 40;
+}
+
+.story-note--shelf span {
+  position: absolute;
+  left: calc(var(--u) * -306);
+  width: calc(var(--u) * 612);
+  height: 3px;
+  border-block: 1px solid var(--border-strong);
+}
+
+.story-note--caption {
+  inset: auto 0 calc(50% - var(--u) * 312);
+  color: var(--text-muted);
+  font-size: var(--control-font-sm);
+  text-align: center;
+}
+
+.story-note--curve::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * 256);
+  left: calc(var(--u) * -290);
+  width: calc(var(--u) * 580);
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.story-note--curve span {
+  position: absolute;
+  translate: -50% 0;
+  padding-top: 4px;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  color: var(--text-muted);
+}
+
+.story-verdict {
+  position: absolute;
+  top: calc(var(--u) * 66);
+  padding-top: var(--space-2);
+  border-top: 1px solid currentColor;
+  font-size: var(--control-font-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.story-verdict--ok {
+  left: calc(var(--u) * -268);
+  width: calc(var(--u) * 392);
+  color: var(--ok);
+}
+
+.story-verdict--error {
+  top: calc(var(--u) * 112);
+  left: calc(var(--u) * 140);
+  width: calc(var(--u) * 164);
+  color: var(--error);
+}
+
+.story-note--odds {
+  top: calc(50% - var(--u) * 238);
+  left: calc(50% - var(--u) * 106);
+  width: calc(var(--u) * 212);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--control-font-sm);
+  line-height: 1.4;
+}
+
+.story-note--odds strong {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-heading);
+  font-size: calc(var(--u) * 54);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+/* A ficha do deck pronto: a mesma ficha de catálogo da lista de decks. */
+.story-note--ficha {
+  z-index: 3;
+}
+
+.story-ficha {
+  position: absolute;
+  top: calc(var(--u) * -126);
+  left: calc(var(--u) * -232);
+  width: calc(var(--u) * 464);
+  height: calc(var(--u) * 252);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--u) * 20) calc(var(--u) * 26) calc(var(--u) * 20) calc(var(--u) * 194);
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--u) * 14);
+  background:
+    radial-gradient(90% 60% at 12% -8%, var(--wash-gold), transparent 100%), var(--surface);
+  box-shadow:
+    inset 0 0 0 5px var(--surface),
+    inset 0 0 0 6px color-mix(in srgb, var(--ornament) 75%, transparent),
+    var(--shadow-3);
+}
+
+.story-ficha > span {
+  overflow: hidden;
+  padding-block: calc(var(--u) * 9);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.story-ficha__call {
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 13);
+  letter-spacing: 0.1em;
+}
+
+.story-ficha__name {
+  font-family: var(--font-heading);
+  font-size: calc(var(--u) * 30);
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.story-ficha__line {
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 16);
+}
+
+/* Os quatro destinos, em volta da ficha, cada um na ponta de um fio. */
+.story-note--roads {
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-heading);
+  font-size: clamp(1rem, calc(var(--u) * 26), 1.625rem);
+  color: var(--text);
+}
+
+.story-note--roads li {
+  --side: -1;
+  position: absolute;
+  top: calc(var(--u) * -252);
+  left: calc(var(--u) * 150 * var(--side));
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.story-note--roads li::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: calc(var(--u) * 76);
+  margin-top: 8px;
+  background: linear-gradient(var(--accent), transparent);
+}
+
+.story-note--roads li:nth-child(even) {
+  --side: 1;
+}
+
+.story-note--roads li:nth-child(n + 3) {
+  top: auto;
+  bottom: calc(var(--u) * -252);
+}
+
+.story-note--roads li:nth-child(n + 3)::after {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 8px;
+  background: linear-gradient(transparent, var(--accent));
+}
+
+/* ---------- Capítulos à margem ---------- */
+
+.story-nav {
+  display: none;
+}
+
+@media (min-width: 1340px) and (min-height: 560px) {
+  .story-nav {
+    display: block;
+    position: fixed;
+    top: 50%;
+    right: 20px;
+    z-index: 5;
+    translate: 0 -50%;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) ease,
+      visibility var(--dur-base);
+  }
+
+  .story[data-reading] .story-nav {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.story-nav ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.story-nav button:hover {
+  color: var(--text);
+}
+
+.story-nav__name {
+  position: absolute;
+  right: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.story-nav button:hover .story-nav__name,
+.story-nav button:focus-visible .story-nav__name {
+  opacity: 1;
+}
+
+.story[data-chapter='1'] .story-nav li:nth-child(1) button,
+.story[data-chapter='2'] .story-nav li:nth-child(2) button,
+.story[data-chapter='3'] .story-nav li:nth-child(3) button,
+.story[data-chapter='4'] .story-nav li:nth-child(4) button,
+.story[data-chapter='5'] .story-nav li:nth-child(5) button,
+.story[data-chapter='6'] .story-nav li:nth-child(6) button {
+  color: var(--rubric);
+}
+
+/* ---------- Celular e telas estreitas ---------- */
+
+/* O palco vai para o alto e, preso, ganha fundo próprio: o texto passa por baixo dele. */
+@media (max-width: 759px) {
+  .story__book {
+    display: block;
+  }
+
+  .story__pin {
+    z-index: 2;
+    height: 46svh;
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-3);
+  }
+
+  .story[data-pinned] .story__pin {
+    background: linear-gradient(var(--bg) 92%, transparent);
+  }
+
+  /* Um link focado pelo teclado não para atrás do palco. */
+  .story__text :is(a, button) {
+    scroll-margin-top: 52svh;
+  }
+
+  .story__scene {
+    justify-content: flex-start;
+    min-height: 92svh;
+    padding-top: 12svh;
+  }
+
+  .story__scene--prologue {
+    min-height: 0;
+    padding: var(--space-3) 0 18svh;
+    text-align: center;
+  }
+
+  .story__scene--epilogue {
+    min-height: 54svh;
+  }
+
+  .story__eyebrow {
+    margin-block: var(--space-2) var(--space-4);
+  }
+
+  .story__scene--prologue .intro-hero__facts,
+  .story__hint {
+    justify-content: center;
+  }
+
+  .story__hint {
+    margin-top: var(--space-4);
+  }
+
+  .story__body {
+    font-size: 1rem;
+  }
+
+  .story-verdict,
+  .story-note--odds,
+  .story-note--caption {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 759px) and (max-height: 700px) {
+  .story__pin {
+    height: 40svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-stage__orrery {
+    rotate: none;
+  }
+}

@@ -82,14 +82,14 @@ const addButton = (page, card, zoneLabel) =>
   // Tela inicial: apresentação do Archivist, com o caminho para os decks.
   await page.goto(BASE);
   await page.getByRole('heading', { name: 'Archivist', level: 2 }).waitFor();
-  // Apresentação: quatro grupos com todos os recursos, Champions reais do catálogo
-  // no topo e links para as seções.
-  await page.locator('.intro-cards__card img').first().waitFor({ timeout: 30000 });
+  // Apresentação: a história com cartas reais do catálogo e, no apêndice, quatro grupos com
+  // todos os recursos e links para as seções.
+  await page.locator('.story-card img').first().waitFor({ timeout: 30000, state: 'attached' });
   ok(
     'página inicial apresenta o site',
     (await page.locator('.intro-group').count()) === 4 &&
       (await page.locator('.intro-feature').count()) === 18 &&
-      (await page.locator('.intro-cards__card img').count()) === 3 &&
+      (await page.locator('.story__scene').count()) === 8 &&
       (await page.title()) === 'Archivist',
   );
   // Números contados do catálogo carregado (nada fixo no código).
@@ -99,6 +99,21 @@ const addButton = (page, card, zoneLabel) =>
     numbers.length === 4 && numbers.every((n) => Number(n.replace(/\D/g, '')) > 0),
     numbers.join(' / '),
   );
+  // A história acompanha a rolagem: a protagonista começa virada e se revela no encontro.
+  const lead = page.locator('.story-card').first();
+  const startsFaceDown = await lead.evaluate((card) => card.hasAttribute('data-back'));
+  await page.getByRole('button', { name: 'O encontro' }).click();
+  await page.locator('.story-stage[data-scene="2"]').waitFor();
+  ok(
+    'história: a primeira carta se vira ao chegar no encontro',
+    startsFaceDown && !(await lead.evaluate((card) => card.hasAttribute('data-back'))),
+  );
+  const champion = (await page.locator('.story-note--caption').innerText()).split(': ')[1];
+  ok(
+    'história: o texto conta quem foi sorteado',
+    (await page.locator('#story-title-2').innerText()).includes(champion.split(',')[0]),
+    champion,
+  );
   ok('sem decks: sem o hub', (await page.locator('.hub__intro').count()) === 0);
   // O índice fica em abas: o contador está no quarto grupo ("Além do deck").
   await page.getByRole('tab', { name: /Além do deck/ }).click();
@@ -106,9 +121,9 @@ const addButton = (page, card, zoneLabel) =>
   await page.waitForURL(/#\/counter$/);
   ok('links do índice levam às seções', true);
   await page.goBack();
-  await page.locator('.intro-hero').waitFor();
+  await page.locator('.story').waitFor();
   await page
-    .locator('.intro-hero .home__actions')
+    .locator('.story__scene--prologue .home__actions')
     .getByRole('button', { name: 'Novo deck' })
     .click();
   const homeDialog = page.locator('dialog.modal[open]');

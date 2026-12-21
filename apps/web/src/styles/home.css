@@ -36,69 +36,15 @@
   text-decoration: none;
 }
 
-/*
- * Apresentação (features/home/HomeIntro.tsx), para quem chega pela primeira vez.
- * Linguagem ornamental (ornaments.css): o nome "Archivist" enorme sob um céu noturno
- * discreto, com Champions reais do catálogo em leque na frente (como uma ilustração); os
- * números do catálogo separados por ✧; uma declaração em serifa com palavras-chave em
- * gradiente; quatro pilares em moldura dupla; o índice de recursos em abas com colchetes;
- * e um convite final em moldura. Animações só de entrada e de hover, curtas, e
- * desligadas com "reduzir movimento" (regra global).
- */
-.intro-hero {
-  position: relative;
-  isolation: isolate;
-  /* O planisfério gira com a rolagem (liquid.css) e, girado, passaria da largura da tela no
-     celular. `clip` (não `hidden`) corta sem criar área de rolagem. */
-  overflow-x: clip;
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  grid-template-areas:
-    'title title'
-    'cards text';
-  align-items: end;
-  column-gap: var(--space-6);
-  padding: clamp(16px, 4vw, 48px) 0 clamp(8px, 2vw, 24px);
-}
+/* A apresentação (features/home/HomeStory.tsx) fica em home-story.css. */
 
-/*
- * Céu: lavagens dourada e lavanda e estrelas pequenas, num gradiente estático (sem imagem
- * nem animação), que se dissolve nas bordas em vez de terminar numa caixa.
- */
-.intro-hero::before {
-  content: '';
-  position: absolute;
-  inset: -16px -16px 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(1.5px 1.5px at 8% 22%, var(--star), transparent),
-    radial-gradient(1px 1px at 17% 64%, var(--star), transparent),
-    radial-gradient(2px 2px at 26% 12%, var(--star), transparent),
-    radial-gradient(1px 1px at 38% 40%, var(--star), transparent),
-    radial-gradient(1.5px 1.5px at 47% 8%, var(--star), transparent),
-    radial-gradient(1px 1px at 55% 58%, var(--star), transparent),
-    radial-gradient(2px 2px at 66% 26%, var(--star), transparent),
-    radial-gradient(1px 1px at 74% 6%, var(--star), transparent),
-    radial-gradient(1.5px 1.5px at 83% 46%, var(--star), transparent),
-    radial-gradient(1px 1px at 91% 18%, var(--star), transparent),
-    radial-gradient(1px 1px at 96% 70%, var(--star), transparent),
-    radial-gradient(1.5px 1.5px at 61% 84%, var(--star), transparent),
-    radial-gradient(60% 70% at 22% 30%, var(--wash-gold), transparent 70%),
-    radial-gradient(55% 65% at 85% 20%, var(--wash-iris), transparent 70%);
-  -webkit-mask-image: radial-gradient(50% 50% at 50% 45%, #000 50%, transparent 100%);
-  mask-image: radial-gradient(50% 50% at 50% 45%, #000 50%, transparent 100%);
-}
-
-/* O nome em Cinzel, enorme, esmaecendo para baixo (as cartas ficam na frente dele). */
+/* O nome em Cinzel, enorme, esmaecendo para baixo. */
 .intro-hero__title {
-  grid-area: title;
-  position: relative;
-  z-index: 0;
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(3.25rem, 14.5vw, 10.5rem);
+  /* Também pela altura: em telas baixas o nome não empurra o "Novo deck" para fora. */
+  font-size: clamp(3.25rem, min(14.5vw, 22svh), 10.5rem);
   line-height: 0.9;
   letter-spacing: 0.01em;
   text-align: center;
@@ -125,26 +71,6 @@
     background: none;
     color: CanvasText;
   }
-}
-
-.intro-hero__text {
-  grid-area: text;
-  position: relative;
-  z-index: 2;
-  align-self: center;
-  padding-top: var(--space-6);
-}
-
-.intro-hero__tagline {
-  margin: var(--space-4) 0 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.35rem, 2.4vw, 1.875rem);
-  line-height: 1.25;
-  color: var(--text);
-}
-
-.intro-hero__actions {
-  margin-top: var(--space-4);
 }
 
 .intro-hero__facts {
@@ -178,154 +104,7 @@
   --sparkle-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1c.6 5.4 2.6 9 11 11-8.4 2-10.4 5.6-11 11-.6-5.4-2.6-9-11-11 8.4-2 10.4-5.6 11-11Z'/%3E%3C/svg%3E");
 }
 
-/* Leque de três cartas: a do meio na frente, as laterais giradas para fora. */
-.intro-cards {
-  grid-area: cards;
-  position: relative;
-  z-index: 1;
-  /* Encosta no nome sem cobrir as letras (o nome precisa ser lido inteiro). */
-  margin: var(--space-4) 0 0;
-}
-
-/* Brilho atrás do leque, na cor do elemento do Champion do meio (dourado sem elemento). */
-.intro-cards::before {
-  content: '';
-  position: absolute;
-  inset: 4% 8% 14%;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--element-1, var(--accent)) 30%, transparent),
-    transparent
-  );
-  filter: blur(24px);
-  pointer-events: none;
-}
-
-.intro-cards__fan {
-  position: relative;
-  height: 360px;
-}
-
-/* Órbitas de atlas celeste atrás do leque, centradas na carta do meio. */
-.intro-cards__orrery {
-  position: absolute;
-  top: 180px;
-  left: 50%;
-  width: 500px;
-  height: 500px;
-  translate: -50% -50%;
-  /* Planisfério em filete neutro, bem apagado: fundo da ilustração, não um segundo assunto. */
-  color: var(--text-muted);
-  opacity: 0.22;
-  pointer-events: none;
-}
-
-.intro-cards__card {
-  --fan-x: -50%;
-  --fan-y: -50%;
-  --fan-r: 0deg;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 204px;
-  aspect-ratio: 5 / 7;
-  border-radius: 11px;
-  overflow: hidden;
-  background: linear-gradient(150deg, var(--surface-3), var(--surface-2));
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-3);
-  translate: var(--fan-x) var(--fan-y);
-  rotate: var(--fan-r);
-  transition:
-    translate 0.35s var(--ease-settle, ease-out),
-    rotate 0.35s var(--ease-settle, ease-out);
-}
-
-.intro-cards__card:nth-child(1) {
-  --fan-x: -96%;
-  --fan-y: -46%;
-  --fan-r: -9deg;
-}
-
-.intro-cards__card:nth-child(2) {
-  z-index: 1;
-}
-
-.intro-cards__card:nth-child(3) {
-  --fan-x: -4%;
-  --fan-y: -46%;
-  --fan-r: 9deg;
-}
-
-/* Ao passar o mouse, o leque se abre um pouco. */
-.intro-cards__fan:hover .intro-cards__card:nth-child(1) {
-  --fan-x: -110%;
-  --fan-r: -13deg;
-}
-
-.intro-cards__fan:hover .intro-cards__card:nth-child(2) {
-  --fan-y: -54%;
-}
-
-.intro-cards__fan:hover .intro-cards__card:nth-child(3) {
-  --fan-x: 10%;
-  --fan-r: 13deg;
-}
-
-/* A carta apontada sobe e vem para a frente, com o brilho foil (ver "Brilho foil"). */
-.intro-cards__fan .intro-cards__card:hover {
-  --fan-y: -58%;
-  z-index: 2;
-}
-
-.intro-cards__card .foil {
-  height: 100%;
-  border-radius: inherit;
-}
-
-/* Cartas "distribuídas" quando a arte chega (uma vez, em sequência). */
-.intro-cards__card[data-loaded] {
-  animation: intro-deal 0.6s var(--ease-settle, ease-out) backwards;
-}
-
-.intro-cards__card[data-loaded]:nth-child(2) {
-  animation-delay: 0.08s;
-}
-
-.intro-cards__card[data-loaded]:nth-child(3) {
-  animation-delay: 0.16s;
-}
-
-@keyframes intro-deal {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.94);
-  }
-}
-
-.intro-cards__card img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.intro-cards__caption {
-  position: relative;
-  /* Duas linhas reservadas: a legenda chega com o catálogo sem empurrar a página. */
-  min-height: calc(2 * 1.5 * 0.75rem);
-  margin-top: var(--space-2);
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  text-align: center;
-}
-
 /* Números do catálogo: serifa grande, separados por um filete vertical com ✧ no meio. */
-.intro-numbers {
-  padding: var(--space-6) 0 var(--space-2);
-}
-
 .intro-numbers__list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -367,7 +146,7 @@
 .intro-numbers__value {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
   line-height: 1.05;
   color: color-mix(in srgb, var(--text) 88%, var(--iris));
   font-variant-numeric: tabular-nums;
@@ -378,91 +157,8 @@
   font-size: var(--control-font-sm);
 }
 
-.intro-numbers__note {
-  margin: var(--space-4) 0 0;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-/* Declaração: frase em serifa grande à esquerda; o resumo e um divisor à direita. */
-.intro-statement {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-6) clamp(24px, 5vw, 64px);
-  padding: clamp(24px, 5vw, 56px) 0 var(--space-4);
-}
-
-.intro-statement__rubric {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.intro-numbers__rubric {
-  margin-bottom: var(--space-4);
-}
-
 .intro-features__rubric {
   margin-bottom: var(--space-2);
-}
-
-.intro-statement__text {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
-  line-height: 1.28;
-  color: var(--text);
-}
-
-.intro-statement__lead {
-  margin: 0 0 var(--space-4);
-  color: var(--text-muted);
-  line-height: 1.65;
-}
-
-/* Pilares: quatro molduras duplas lado a lado (duas no tablet, uma no celular). */
-.intro-pillars__list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-6);
-  margin: 0;
-  padding: var(--space-3) 0 0;
-  list-style: none;
-}
-
-.intro-pillar__title {
-  margin: var(--space-2) 0 var(--space-3);
-  font-family: var(--font-heading);
-  font-size: 1.5rem;
-  font-weight: 400;
-  font-synthesis: none;
-  line-height: 1.2;
-  color: color-mix(in srgb, var(--text) 86%, var(--iris));
-}
-
-/*
- * Quatro colunas: ícone, título e texto em linhas compartilhadas (subgrid), para os textos
- * começarem na mesma altura mesmo quando um título quebra em duas linhas.
- */
-@media (min-width: 1024px) {
-  .intro-pillars__list {
-    grid-template-rows: auto auto 1fr;
-    row-gap: 0;
-  }
-
-  .intro-pillar,
-  .intro-pillar > .frame__panel {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-  }
-}
-
-.intro-pillar__text {
-  margin: 0;
-  color: var(--text-muted);
-  line-height: 1.6;
 }
 
 /*
@@ -579,8 +275,7 @@
 }
 
 /*
- * Legenda das artes sorteadas (índice e convite final): qual carta está ali, como a do
- * leque no topo. Pequena, no canto de baixo à direita, sobre a arte.
+ * Legenda das artes sorteadas do índice: qual carta está ali. Pequena, no canto de baixo à direita, sobre a arte.
  */
 .art-caption {
   position: absolute;
@@ -669,96 +364,7 @@
   translate: 3px 0;
 }
 
-/*
- * Convite final: sem moldura (a rubrica e o título já marcam a seção); a arte de um
- * Champion à direita se dissolve no fundo da página antes do texto, que fica sempre sobre
- * o fundo liso, sem perder contraste.
- */
-.intro-closing {
-  position: relative;
-  overflow: hidden;
-  margin-top: clamp(16px, 3vw, 32px);
-  border-radius: var(--radius-lg);
-}
-
-.intro-closing__art {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 50%;
-  overflow: hidden;
-  border-radius: inherit;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
-  mask-image: linear-gradient(90deg, transparent, #000 55%);
-}
-
-/* O texto alinha com a coluna da página (sem recuo à esquerda): a seção não tem moldura. */
-.intro-closing__body {
-  position: relative;
-  max-width: 56%;
-  padding: clamp(24px, 4vw, 44px) 0;
-}
-
-.intro-closing__title {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
-  font-weight: 400;
-  font-synthesis: none;
-  line-height: 1.2;
-}
-
-.intro-closing__text {
-  margin: var(--space-2) 0 0;
-  color: var(--text-muted);
-}
-
-.intro-closing__actions {
-  margin-top: var(--space-4);
-}
-
-@media (max-width: 1023px) {
-  .intro-pillars__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 899px) {
-  .intro-hero {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'title'
-      'cards'
-      'text';
-    text-align: center;
-  }
-
-  .intro-hero__text {
-    padding-bottom: 0;
-  }
-
-  .intro-hero__actions,
-  .intro-hero__facts {
-    justify-content: center;
-  }
-
-  .intro-cards__fan {
-    height: 300px;
-  }
-
-  .intro-cards__orrery {
-    top: 150px;
-    width: 420px;
-    height: 420px;
-  }
-
-  .intro-cards__card {
-    width: 168px;
-  }
-
-  .intro-statement {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .intro-tabs {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -788,44 +394,6 @@
   }
 }
 
-/*
- * Telas baixas e não tão estreitas (800×600, celular deitado): em uma coluna, o nome e o
- * leque ocupavam a tela toda e o "Novo deck" ficava abaixo da dobra. Volta às duas
- * colunas do desktop, com o nome e o leque menores.
- */
-@media (min-width: 700px) and (max-width: 899px) and (max-height: 720px) {
-  .intro-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'title title'
-      'cards text';
-    text-align: left;
-  }
-
-  .intro-hero__title {
-    font-size: clamp(3.25rem, 11vw, 6rem);
-  }
-
-  .intro-hero__actions,
-  .intro-hero__facts {
-    justify-content: flex-start;
-  }
-
-  .intro-cards__fan {
-    height: 240px;
-  }
-
-  .intro-cards__card {
-    width: 136px;
-  }
-
-  .intro-cards__orrery {
-    top: 120px;
-    width: 340px;
-    height: 340px;
-  }
-}
-
 @media (max-width: 599px) {
   .home {
     gap: var(--space-4);
@@ -837,21 +405,6 @@
     width: 100%;
   }
 
-  .intro-cards__fan {
-    height: 240px;
-  }
-
-  .intro-cards__orrery {
-    top: 120px;
-    width: 340px;
-    height: 340px;
-  }
-
-  .intro-cards__card {
-    width: 132px;
-    border-radius: 7px;
-  }
-
   .intro-numbers__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: var(--space-6);
@@ -860,11 +413,6 @@
   .intro-numbers__item:nth-child(3)::before,
   .intro-numbers__item:nth-child(3)::after {
     display: none;
-  }
-
-  .intro-pillars__list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
   }
 
   .intro-group__art {
@@ -880,27 +428,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     padding-inline: var(--space-1);
-  }
-
-  /* No celular a arte do convite vira uma faixa no alto, acima do texto. */
-  .intro-closing__art {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    height: 120px;
-    -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
-    mask-image: linear-gradient(180deg, #000 40%, transparent);
-  }
-
-  .intro-closing__body {
-    max-width: none;
-    padding-top: 0;
-  }
-
-  /* A faixa some para baixo (máscara): a legenda vai para o alto. */
-  .intro-closing__art .art-caption {
-    top: var(--space-2);
-    bottom: auto;
   }
 }
 
