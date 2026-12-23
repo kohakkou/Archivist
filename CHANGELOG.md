@@ -805,21 +805,21 @@ Revisão de design e usabilidade.
 
 ## 0.4.4 (2026-11-19)
 
--   Contador de dano: fumaça da cor do jogador e vidro (`ea8688e`).
+-   Contador de dano: fumaça da cor do jogador e vidro (`d35071e`).
 
 ## 0.4.3 (2026-11-19)
 
--   Contador de dano: cores dos jogadores mais distintas (`0a47499`).
+-   Contador de dano: cores dos jogadores mais distintas (`449c6da`).
 
 ## 0.4.2 (2026-11-19)
 
 -   Tema Midnight (preto puro para telas OLED), padrão escuro no celular
-    (`5f7694d`).
+    (`25f440c`).
 
 ## 0.4.1 (2026-11-19)
 
 -   Contador de dano: um toque no botão do meio abre o menu, sem zerar
-    (`4123a5f`).
+    (`4cdc1dc`).
 
 ## 0.4.0 (2026-11-19)
 
@@ -836,7 +836,7 @@ Revisão de design e usabilidade.
 ## 0.3.0 (2026-11-19)
 
 -   Repositório privado, formulário de contato e filtro de palavrões nos
-    nomes (PR #2 e `9b7960d`).
+    nomes (PR #2 e `e9058de`).
 
 ## 0.2.5 (2026-11-19)
 
@@ -846,39 +846,39 @@ Revisão de design e usabilidade.
 ## 0.2.4 (2026-11-19)
 
 -   App instalável, link de compartilhamento, desfazer nas wantlists e
-    perfil (`a9ee0cd`).
+    perfil (`d0e81dd`).
 
 ## 0.2.3 (2026-11-18)
 
 -   Página inicial, exclusão de conta, limite de gravações e revisão de
-    segurança (`fc65614`).
+    segurança (`dd899af`).
 
 ## 0.2.2 (2026-11-18)
 
--   Política de privacidade e termos de serviço (`6be7951`).
+-   Política de privacidade e termos de serviço (`8e09bb2`).
 
 ## 0.2.1 (2026-11-18)
 
--   Contas: aceita o URL da API REST do Supabase (`2e5cd32`).
+-   Contas: aceita o URL da API REST do Supabase (`9e5c3f8`).
 
 ## 0.2.0 (2026-11-18)
 
 -   Contas opcionais (Google/Discord) e sincronização de decks e
-    wantlists (`37c72de`).
+    wantlists (`8f0516a`).
 
 ## 0.1.2 (2026-11-18)
 
 -   Cabeçalho: "Archivist" alinhado com o ícone e a navegação
-    (`29268f4`).
+    (`7c628a4`).
 
 ## 0.1.1 (2026-11-18)
 
 -   Visual: prévia do link, foil, transições, barra de abas e botão de
-    adicionar (`21cca82`).
+    adicionar (`dd28663`).
 
 ## 0.1.0 (2026-11-18)
 
--   Primeira publicação como Archivist (`2253d6e`): etapas iniciais
+-   Primeira publicação como Archivist (`ff750bc`): etapas iniciais
     (catálogo, decks, validação, importação/exportação, estatísticas,
     organização, identidade visual, idiomas, conforto de uso e
     wantlist).
