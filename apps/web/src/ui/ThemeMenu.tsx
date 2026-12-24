@@ -101,9 +101,6 @@ export function ThemeMenu() {
         aria-label={m.app.theme}
         hidden={!open}
       >
-        <p className="theme-menu__title" aria-hidden="true">
-          {m.app.theme}
-        </p>
         {THEME_OPTIONS.map((value) => (
           <button
             key={value}

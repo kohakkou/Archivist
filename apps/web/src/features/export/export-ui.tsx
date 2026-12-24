@@ -72,6 +72,12 @@ interface ImageExportViewProps {
   readonly footnote?: ReactNode;
 }
 
+/**
+ * Abaixo disto (px lógicos; o arquivo tem o dobro) a tela sugere outro formato. Um deck comum de
+ * 60/12/9 sai com 64 px no post do Instagram e segue legível; no quadrado, com 43, não.
+ */
+const MIN_TILE_WIDTH = 56;
+
 export function ImageExportView({
   input,
   render,
@@ -204,7 +210,7 @@ export function ImageExportView({
             {t.missingImages(state.missing)}
           </p>
         )}
-        {ready && state.tileWidth < 80 && (
+        {ready && state.tileWidth < MIN_TILE_WIDTH && (
           <p className="alert small" role="status">
             {tooSmallText ?? t.tooSmall}
           </p>

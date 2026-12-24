@@ -52,7 +52,6 @@ export function DeleteAccountDialog({ open, onClose }: DeleteAccountDialogProps)
   return (
     <Modal open={open} title={t.deleteTitle} onClose={close}>
       <p>{t.deleteText}</p>
-      <p className="muted small">{t.deleteOtherDevices}</p>
       <div className="delete-account__options">
         <label className="checkbox delete-account__check">
           <input
@@ -63,7 +62,6 @@ export function DeleteAccountDialog({ open, onClose }: DeleteAccountDialogProps)
           />
           {t.deleteWipeLocal}
         </label>
-        <p className="muted small">{t.deleteKeepLocal}</p>
         <label className="checkbox delete-account__check">
           <input
             type="checkbox"

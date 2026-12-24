@@ -276,6 +276,9 @@ function sessionJson() {
 async function newDevice(browser, { signedIn = true, theme = null, width = 1280 } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   await context.route(`${SUPABASE}/**`, fakeSupabase);
+  // Em desenvolvimento cada módulo é um arquivo e o registro de recursos (250 entradas por
+  // padrão) enche antes das chamadas que o teste procura.
+  await context.addInitScript(() => performance.setResourceTimingBufferSize(2000));
   await context.addInitScript(
     ({ session, theme }) => {
       try {

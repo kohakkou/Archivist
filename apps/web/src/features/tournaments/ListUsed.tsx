@@ -11,6 +11,7 @@ import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { routeHref } from '../../routing';
 import { nowIso, newDeckId, tournamentPhotos } from '../../services';
+import { InlineConfirm } from '../../ui/InlineConfirm';
 import { Modal } from '../../ui/Modal';
 import { deckChampion } from '../decks/deck-champion';
 import { useDeckList } from '../decks/useDeckList';
@@ -24,8 +25,10 @@ type Apply = (
 
 /**
  * "Lista usada" (spec 09 §4): uma decklist salva (cópia congelada, em código GADB1) ou uma
- * foto. Trocar pede confirmação; remover a foto a tira deste aparelho (e da conta, na
- * próxima sincronização).
+ * foto. Trocar pede confirmação: no seletor de decklist, o próprio botão diz que substitui; com
+ * uma foto nova, a pergunta entra no lugar dos botões. Remover também pergunta ali: não há como
+ * desfazer. Remover a foto a tira deste aparelho (e da
+ * conta, na próxima sincronização).
  */
 export function ListUsed(props: {
   readonly tournament: Tournament;
@@ -44,14 +47,16 @@ export function ListUsed(props: {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
-  const hintId = useId();
+  const ids = { hint: useId(), replace: useId() };
+  const removeButton = useRef<HTMLButtonElement>(null);
+  /** O que espera confirmação: trocar pela foto escolhida ou remover a lista guardada. */
+  const [pending, setPending] = useState<File | 'remove' | null>(null);
 
   const replaceList = (
     next: TournamentList | null,
     fromDeck?: Parameters<typeof setTournamentList>[2],
   ) => {
     const previous = tournament.list;
-    if (previous && next && !window.confirm(t.replaceConfirm)) return false;
     apply((x) => setTournamentList(x, next, fromDeck), { record: false });
     if (
       previous?.kind === 'photo' &&
@@ -60,12 +65,18 @@ export function ListUsed(props: {
       void tournamentPhotos.remove(previous.photoId).catch(() => undefined);
     }
     setNotice(next === null ? t.listRemoved : previous ? t.listReplaced : '');
-    return true;
   };
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
-    if (list && !window.confirm(t.replaceConfirm)) return;
+  /** Fecha a confirmação e devolve o foco ao botão que a abriu (o da foto, se ele sumiu). */
+  const closeConfirm = () => {
+    const removing = pending === 'remove';
+    setPending(null);
+    requestAnimationFrame(() =>
+      ((removing ? removeButton.current : null) ?? fileInput.current)?.focus(),
+    );
+  };
+
+  const savePhoto = async (file: File) => {
     setBusy(true);
     setError(null);
     try {
@@ -93,12 +104,59 @@ export function ListUsed(props: {
       setError(e instanceof PhotoError ? t.photoErrors[e.problem] : m.common.unexpectedError);
     } finally {
       setBusy(false);
-      if (fileInput.current) fileInput.current.value = '';
     }
   };
 
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));
+
+  const removeLabel = list?.kind === 'photo' ? t.removePhoto : t.removeList;
+  const pendingText =
+    pending !== 'remove'
+      ? t.replaceConfirm
+      : list?.kind === 'photo'
+        ? t.removePhotoConfirm
+        : t.removeListConfirm;
+  const actions = (
+    <div className="list-used__actions">
+      <button type="button" className="button button--secondary" onClick={() => setPicking(true)}>
+        {t.chooseDecklist}
+      </button>
+      <label className="button button--secondary list-used__upload" aria-describedby={ids.hint}>
+        {list?.kind === 'photo' ? t.changePhoto : t.uploadPhoto}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="visually-hidden"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            // Limpa o campo: escolher o mesmo arquivo de novo volta a disparar `change`.
+            e.target.value = '';
+            if (!file) return;
+            setError(null);
+            if (list) setPending(file);
+            else void savePhoto(file);
+          }}
+        />
+      </label>
+      {list && (
+        <button
+          type="button"
+          className="button button--ghost button--danger-text"
+          ref={removeButton}
+          onClick={() => setPending('remove')}
+        >
+          {removeLabel}
+        </button>
+      )}
+      <p id={ids.hint} className="muted small list-used__hint">
+        {t.photoHint}
+      </p>
+    </div>
+  );
 
   return (
     <section
@@ -125,39 +183,29 @@ export function ListUsed(props: {
       )}
       {list?.kind === 'photo' && <PhotoView list={list} />}
 
-      {editable && (
-        <div className="list-used__actions">
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setPicking(true)}
-          >
-            {t.chooseDecklist}
-          </button>
-          <label className="button button--secondary list-used__upload" aria-describedby={hintId}>
-            {list?.kind === 'photo' ? t.changePhoto : t.uploadPhoto}
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="visually-hidden"
-              disabled={busy}
-              onChange={(e) => void onFile(e.target.files?.[0])}
+      {editable && !pending && actions}
+      {editable && pending && (
+        <div className="confirm-swap">
+          <div className="list-used__actions list-used__confirm">
+            <p id={ids.replace} className="small">
+              {pendingText}
+            </p>
+            <InlineConfirm
+              confirmLabel={pending === 'remove' ? removeLabel : t.replaceList}
+              danger={pending === 'remove'}
+              describedBy={ids.replace}
+              onCancel={closeConfirm}
+              onConfirm={() => {
+                closeConfirm();
+                if (pending === 'remove') replaceList(null);
+                else void savePhoto(pending);
+              }}
             />
-          </label>
-          {list && (
-            <button
-              type="button"
-              className="button button--ghost button--danger-text"
-              onClick={() => replaceList(null)}
-            >
-              {list.kind === 'photo' ? t.removePhoto : t.removeList}
-            </button>
-          )}
-          <p id={hintId} className="muted small list-used__hint">
-            {t.photoHint}
-          </p>
+          </div>
+          {/* Os botões de sempre, invisíveis, guardam a altura: a tela não pula ao confirmar. */}
+          <div className="confirm-swap__ghost" aria-hidden="true">
+            {actions}
+          </div>
         </div>
       )}
       {busy && (
@@ -174,9 +222,11 @@ export function ListUsed(props: {
       <Modal open={picking} title={t.decklistPickerTitle} onClose={() => setPicking(false)}>
         {picking && (
           <DecklistPicker
+            replacing={list !== null}
             onCancel={() => setPicking(false)}
             onPick={(list, fromDeck) => {
-              if (replaceList(list, fromDeck)) setPicking(false);
+              replaceList(list, fromDeck);
+              setPicking(false);
             }}
           />
         )}
@@ -223,6 +273,8 @@ function PhotoView({ list }: { readonly list: Extract<TournamentList, { kind: 'p
 }
 
 function DecklistPicker(props: {
+  /** Já há uma lista guardada: o botão diz que ela será substituída. */
+  readonly replacing: boolean;
   readonly onCancel: () => void;
   readonly onPick: (
     list: TournamentList,
@@ -299,7 +351,7 @@ function DecklistPicker(props: {
           {t.cancel}
         </button>
         <button type="submit" className="button" disabled={!deck}>
-          {t.keepList}
+          {props.replacing ? t.replaceList : t.keepList}
         </button>
       </div>
     </form>

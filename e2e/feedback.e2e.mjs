@@ -63,6 +63,25 @@ await page.keyboard.press('Escape');
 await dialog.waitFor({ state: 'detached' }).catch(() => undefined);
 ok('Esc fecha o diálogo', (await page.locator('dialog.modal[open]').count()) === 0);
 
+// ---------- Sair da tela fecha o formulário e guarda o rascunho ----------
+await page.goto(`${BASE}#/catalog`);
+await page.goto(`${BASE}#/decks`);
+await footerButton().click();
+await dialog.getByLabel('Descrição').fill('Rascunho guardado');
+await page.goBack();
+await page
+  .waitForFunction(() => location.hash === '#/catalog' && !document.querySelector('dialog[open]'))
+  .then(() => ok('Voltar com o formulário aberto: fecha o diálogo', true))
+  .catch(() => ok('Voltar com o formulário aberto: fecha o diálogo', false));
+await footerButton().click();
+ok(
+  'o rascunho continua lá ao reabrir',
+  (await dialog.getByLabel('Descrição').inputValue()) === 'Rascunho guardado',
+);
+await dialog.getByLabel('Descrição').fill('');
+await page.keyboard.press('Escape');
+await page.goto(`${BASE}#/`);
+
 // ---------- Rodapé, validação e teclado ----------
 await footerButton().click();
 await dialog.waitFor();

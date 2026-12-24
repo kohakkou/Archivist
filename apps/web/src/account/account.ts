@@ -154,7 +154,8 @@ function loadClient(): Promise<SupabaseClient> {
   return clientPromise;
 }
 
-function hasStoredSession(): boolean {
+/** Há uma sessão salva? O cabeçalho reserva o lugar do avatar enquanto ela é conferida. */
+export function hasStoredSession(): boolean {
   try {
     return localStorage.getItem(AUTH_STORAGE_KEY) !== null;
   } catch {

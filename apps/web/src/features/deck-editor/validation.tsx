@@ -82,10 +82,7 @@ export function ValidationDetails({ report }: { readonly report: ValidationRepor
           ))}
         </ul>
       )}
-      <p className="muted small validation__source">
-        {report.status === 'valid' && t.allChecked}
-        {t.source(capturedAt)}
-      </p>
+      <p className="muted small validation__source">{t.source(capturedAt)}</p>
     </div>
   );
 }

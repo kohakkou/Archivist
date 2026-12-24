@@ -175,7 +175,9 @@ function OmnidexExport({ deck }: { readonly deck: Deck }) {
   const { data, snapshot } = useCatalogContext();
   const ruleset: DeckRuleset | null = snapshot?.rulesets[deck.format] ?? null;
   const lookup = useMemo(() => createCardLookup(data ? [...data.byId.values()] : []), [data]);
-  const allZones = omnidexExportZones(deck, ruleset);
+  // Como na aba da imagem, só as zonas com cartas viram opção.
+  const usedZones = omnidexExportZones(deck, ruleset).filter((z) => deck.zones[z].length > 0);
+  const hasPersonal = usedZones.some((zone) => PERSONAL_ZONES.includes(zone));
   const [zones, setZones] = useState<readonly ZoneId[]>(() => omnidexDefaultZones(deck, ruleset));
   const { m, locale } = useI18n();
   const t = m.exporter;
@@ -185,10 +187,9 @@ function OmnidexExport({ deck }: { readonly deck: Deck }) {
     <div className="export-panel">
       <p className="muted small">
         {t.omnidexIntro}
-        <code>{t.omnidexLine}</code>
-        {t.omnidexIntroTail}
+        {hasPersonal && ` ${t.omnidexLeftOut}`}
       </p>
-      <ZoneChecks zones={allZones} selected={zones} deck={deck} onChange={setZones} />
+      <ZoneChecks zones={usedZones} selected={zones} deck={deck} onChange={setZones} />
       {warnings.length > 0 && (
         <ul className="export-warnings small">
           {warnings.map((w, i) => (
@@ -292,8 +293,7 @@ function CodeExport({
       <hr className="export-divider" />
       <p className="muted small">
         {t.codeIntro}
-        <strong>{t.codeWhere}</strong>
-        {t.codeTail}
+        <strong>{t.codeWhere}</strong>.
       </p>
       <label className="field">
         <span className="field__label">{t.code}</span>

@@ -76,6 +76,17 @@ const live = (page) => page.locator('.tier-board [aria-live="polite"]').textCont
     (await page.locator('.tier-row__label').allTextContents()).join('') === 'SABCD',
   );
 
+  // Como mover: atrás do (i), inteiro na tela.
+  const help = page.getByRole('button', { name: 'Como mover as cartas' });
+  await tap(help);
+  const bubble = await page.locator('.tier-help .points-tip__bubble').boundingBox();
+  ok(
+    'ajuda de mover cartas abre no (i) e cabe na tela',
+    bubble !== null && bubble.x >= 0 && bubble.x + bubble.width <= page.viewportSize().width,
+    JSON.stringify(bubble),
+  );
+  await page.keyboard.press('Escape');
+
   // Menu "Mover para…".
   await tap(page.locator('.tier-unranked .tier-item__button').first());
   await page

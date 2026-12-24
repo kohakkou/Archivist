@@ -147,7 +147,6 @@ body::before {
 .welcome,
 .deck-card,
 .editor-deck,
-.validation,
 .deck-summary,
 .deck-stats,
 .deck-price {
@@ -297,7 +296,6 @@ body::before {
   .welcome,
   .deck-card,
   .editor-deck,
-  .validation,
   .deck-summary,
   .deck-stats,
   .deck-price {

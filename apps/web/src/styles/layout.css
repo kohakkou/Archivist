@@ -81,16 +81,6 @@
   flex: none;
 }
 
-.theme-menu__title {
-  margin: 0;
-  padding: var(--space-1) var(--space-3);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
 .theme-menu__item {
   gap: var(--space-3);
 }
@@ -158,22 +148,6 @@
   display: none;
 }
 
-/* Catálogo em dia: só o ponto (o cabeçalho fica para a navegação). */
-.catalog-status--ok {
-  cursor: help;
-  padding: var(--space-2);
-}
-
-.catalog-status--ok .catalog-status__full {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /*
  * Celular: cabeçalho em duas linhas (marca + tema; navegação + status + idioma).
  * `display: contents` deixa os itens do grupo final entrarem direto na grade.
@@ -227,14 +201,6 @@
 
   .catalog-status__short {
     display: inline;
-  }
-
-  /*
-   * Catálogo em dia: só o ponto verde (o resumo fica no `title` e no texto para
-   * leitor de tela), para os três links da navegação caberem na linha.
-   */
-  .catalog-status--ok .catalog-status__short {
-    display: none;
   }
 
   .language-select {

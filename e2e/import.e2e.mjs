@@ -100,13 +100,11 @@ async function paste(page, text) {
   ok('deck importado persiste após recarregar', (await zoneCount(page, 'main')) === 60);
   await page.goto(`${BASE}#/decks`);
   const listed = page.locator('.deck-card', { hasText: 'Silvie importado' });
-  await listed
-    .locator('.deck-status', { hasText: /^válido$/ })
-    .waitFor({ timeout: 30000 })
-    .catch(() => {});
+  // O champion no cartão vem do catálogo: com ele, a validação já tem resultado.
+  await listed.locator('.deck-card__champion', { hasText: 'Silvie' }).waitFor({ timeout: 30000 });
   ok(
-    'lista de decks mostra o resultado da validação',
-    (await listed.locator('.deck-status').textContent()) === 'válido',
+    'lista de decks: deck válido não ganha selo',
+    (await listed.locator('.deck-status').count()) === 0,
   );
 
   // ---------- 2. Linhas inválidas, seção desconhecida, nome ambíguo ----------

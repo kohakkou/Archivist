@@ -101,7 +101,7 @@
 }
 
 /* Seções recolhíveis abertas pelo usuário (painéis que já abrem prontos ficam de fora). */
-details:not(.deck-stats, .deck-price, .validation)[open] > :not(summary) {
+details:not(.deck-stats, .deck-price)[open] > :not(summary) {
   animation: drop-in 144ms var(--ease-settle);
 }
 
@@ -154,7 +154,7 @@ details:not(.deck-stats, .deck-price, .validation)[open] > :not(summary) {
 
 /* Seções recolhíveis: o conteúdo some num fade curto (onde há `::details-content`). */
 @supports selector(::details-content) {
-  details:not(.deck-stats, .deck-price, .validation):not([open])::details-content {
+  details:not(.deck-stats, .deck-price):not([open])::details-content {
     opacity: 0;
     transition:
       opacity 90ms var(--ease-leave),

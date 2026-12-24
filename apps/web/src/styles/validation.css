@@ -4,50 +4,9 @@
   color: var(--error);
 }
 
-.validation {
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--warn);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.validation[data-status='valid'] {
-  border-left-color: var(--ok);
-}
-
-.validation[data-status='invalid'] {
-  border-left-color: var(--error);
-}
-
-.validation__summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  cursor: pointer;
-}
-
-.validation__status {
-  font-weight: 600;
-}
-
 .validation__icon {
   display: inline-block;
   width: 1.25em;
-}
-
-.validation[data-status='valid'] .validation__icon {
-  color: var(--ok);
-}
-
-.validation[data-status='invalid'] .validation__icon {
-  color: var(--error);
-}
-
-.validation[data-status='incomplete'] .validation__icon {
-  color: var(--warn);
 }
 
 .validation__issues {
@@ -71,7 +30,11 @@
 }
 
 .validation__source {
-  margin: var(--space-2) 0 0;
+  margin: 0;
+}
+
+.validation__issues + .validation__source {
+  margin-top: var(--space-3);
 }
 
 .deck-status {
@@ -79,19 +42,13 @@
   font-weight: 600;
 }
 
-/* Faixa de resumo do deck: validade, estatísticas e preço numa linha; um painel abre abaixo. */
+/*
+ * Faixa de resumo do deck: validade, estatísticas e preço numa linha; um painel abre abaixo.
+ * O estado aparece no ícone e no texto, sem borda colorida.
+ */
 .deck-summary {
   border: 1px solid var(--border);
-  border-left: 4px solid var(--warn);
   margin-bottom: var(--space-3);
-}
-
-.deck-summary[data-status='valid'] {
-  border-left-color: var(--ok);
-}
-
-.deck-summary[data-status='invalid'] {
-  border-left-color: var(--error);
 }
 
 .deck-summary[data-status='valid'] .validation__icon {
@@ -109,6 +66,14 @@
 /* Uma linha só: os itens encolhem e o texto quebra dentro deles (celular: grade, abaixo). */
 .deck-summary__bar {
   display: flex;
+  /* O fundo dos itens (hover, aberto) acompanha os cantos da faixa. */
+  overflow: hidden;
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+.deck-summary__bar:has(~ .deck-summary__panel) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .deck-summary__item {
@@ -135,10 +100,6 @@
 .deck-summary__item:hover,
 .deck-summary__item[aria-expanded='true'] {
   background: var(--surface-2);
-}
-
-.deck-summary__item:first-child {
-  border-top-left-radius: calc(var(--radius-lg) - 4px);
 }
 
 .deck-summary__item:focus-visible {
@@ -319,7 +280,7 @@
     white-space: normal;
   }
 
-  .deck-summary__item--stats {
+  .deck-summary__item + .deck-summary__item--stats {
     order: 3;
     border-left: none;
   }
@@ -329,7 +290,7 @@
   }
 
   /* Só para quem tem binders: uma linha inteira embaixo da grade. */
-  .deck-summary__item--collection {
+  .deck-summary__item + .deck-summary__item--collection {
     order: 5;
     grid-column: 1 / -1;
     border-left: none;
@@ -340,10 +301,6 @@
   .deck-summary__item--collection {
     border-top: 1px solid var(--border);
   }
-}
-
-.deck-status--valid {
-  color: var(--ok);
 }
 
 .deck-status--invalid {

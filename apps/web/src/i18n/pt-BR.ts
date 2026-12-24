@@ -68,7 +68,7 @@ export const ptBR: Messages = {
   backup: {
     title: 'Backup',
     intro:
-      'Tudo o que está salvo neste navegador num arquivo só: decks, wantlists, binders, tierlists, torneios e as fotos das listas dos torneios. Preferências como tema e idioma não entram.',
+      'Decks, wantlists, binders, tierlists e torneios, com as fotos, num arquivo só. As preferências não entram.',
     downloadTitle: 'Baixar um backup',
     download: 'Baixar backup completo',
     downloading: 'Preparando o backup…',
@@ -80,8 +80,7 @@ export const ptBR: Messages = {
       `${plural(n, 'item', 'itens')} de uma versão mais nova do site ${n === 1 ? 'ficou' : 'ficaram'} fora do arquivo.`,
     downloadFailed: 'Não foi possível gerar o backup. Tente de novo.',
     restoreTitle: 'Restaurar um backup',
-    restoreHint:
-      'Acrescenta o que está no arquivo a este navegador. Nada daqui é substituído: o que já existe fica como está, então restaurar o mesmo arquivo duas vezes não estraga nada.',
+    restoreHint: 'Acrescenta o que está no arquivo. Nada do que já está aqui é substituído.',
     chooseFile: 'Escolher arquivo de backup',
     fileTooLarge: 'Este arquivo é grande demais para ser um backup.',
     fileUnreadable: 'Não foi possível ler o arquivo.',
@@ -316,9 +315,7 @@ export const ptBR: Messages = {
   account: {
     signIn: 'Entrar',
     loading: 'Carregando conta…',
-    signInTitle: 'Entre para sincronizar',
-    signInText: 'Salve seus decks e wantlists em uma conta e abra em seus outros dispositivos.',
-    localNote: 'Sem conta, tudo continua salvo só neste navegador.',
+    signInTitle: 'Sincronize decks e listas entre dispositivos',
     agreeBefore: 'Ao entrar, você concorda com os ',
     agreeTerms: 'Termos',
     agreeAnd: ' e a ',
@@ -326,7 +323,6 @@ export const ptBR: Messages = {
     agreeAfter: '.',
     continueWith: (provider: string) => `Continuar com ${provider}`,
     providers: { google: 'Google', discord: 'Discord' } as Record<string, string>,
-    privacy: 'Nenhuma senha é guardada aqui: o provedor só compartilha seu nome e e-mail.',
     signInFailed: 'Não foi possível entrar. Tente de novo.',
     signInCancelled: 'O login foi cancelado.',
     menuLabel: (name: string) => `Conta: ${name}`,
@@ -335,10 +331,11 @@ export const ptBR: Messages = {
     adminDashboard: 'Painel de administração',
     metagame: 'Metagame',
     signOut: 'Sair',
-    signOutNote: 'Ao sair, seus decks e wantlists continuam neste navegador.',
+    signOutNote: 'Seus decks e listas ficam neste navegador',
     photoAdd: 'Adicionar foto',
     photoChange: 'Trocar foto',
     photoRemove: 'Remover foto',
+    photoRemoveShort: 'Remover',
     photoSaving: 'Salvando foto…',
     photoSaveFailed: 'Não foi possível salvar a foto. Tente de novo.',
     photoErrors: {
@@ -349,14 +346,11 @@ export const ptBR: Messages = {
     deleteAccount: 'Excluir conta…',
     deleteTitle: 'Excluir sua conta?',
     deleteText:
-      'Isso apaga para sempre sua conta e todos os decks e wantlists guardados nela. Não dá para desfazer.',
-    deleteOtherDevices:
-      'Outros dispositivos conectados a esta conta param de sincronizar e saem dela.',
+      'Sua conta e tudo o que está salvo nela serão excluídos. Os outros dispositivos sairão da conta.',
     deleteWipeLocal:
       'Apagar também os decks, wantlists, binders e outras listas salvos neste navegador',
-    deleteKeepLocal: 'Desmarcado, eles continuam neste navegador e funcionam sem conta.',
     deleteUnderstand: 'Entendo que isso não pode ser desfeito',
-    deleteConfirm: 'Excluir conta para sempre',
+    deleteConfirm: 'Excluir conta',
     deleting: 'Excluindo…',
     deleteFailed: {
       network: 'Sem conexão. Nada foi excluído; tente de novo quando estiver online.',
@@ -364,8 +358,8 @@ export const ptBR: Messages = {
       server: 'Não foi possível excluir a conta. Nada foi excluído; tente de novo.',
     } as Record<string, string>,
     deletedTitle: 'Conta excluída',
-    deletedText: 'Sua conta e os decks e wantlists guardados nela foram excluídos.',
-    deletedLocalKept: 'Os decks e wantlists deste navegador continuam aqui.',
+    deletedText: 'Sua conta e tudo o que estava salvo nela foram excluídos.',
+    deletedLocalKept: 'Os decks e listas deste navegador continuam aqui.',
     deletedLocalWiped:
       'Os decks, wantlists, binders e outras listas deste navegador também foram apagados.',
     syncIdle: 'Aguardando sincronização…',
@@ -486,11 +480,11 @@ export const ptBR: Messages = {
     class: (list) => `Classe: ${list}`,
     printedText: 'Texto impresso nesta edição (difere do atual)',
     legalityTitle: 'Limitações por formato',
-    noLimitShort: 'Sem limitação',
+    noLimitAny: 'Sem limitação em nenhum formato.',
+    noLimitOthers: 'Sem limitação nos outros formatos.',
     banned: 'Banida',
     limitedShort: (n) => `Máx. ${n} cópia(s)`,
-    legalitySource:
-      'Fonte: dados oficiais de Grand Archive. A validação completa do deck fica no editor.',
+    legalitySource: 'Fonte: dados oficiais de Grand Archive.',
     rulings: 'Rulings',
     addTo: (zone) => `Adicionar em ${zone}`,
     countIn: (n, zone) => `${n} em ${zone}`,
@@ -846,7 +840,7 @@ export const ptBR: Messages = {
     title: 'Torneios',
     intro: 'Seu diário de torneios e rodadas, salvo neste navegador.',
     introSynced: 'Seu diário de torneios e rodadas, salvo neste navegador e na sua conta.',
-    privateNote: 'Privado: só você vê. Nada aqui é público.',
+    privateNote: 'Só você vê.',
     newTournament: 'Novo torneio',
     createTitle: 'Novo torneio',
     create: 'Criar torneio',
@@ -1003,7 +997,10 @@ export const ptBR: Messages = {
     decklistNote: 'Uma cópia da lista como está agora: editar o deck depois não a muda.',
     viewList: 'Ver lista',
     savedOn: (date) => `guardada em ${date}`,
+    removePhotoConfirm: 'Remover esta foto? Não dá para desfazer.',
+    removeListConfirm: 'Remover esta lista? Não dá para desfazer.',
     replaceConfirm: 'Substituir a lista atual?',
+    replaceList: 'Substituir a lista atual',
     removeList: 'Remover lista',
     listRemoved: 'Lista removida.',
     listReplaced: 'Lista substituída.',
@@ -1175,6 +1172,7 @@ export const ptBR: Messages = {
     boardTab: (n) => `Tiers (${n})`,
     reset: 'Redefinir classificação',
     resetConfirm: 'Todas as cartas voltam para “Sem tier”. Dá para desfazer.',
+    moveHelpLabel: 'Como mover as cartas',
     keyboardHint:
       'Toque numa carta para movê-la. No teclado, as setas passam entre as cartas e as teclas 1 a 9 mandam a carta para o tier correspondente (0 = Sem tier). Com mouse, arraste; no toque, segure a carta e arraste.',
     emptyBoard: 'Nenhuma carta ainda. Adicione cartas pela busca.',
@@ -1244,9 +1242,9 @@ export const ptBR: Messages = {
   shortLinks: {
     title: 'Link curto com prévia',
     intro:
-      'Um link curto que mostra o nome do deck, um resumo e a imagem da decklist quando colado no Discord, WhatsApp, Telegram ou X. Ele guarda uma foto do deck: atualize quando quiser.',
+      'Um link curto, com prévia do deck nos apps de mensagem. Ele guarda o deck como está agora, até você atualizar.',
     signInFirst:
-      'Entre na sua conta para ter um link curto, com prévia do deck no Discord, WhatsApp e outros apps.',
+      'Entre na sua conta para ter um link curto, com prévia do deck nos apps de mensagem.',
     longLink: 'Link sem conta (longo)',
     loading: 'Carregando…',
     create: 'Criar link curto',
@@ -1259,9 +1257,6 @@ export const ptBR: Messages = {
     updating: 'Atualizando…',
     updated: 'Link atualizado: nova foto do deck e da imagem.',
     revoke: 'Revogar',
-    revokeTitle: 'Revogar link',
-    revokeConfirm:
-      'O link para de funcionar e a imagem da prévia é apagada. Quem já tem o link verá “Link not found”.',
     revoked: 'Link revogado.',
     revokedImageLeft:
       'Link revogado. A imagem da prévia não pôde ser apagada agora; nada mais aponta para ela.',
@@ -1271,8 +1266,8 @@ export const ptBR: Messages = {
     embedCode: (format) => `Código para embutir (${format})`,
     copyEmbed: 'Copiar código',
     myLinks: 'Meus links',
-    myLinksIntro:
-      'Links curtos que você criou. Quem tiver um link vê aquela foto do deck até você revogá-lo; os links não são listados nem buscáveis em lugar nenhum.',
+    myLinksIntro: 'Quem tiver um link vê aquela versão do deck até você revogá-lo.',
+    revokeWarning: 'O link vai parar de funcionar.',
     none: 'Nenhum link ainda. Crie um em Exportar → Link e código, num deck salvo.',
     updatedAt: (date) => `Atualizado em ${date}`,
     fromDeck: (name) => `deck “${name}”`,
@@ -1394,9 +1389,8 @@ export const ptBR: Messages = {
     errors: (n) => plural(n, 'erro', 'erros'),
     warnings: (n) => plural(n, 'aviso', 'avisos'),
     severity: { error: 'Erro', warning: 'Aviso', info: 'Informação' },
-    allChecked: 'Todas as regras oficiais foram verificadas. Tokens e Maybeboard não contam. ',
     source: (date) =>
-      `Regras: validador oficial do Omnidex${date ? ` (atualizado em ${date})` : ''} e dados oficiais das cartas de Grand Archive.`,
+      `Regras: validador oficial do Omnidex${date ? `, atualizado em ${date}` : ''}`,
   },
 
   stats: {
@@ -1603,24 +1597,19 @@ export const ptBR: Messages = {
     tabOmnidex: 'Omnidex',
     tabCode: 'Link e código',
     linkTitle: 'Link para compartilhar',
-    linkIntro:
-      'Qualquer pessoa com este link vê o deck e pode salvar uma cópia, sem precisar de conta. O deck vai dentro do próprio link; as notas não entram.',
+    linkIntro: 'Quem tiver este link vê o deck e pode salvar uma cópia. As notas não entram.',
     copyLink: 'Copiar link',
     shareLink: 'Compartilhar…',
     copied: 'Copiado!',
     copyFailed: 'Não foi possível copiar',
     zones: 'Zonas',
-    omnidexIntro: 'Texto aceito pela importação do Omnidex: uma seção por zona e uma linha ',
-    omnidexIntroTail:
-      ' por carta. Tokens e Maybeboard não são do Omnidex e ficam de fora por padrão.',
-    omnidexLine: 'quantidade nome',
+    omnidexIntro: 'Cole na importação do Omnidex.',
+    omnidexLeftOut: 'Tokens e Maybeboard ficam de fora por padrão.',
     decklist: 'Decklist',
     copyText: 'Copiar texto',
     downloadTxt: 'Baixar .txt',
-    codeIntro:
-      'Código com o deck inteiro: todas as zonas (inclusive Tokens e Maybeboard), quantidades, edições escolhidas, nome e formato. Para abrir, cole-o em ',
+    codeIntro: 'O deck inteiro, menos as notas. Para abrir, cole em ',
     codeWhere: 'Decks → Importar decklist',
-    codeTail: '. As notas do deck não entram no código.',
     code: 'Código',
     copyCode: 'Copiar código',
     imageError: 'Falha ao gerar a imagem.',
@@ -1636,8 +1625,7 @@ export const ptBR: Messages = {
     noCatalog: 'Sem o catálogo carregado, as imagens das cartas não aparecem.',
     missingImages: (names) =>
       `${names.length === 1 ? 'Uma imagem não pôde' : `${names.length} imagens não puderam`} ser carregadas e ${names.length === 1 ? 'aparece' : 'aparecem'} só com o nome: ${names.join(', ')}.`,
-    tooSmall:
-      'Muitas cartas para este formato: elas ficaram pequenas. Experimente Stories (9:16) ou X e Facebook (16:9), ou desmarque zonas.',
+    tooSmall: 'As cartas ficaram pequenas. Experimente Stories (9:16) ou desmarque zonas.',
     validOnly: 'O selo ✓ do formato só aparece na imagem quando o deck é válido.',
     downloadImage: 'Baixar imagem',
     share: 'Compartilhar',
@@ -1725,7 +1713,6 @@ export const ptBR: Messages = {
     create: 'Criar wantlist',
     renameTitle: 'Renomear wantlist',
     deletedNotice: (name) => `Wantlist “${name}” excluída.`,
-    badge: 'Wantlist',
     emptyList: 'Nenhuma carta ainda',
     counts: (total, distinct) =>
       `${plural(total, 'carta', 'cartas')} · ${plural(distinct, 'item', 'itens')}`,
@@ -1856,7 +1843,6 @@ export const ptBR: Messages = {
     create: 'Criar binder',
     renameTitle: 'Renomear binder',
     deletedNotice: (name) => `Binder “${name}” excluído.`,
-    badge: 'Binder',
     emptyList: 'Nenhuma carta ainda',
     counts: (total, distinct) =>
       `${plural(total, 'cópia', 'cópias')} · ${plural(distinct, 'carta diferente', 'cartas diferentes')}`,
@@ -2141,8 +2127,6 @@ export const ptBR: Messages = {
     },
     deckLabel: 'Anexar o deck aberto (nome e cartas)',
     trapLabel: 'Deixe este campo vazio',
-    privacy:
-      'Enviamos o tipo, a descrição, seu e-mail (se informado) e os detalhes que ficarem marcados acima. Nada além disso.',
     send: 'Enviar',
     sending: 'Enviando…',
     sentTitle: 'Obrigado! Sua mensagem foi enviada.',
@@ -2193,8 +2177,7 @@ export const ptBR: Messages = {
     rarityTitle: 'Raridade',
     rarityHidden: (n) => `+${n} raridade(s)`,
     rarityUnknown: 'fora do catálogo',
-    tooSmall:
-      'Cartas demais para este formato: elas ficaram pequenas. Tente Stories (9:16) ou X e Facebook (16:9).',
+    tooSmall: 'As cartas ficaram pequenas. Experimente Stories (9:16).',
   },
   connect: {
     title: 'Conectar um app',

@@ -5,14 +5,24 @@ import { navigate } from '../routing';
 import { useIsAdmin } from './admin-status';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
 import { MyLinksDialog } from './MyLinksDialog';
-import { requestSync, saveAvatar, signIn, signOut, useAccount, type AccountState } from './account';
+import {
+  hasStoredSession,
+  requestSync,
+  saveAvatar,
+  signIn,
+  signOut,
+  useAccount,
+  type AccountState,
+} from './account';
 import { AvatarError, avatarFromFile } from './avatar-image';
 
 /**
  * Botão da conta no cabeçalho. Sem conta: "Entrar" abre as opções de login
- * (Google, Discord). Com conta: a inicial do nome, com o estado da
- * sincronização; o painel mostra quem está conectado, "Sincronizar agora" e
- * "Sair" (e, para administradores, os links do painel de administração e do Metagame). Mesmo padrão de divulgação do menu "Mais" (Esc, clique fora, Tab).
+ * (Google, Discord). Com conta: a inicial do nome, com um ponto só quando a
+ * sincronização precisa de atenção; o painel mostra quem está conectado, a
+ * sincronização e "Sair" (e, para administradores, os links do painel de
+ * administração e do Metagame). Cada linha é clicável por inteiro. Mesmo padrão
+ * de divulgação do menu "Mais" (Esc, clique fora, Tab).
  * Não aparece quando as contas não estão configuradas no site.
  */
 export function AccountMenu() {
@@ -27,6 +37,8 @@ export function AccountMenu() {
   const toggle = useRef<HTMLButtonElement>(null);
   /** Seletor de arquivo do sistema aberto: a perda de foco não fecha o painel. */
   const picking = useRef(false);
+  /** Com sessão salva, o botão já nasce no tamanho do avatar: o cabeçalho não se mexe ao carregar. */
+  const [expectsUser] = useState(hasStoredSession);
   const panelId = useId();
 
   useEffect(() => {
@@ -74,7 +86,7 @@ export function AccountMenu() {
       <button
         ref={toggle}
         type="button"
-        className={`account__toggle${signedIn ? ' account__toggle--user' : ''}`}
+        className={`account__toggle${signedIn || (loading && expectsUser) ? ' account__toggle--user' : ''}`}
         aria-label={label}
         title={label}
         aria-expanded={open}
@@ -89,9 +101,11 @@ export function AccountMenu() {
         ) : (
           <>
             <PersonIcon />
-            <span className="account__toggle-text" aria-hidden="true">
-              {m.account.signIn}
-            </span>
+            {!(loading && expectsUser) && (
+              <span className="account__toggle-text" aria-hidden="true">
+                {m.account.signIn}
+              </span>
+            )}
           </>
         )}
       </button>
@@ -121,18 +135,8 @@ export function AccountMenu() {
                 picking.current = false;
               }}
             />
-            <SyncStatus account={account} />
-            <button
-              type="button"
-              className="more-menu__item"
-              // `aria-disabled` (e não `disabled`): o botão mantém o foco e o painel não fecha.
-              aria-disabled={account.sync.phase === 'syncing'}
-              onClick={() => {
-                if (account.sync.phase !== 'syncing') requestSync(0);
-              }}
-            >
-              {m.account.syncNow}
-            </button>
+            <hr className="more-menu__divider" />
+            <SyncRow account={account} />
             <button
               type="button"
               className="more-menu__item"
@@ -168,9 +172,10 @@ export function AccountMenu() {
                 {m.account.metagame}
               </button>
             )}
+            <hr className="more-menu__divider" />
             <button
               type="button"
-              className="more-menu__item"
+              className="more-menu__item account__row"
               disabled={busy === 'signout'}
               onClick={() => {
                 setBusy('signout');
@@ -183,12 +188,12 @@ export function AccountMenu() {
                   });
               }}
             >
-              {m.account.signOut}
+              <span>{m.account.signOut}</span>
+              <span className="account__row-detail">{m.account.signOutNote}</span>
             </button>
-            <p className="account__note muted small">{m.account.signOutNote}</p>
             <button
               type="button"
-              className="more-menu__item account__delete"
+              className="more-menu__item more-menu__item--danger account__delete"
               onClick={() => {
                 setOpen(false);
                 setDeleteOpen(true);
@@ -198,9 +203,8 @@ export function AccountMenu() {
             </button>
           </>
         ) : (
-          <>
+          <div className="account__signin">
             <p className="account__title">{m.account.signInTitle}</p>
-            <p className="account__note muted small">{m.account.signInText}</p>
             {PROVIDERS.map((provider) => (
               <button
                 key={provider}
@@ -223,8 +227,6 @@ export function AccountMenu() {
                   : m.account.signInFailed}
               </p>
             )}
-            <p className="account__note muted small">{m.account.privacy}</p>
-            <p className="account__note muted small">{m.account.localNote}</p>
             <p className="account__note muted small">
               {m.account.agreeBefore}
               <a href="/terms.html">{m.account.agreeTerms}</a>
@@ -232,10 +234,16 @@ export function AccountMenu() {
               <a href="/privacy.html">{m.account.agreePrivacy}</a>
               {m.account.agreeAfter}
             </p>
-          </>
+          </div>
         )}
       </div>
-      <MyLinksDialog open={linksOpen} onClose={() => setLinksOpen(false)} />
+      <MyLinksDialog
+        open={linksOpen}
+        onClose={() => {
+          setLinksOpen(false);
+          toggle.current?.focus({ preventScroll: true });
+        }}
+      />
       <DeleteAccountDialog
         open={deleteOpen}
         onClose={() => {
@@ -247,7 +255,11 @@ export function AccountMenu() {
   );
 }
 
-function SyncStatus({ account }: { account: AccountState }) {
+/**
+ * "Sincronizar agora" com o estado embaixo, numa linha só. O estado também fica numa região
+ * `role="status"` fora do botão: dentro dele, o leitor de tela não anunciaria as mudanças.
+ */
+function SyncRow({ account }: { account: AccountState }) {
   const { m, locale } = useI18n();
   const { phase, lastSyncAt, error, conflicts } = account.sync;
   let text: string;
@@ -271,11 +283,27 @@ function SyncStatus({ account }: { account: AccountState }) {
   } else text = m.account.syncIdle;
   return (
     <div className="account__sync" data-phase={phase}>
-      <p className="small" role="status">
-        <span className="account__sync-dot" aria-hidden="true" />
+      <button
+        type="button"
+        className="more-menu__item account__row"
+        // `aria-disabled` (e não `disabled`): o botão mantém o foco e o painel não fecha.
+        aria-disabled={phase === 'syncing'}
+        onClick={() => {
+          if (phase !== 'syncing') requestSync(0);
+        }}
+      >
+        <span>{m.account.syncNow}</span>
+        <span className="account__row-detail" aria-hidden="true">
+          {(phase === 'offline' || phase === 'error') && <span className="account__sync-dot" />}
+          {text}
+        </span>
+      </button>
+      <p className="visually-hidden" role="status">
         {text}
       </p>
-      {conflicts > 0 && <p className="small muted">{m.account.conflicts(conflicts)}</p>}
+      {conflicts > 0 && (
+        <p className="account__sync-note small muted">{m.account.conflicts(conflicts)}</p>
+      )}
       <RefusedList records={account.sync.refused.filter((r) => r.reason === 'quota')} quota />
       <RefusedList records={account.sync.refused.filter((r) => r.reason === 'invalid')} />
     </div>
@@ -294,7 +322,7 @@ function RefusedList({
   if (records.length === 0) return null;
   const shown = records.slice(0, 5);
   return (
-    <div className="account__refused small" role="status">
+    <div className="account__refused account__sync-note small" role="status">
       <p>
         {quota ? m.account.refusedQuota(records.length) : m.account.refusedInvalid(records.length)}
       </p>
@@ -335,6 +363,7 @@ function PhotoControls(props: {
   const { m } = useI18n();
   const t = m.account;
   const input = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const { onPickEnd } = props;
@@ -377,8 +406,9 @@ function PhotoControls(props: {
         }}
       />
       <button
+        ref={pick}
         type="button"
-        className="button button--ghost button--compact"
+        className="more-menu__item account__photo-pick"
         aria-disabled={busy}
         onClick={() => {
           if (busy) return;
@@ -388,13 +418,20 @@ function PhotoControls(props: {
       >
         {busy ? t.photoSaving : props.hasPhoto ? t.photoChange : t.photoAdd}
       </button>
-      {props.hasPhoto && !busy && (
+      {props.hasPhoto && (
         <button
           type="button"
-          className="button button--ghost button--compact"
-          onClick={() => run(() => saveAvatar(null))}
+          className="more-menu__item account__photo-remove"
+          aria-label={t.photoRemove}
+          aria-disabled={busy}
+          onClick={() => {
+            if (busy) return;
+            // Este botão some junto com a foto: o foco passa para o vizinho.
+            pick.current?.focus();
+            run(() => saveAvatar(null));
+          }}
         >
-          {t.photoRemove}
+          {t.photoRemoveShort}
         </button>
       )}
       {message && (

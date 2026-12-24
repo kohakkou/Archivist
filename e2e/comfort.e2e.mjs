@@ -159,13 +159,11 @@ async function countBecomes(page, zone, expected) {
     'desktop: Versões fica no menu',
     !(await page.getByRole('button', { name: 'Versões' }).isVisible()),
   );
-  await page.locator('.catalog-status--ok').waitFor({ timeout: 30000 });
+  await page.locator('.catalog-status.visually-hidden').waitFor({ timeout: 30000 });
   ok(
-    'desktop: status do catálogo em dia mostra só o ponto (texto no balão)',
-    ((await page.locator('.catalog-status__full').boundingBox())?.width ?? 0) <= 1 &&
-      ((await page.locator('.catalog-status').getAttribute('title')) ?? '').includes(
-        'atualizado em',
-      ),
+    'desktop: catálogo em dia não ocupa o cabeçalho (texto só para leitor de tela)',
+    ((await page.locator('.catalog-status').boundingBox())?.width ?? 0) <= 1 &&
+      /atualizado em/.test((await page.locator('.catalog-status').textContent()) ?? ''),
   );
   await ctx.close();
 }
@@ -180,17 +178,13 @@ for (const width of [360, 390]) {
   const page = await ctx.newPage();
   const errors = collectErrors(page, `celular ${width}`);
   await page.goto(BASE);
-  await page.locator('.catalog-status--ok').waitFor({ timeout: 30000 });
+  await page.locator('.catalog-status.visually-hidden').waitFor({ timeout: 30000 });
   const header = await page.locator('.app-header').boundingBox();
   ok(`${width}: cabeçalho em até 120 px de altura`, header.height <= 120, `${header.height} px`);
-  // Catálogo em dia: só o ponto verde no celular (resumo no title), para a navegação caber.
+  // Catálogo em dia: nada à vista no cabeçalho.
   ok(
-    `${width}: status em dia mostra o ponto, com o resumo no title`,
-    (await page.locator('.catalog-status .dot--ok').isVisible()) &&
-      !(await page.locator('.catalog-status__short').isVisible()) &&
-      /atualizado em/.test(
-        (await page.locator('.catalog-status__short').getAttribute('title')) ?? '',
-      ),
+    `${width}: catálogo em dia não ocupa o cabeçalho`,
+    ((await page.locator('.catalog-status').boundingBox())?.width ?? 0) <= 1,
   );
   // Navegação: barra de abas fixa no rodapé (cápsula), com os cinco links lado a lado e à vista
   // (Decks, Catálogo, Wantlists, Torneios e o Contador, que só aparece no celular). Tierlists

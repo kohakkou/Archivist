@@ -194,6 +194,12 @@ function CardDetail({
     </div>
   );
 
+  /** Formatos em que a carta é banida ou tem limite de cópias. */
+  const restricted = facets.formats.flatMap((format) => {
+    const limit = getFormatLimit(card, format.value);
+    return limit === null ? [] : [{ format, limit }];
+  });
+
   const stats: [string, string | number | null][] = [
     [t.statCost, formatCost(card.cost)],
     [t.statLevel, card.level],
@@ -246,19 +252,20 @@ function CardDetail({
             <h3 id="legality-title" className="field__label">
               {t.legalityTitle}
             </h3>
-            <dl className="stat-list legality-list">
-              {facets.formats.map((format) => {
-                const limit = getFormatLimit(card, format.value);
-                const text =
-                  limit === null ? t.noLimitShort : limit === 0 ? t.banned : t.limitedShort(limit);
-                return (
+            {/* Só as exceções: os formatos sem limitação cabem numa frase. */}
+            {restricted.length > 0 && (
+              <dl className="stat-list legality-list">
+                {restricted.map(({ format, limit }) => (
                   <div key={format.value} data-banned={limit === 0}>
                     <dt>{format.label}</dt>
-                    <dd>{text}</dd>
+                    <dd>{limit === 0 ? t.banned : t.limitedShort(limit)}</dd>
                   </div>
-                );
-              })}
-            </dl>
+                ))}
+              </dl>
+            )}
+            {restricted.length < facets.formats.length && (
+              <p className="small">{restricted.length > 0 ? t.noLimitOthers : t.noLimitAny}</p>
+            )}
             <p className="muted small">{t.legalitySource}</p>
           </section>
         </div>

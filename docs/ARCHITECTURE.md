@@ -53,7 +53,7 @@ Dependências só de desenvolvimento com justificativa específica:
 │   │   │   │   ├── export/           # exportação do deck e peças comuns (imagem, copiar, baixar)
 │   │   │   │   └── wantlists/        # seção Wantlist: lista, editor, exportação, adicionar pelo catálogo/deck
 │   │   │   ├── lib/idb.ts       # utilitários do IndexedDB
-│   │   │   └── ui/              # componentes genéricos (ChipGroup, CardImage, Modal)
+│   │   │   └── ui/              # componentes genéricos (ChipGroup, CardImage, Modal, InlineConfirm)
 │   │   └── test/                # testes do repositório e do salvamento automático
 │   └── server/                  # @ga-deckbuilder/server — Bun + Elysia
 │       ├── src/
@@ -533,8 +533,8 @@ são do deckbuilder).
   Mastery, carta fora do catálogo, regras não carregadas), a carta fica no Main com um aviso
   visível na entrada ("Seção provisória: …"); nada some. Testes com um registro do esquema 1 e
   com dados corrompidos em `core/rules/want-sections.test.ts`.
-- **Celular:** com três links na navegação, o status do catálogo em dia mostra só o ponto verde
-  (o resumo fica no `title` e para leitor de tela); carregando ou offline, o texto curto continua.
+- **Status do catálogo no cabeçalho:** em dia, só para leitor de tela; carregando, offline ou com
+  erro, aparece (no celular, com o texto curto).
 
 ### 5.10 Contas e sincronização (2026-11-18)
 
@@ -930,8 +930,8 @@ publicação em [`DEPLOYMENT.md`](DEPLOYMENT.md) §2.3.
   conta) com o cliente da conta (`accountClient()`); na aba "Link e código" da exportação de um deck salvo, um só link para compartilhar (0.10.1): com
   conta, o link curto é o principal e o link longo fica recolhido em "Link sem conta"; sem conta, o
   link longo continua à vista com o convite para entrar (`features/share/ShortLinkSection.tsx`, com o código para
-  embutir); "Meus links" no menu da conta (`account/MyLinksDialog.tsx`: copiar, abrir o deck,
-  revogar; "Atualizar" fica no deck, que tem o que é preciso para gerar a imagem). Excluir a conta
+  embutir e a confirmação de revogar no próprio lugar); "Meus links" no menu da conta (`account/MyLinksDialog.tsx`: abrir o link, copiar, abrir o deck,
+  revogar com confirmação na própria linha, sem diálogo aninhado; "Atualizar" fica no deck, que tem o que é preciso para gerar a imagem). Excluir a conta
   apaga antes as imagens dos links. Sem conexão, os botões ficam desativados com o motivo.
 - **Fora:** `<iframe>` (`/embed/:id`) e links de tierlist (decisão de projeto, 2026-11-24).
 - **Testes:** `core/interchange/share-link.test.ts`, `apps/server/test/share-page.test.ts` (id
@@ -1233,6 +1233,10 @@ encadernação; movimento), cada um ligado a um estado real:
 - **Ficha pautada** no carregamento do catálogo (linhas que acendem em sequência, só
   opacidade). O brilho das imagens carregando (`background-position`, que repintava a cada
   quadro) virou um pulso de opacidade.
+- **Confirmação no próprio lugar** (`ui/InlineConfirm.tsx`, classes `confirm-swap`): os botões
+  "Cancelar" e confirmar entram onde estavam as ações, que ficam invisíveis guardando a altura.
+  Usada em "Meus links", no link curto da exportação e na lista usada do torneio (trocar e remover), para não abrir um
+  diálogo sobre outro.
 - **Pulo do total da zona e da aba Deck; carimbo do selo de validade** ao ficar válido
   (`Bump`, `microinteractions.css`).
 - **Ex-libris na imagem do deck** (`deck-image.ts`, campo `callNumber`): plaquinha de filete duplo

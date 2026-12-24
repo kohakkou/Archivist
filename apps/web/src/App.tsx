@@ -10,7 +10,7 @@ import { DeckList } from './features/decks/DeckList';
 import { Home } from './features/home/Home';
 import { SharedDeck } from './features/share/SharedDeck';
 import { FeedbackDialog } from './features/feedback/FeedbackDialog';
-import { openFeedback } from './features/feedback/feedback-store';
+import { closeFeedback, openFeedback } from './features/feedback/feedback-store';
 import { MovedNotice } from './pwa/MovedNotice';
 import { UpdateToast } from './pwa/UpdateToast';
 import { ImportDeck } from './features/import/ImportDeck';
@@ -130,6 +130,15 @@ export function App() {
     openFeedback();
     window.location.replace('#/');
   }, [feedbackRoute]);
+
+  // O formulário fica fora das telas: sair da tela (Voltar, link) o fecha, como aos diálogos que
+  // vivem nelas. O rascunho continua guardado. A saída de `#/feedback` é a que o abriu.
+  const lastScreen = useRef({ screen, feedbackRoute });
+  useEffect(() => {
+    const last = lastScreen.current;
+    lastScreen.current = { screen, feedbackRoute };
+    if (last.screen !== screen && !last.feedbackRoute) closeFeedback();
+  }, [screen, feedbackRoute]);
 
   // Altura do cabeçalho (fixo no topo no desktop) em `--header-h`, para os painéis
   // que também ficam fixos ao rolar começarem logo abaixo dele.

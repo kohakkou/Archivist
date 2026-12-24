@@ -113,6 +113,7 @@ input[type='number'],
 input[type='url'],
 input[type='tel'],
 input[type='password'],
+input[type='date'],
 textarea,
 select {
   font: inherit;
@@ -136,6 +137,7 @@ input[type='number']:hover,
 input[type='url']:hover,
 input[type='tel']:hover,
 input[type='password']:hover,
+input[type='date']:hover,
 textarea:hover,
 select:hover {
   border-color: var(--border-strong);
@@ -149,6 +151,7 @@ input[type='number']:focus,
 input[type='url']:focus,
 input[type='tel']:focus,
 input[type='password']:focus,
+input[type='date']:focus,
 textarea:focus,
 select:focus {
   border-color: var(--accent-line);

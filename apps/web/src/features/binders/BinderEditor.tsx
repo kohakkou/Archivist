@@ -247,8 +247,13 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
 
       <div className="binder-summary">
         <p className="binder-summary__counts" aria-live="polite">
-          <span>{t.copies(total)}</span>
-          <span>{t.unique(unique)}</span>
+          {/* Vazio: quem diz isso é o convite da lista, uma vez só. */}
+          {entries > 0 && (
+            <>
+              <span>{t.copies(total)}</span>
+              <span>{t.unique(unique)}</span>
+            </>
+          )}
           {entries >= NEAR_FULL && (
             <span className={entries >= BINDER_ENTRIES_MAX ? 'binder-summary__full' : undefined}>
               {t.entriesOf(number(entries), number(BINDER_ENTRIES_MAX))}

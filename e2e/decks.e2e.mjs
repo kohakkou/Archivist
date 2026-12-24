@@ -335,6 +335,13 @@ const addButton = (page, card, zoneLabel) =>
 
   // Validação pelo ruleset oficial
   const validation = page.locator('.deck-summary');
+  ok(
+    'faixa do deck inválido: borda igual dos quatro lados (o estado fica no ícone e no texto)',
+    await validation.evaluate((e) => {
+      const s = getComputedStyle(e);
+      return s.borderLeft === s.borderRight && s.borderLeft === s.borderTop;
+    }),
+  );
   const issuesText = (await validation.locator('.validation__issues').textContent()) ?? '';
   ok(
     'painel de validação: inválido, com regra e cartas',

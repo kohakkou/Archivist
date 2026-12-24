@@ -91,7 +91,8 @@ export function useStatsSummary(deck: Deck): string | null {
         mainStats.averageCost !== null ? t.summaryAverage(decimal(mainStats.averageCost)) : null,
       ]
         .filter(Boolean)
-        .join(' · ')
+        // Vírgula: ao quebrar a linha, nenhuma começa com um separador solto.
+        .join(', ')
     : null;
 }
 

@@ -221,7 +221,6 @@ function WantlistCard(props: {
     <li className="deck-card">
       <div className="deck-card__banner">
         <BannerArt imageUrl={imageUrl} />
-        <span className="deck-card__format">{t.badge}</span>
       </div>
       <div className="deck-card__body">
         <p className="catalog-card__call" aria-hidden="true">
@@ -236,7 +235,9 @@ function WantlistCard(props: {
             : t.emptyList}
         </p>
         <div className="deck-card__meta">
-          <span className="small">{t.counts(countWants(wantlist), wantlist.entries.length)}</span>
+          {wantlist.entries.length > 0 && (
+            <span className="small">{t.counts(countWants(wantlist), wantlist.entries.length)}</span>
+          )}
           <span className="muted small">{m.deckList.changed(dateTime(wantlist.updatedAt))}</span>
         </div>
       </div>

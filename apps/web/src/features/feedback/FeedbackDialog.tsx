@@ -305,8 +305,6 @@ function FeedbackForm({ route }: { readonly route: Route }) {
         </label>
       </div>
 
-      <p className="muted small">{t.privacy}</p>
-
       <p
         ref={statusRef}
         tabIndex={-1}

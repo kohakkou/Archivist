@@ -730,14 +730,21 @@
   background: var(--surface-3);
 }
 
+/* Foto: trocar ocupa a linha; "Remover" fica na mesma linha, à direita, sem empurrar o menu. */
 .account__photo {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: 0 var(--space-1) var(--space-2);
+}
+
+.account__photo-pick {
+  flex: 1;
+}
+
+.account__photo-remove {
+  color: var(--text-muted);
 }
 
 .account__photo .account__error {
   flex-basis: 100%;
+  padding: 0 var(--space-3) var(--space-2);
 }

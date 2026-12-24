@@ -72,7 +72,7 @@ export const en = {
   backup: {
     title: 'Backup',
     intro:
-      'Everything saved in this browser in one file: decks, wantlists, binders, tierlists, tournaments and the photos of your tournament lists. Settings such as theme and language are not included.',
+      'Decks, wantlists, binders, tierlists and tournaments, photos included, in one file. Settings are left out.',
     downloadTitle: 'Download a backup',
     download: 'Download full backup',
     downloading: 'Preparing backup…',
@@ -84,8 +84,7 @@ export const en = {
       `${plural(n, 'item', 'items')} from a newer version of the site stayed out of the file.`,
     downloadFailed: 'The backup could not be created. Try again.',
     restoreTitle: 'Restore a backup',
-    restoreHint:
-      'Adds what is in the file to this browser. Nothing here is replaced: items that already exist stay as they are, so restoring the same file twice is safe.',
+    restoreHint: 'Adds what is in the file. Nothing already here is replaced.',
     chooseFile: 'Choose backup file',
     fileTooLarge: 'This file is too large to be a backup.',
     fileUnreadable: 'The file could not be read.',
@@ -320,9 +319,7 @@ export const en = {
   account: {
     signIn: 'Sign in',
     loading: 'Loading account…',
-    signInTitle: 'Sign in to sync',
-    signInText: 'Save your decks and wantlists to an account and open them on your other devices.',
-    localNote: 'Without an account, everything stays saved in this browser only.',
+    signInTitle: 'Sync decks and lists across devices',
     agreeBefore: 'By signing in you agree to the ',
     agreeTerms: 'Terms',
     agreeAnd: ' and the ',
@@ -330,7 +327,6 @@ export const en = {
     agreeAfter: '.',
     continueWith: (provider: string) => `Continue with ${provider}`,
     providers: { google: 'Google', discord: 'Discord' } as Record<string, string>,
-    privacy: 'No password is stored here: the provider only shares your name and email.',
     signInFailed: 'Could not sign in. Please try again.',
     signInCancelled: 'Sign-in was cancelled.',
     menuLabel: (name: string) => `Account: ${name}`,
@@ -339,10 +335,11 @@ export const en = {
     adminDashboard: 'Admin dashboard',
     metagame: 'Metagame',
     signOut: 'Sign out',
-    signOutNote: 'Signing out keeps your decks and wantlists in this browser.',
+    signOutNote: 'Your decks and lists stay in this browser',
     photoAdd: 'Add photo',
     photoChange: 'Change photo',
     photoRemove: 'Remove photo',
+    photoRemoveShort: 'Remove',
     photoSaving: 'Saving photo…',
     photoSaveFailed: 'Couldn’t save the photo. Please try again.',
     photoErrors: {
@@ -353,13 +350,11 @@ export const en = {
     deleteAccount: 'Delete account…',
     deleteTitle: 'Delete your account?',
     deleteText:
-      'This permanently deletes your account and every deck and wantlist stored in it. It can’t be undone.',
-    deleteOtherDevices: 'Other devices signed in to this account stop syncing and are signed out.',
+      'Your account and everything saved in it will be deleted. Other devices will be signed out.',
     deleteWipeLocal:
       'Also delete the decks, wantlists, binders and other lists saved in this browser',
-    deleteKeepLocal: 'Unchecked, they stay in this browser and keep working without an account.',
     deleteUnderstand: 'I understand this can’t be undone',
-    deleteConfirm: 'Delete account permanently',
+    deleteConfirm: 'Delete account',
     deleting: 'Deleting…',
     deleteFailed: {
       network: 'No connection. Nothing was deleted; try again when you’re online.',
@@ -367,8 +362,8 @@ export const en = {
       server: 'Couldn’t delete the account. Nothing was deleted; please try again.',
     } as Record<string, string>,
     deletedTitle: 'Account deleted',
-    deletedText: 'Your account and the decks and wantlists stored in it were deleted.',
-    deletedLocalKept: 'The decks and wantlists in this browser are still here.',
+    deletedText: 'Your account and everything saved in it were deleted.',
+    deletedLocalKept: 'The decks and lists in this browser are still here.',
     deletedLocalWiped:
       'The decks, wantlists, binders and other lists in this browser were deleted too.',
     syncIdle: 'Waiting to sync…',
@@ -489,11 +484,11 @@ export const en = {
     class: (list: string) => `Class: ${list}`,
     printedText: 'Text printed on this edition (differs from the current one)',
     legalityTitle: 'Format restrictions',
-    noLimitShort: 'No restriction',
+    noLimitAny: 'No restriction in any format.',
+    noLimitOthers: 'No restriction in the other formats.',
     banned: 'Banned',
     limitedShort: (n: number) => `Max. ${plural(n, 'copy', 'copies')}`,
-    legalitySource:
-      'Source: official Grand Archive data. Full deck validation is in the deck editor.',
+    legalitySource: 'Source: official Grand Archive data.',
     rulings: 'Rulings',
     addTo: (zone: string) => `Add to ${zone}`,
     countIn: (n: number, zone: string) => `${n} in ${zone}`,
@@ -849,7 +844,7 @@ export const en = {
     intro: 'Your personal log of tournaments and rounds, saved in this browser.',
     introSynced:
       'Your personal log of tournaments and rounds, saved in this browser and in your account.',
-    privateNote: 'Private: only you see it. Nothing here is public.',
+    privateNote: 'Only you can see it.',
     newTournament: 'New tournament',
     createTitle: 'New tournament',
     create: 'Create tournament',
@@ -1006,7 +1001,10 @@ export const en = {
     decklistNote: 'A copy of the list as it is now: editing the deck later doesn’t change it.',
     viewList: 'View list',
     savedOn: (date: string) => `saved on ${date}`,
+    removePhotoConfirm: 'Remove this photo? This can’t be undone.',
+    removeListConfirm: 'Remove this list? This can’t be undone.',
     replaceConfirm: 'Replace the current list?',
+    replaceList: 'Replace the current list',
     removeList: 'Remove list',
     listRemoved: 'List removed.',
     listReplaced: 'List replaced.',
@@ -1178,6 +1176,7 @@ export const en = {
     boardTab: (n: number) => `Tiers (${n})`,
     reset: 'Reset ranking',
     resetConfirm: 'Every card goes back to “Unranked”. You can undo this.',
+    moveHelpLabel: 'How to move cards',
     keyboardHint:
       'Tap a card to move it. With the keyboard, the arrow keys go between cards and keys 1 to 9 send the card to that tier (0 = Unranked). With a mouse, drag; on touch, hold the card and drag.',
     emptyBoard: 'No cards yet. Add cards from the search.',
@@ -1248,9 +1247,8 @@ export const en = {
   shortLinks: {
     title: 'Short link with preview',
     intro:
-      'A short link that shows the deck name, a summary and the decklist image when pasted in Discord, WhatsApp, Telegram or X. It keeps a snapshot of the deck: update it whenever you want.',
-    signInFirst:
-      'Sign in to get a short link instead, with a preview of the deck in Discord, WhatsApp and other apps.',
+      'A short link with a preview of the deck in chat apps. It keeps the deck as it is now until you update it.',
+    signInFirst: 'Sign in for a short link with a preview of the deck in chat apps.',
     longLink: 'Link without an account (long)',
     loading: 'Loading…',
     create: 'Create short link',
@@ -1263,9 +1261,6 @@ export const en = {
     updating: 'Updating…',
     updated: 'Link updated: new snapshot of the deck and the image.',
     revoke: 'Revoke',
-    revokeTitle: 'Revoke link',
-    revokeConfirm:
-      'The link stops working and its preview image is deleted. People who already have it will see “Link not found”.',
     revoked: 'Link revoked.',
     revokedImageLeft:
       'Link revoked. The preview image could not be deleted now; nothing points to it anymore.',
@@ -1275,8 +1270,8 @@ export const en = {
     embedCode: (format: string) => `Code to embed (${format})`,
     copyEmbed: 'Copy code',
     myLinks: 'My links',
-    myLinksIntro:
-      'Short links you created. Anyone with a link can see that deck snapshot until you revoke it; links are not listed or searchable anywhere.',
+    myLinksIntro: 'Anyone with a link can see that version of the deck until you revoke it.',
+    revokeWarning: 'The link will stop working.',
     none: 'No links yet. Create one in Export → Link & code, in a saved deck.',
     updatedAt: (date: string) => `Updated ${date}`,
     fromDeck: (name: string) => `deck “${name}”`,
@@ -1398,9 +1393,8 @@ export const en = {
     errors: (n: number) => plural(n, 'error', 'errors'),
     warnings: (n: number) => plural(n, 'warning', 'warnings'),
     severity: { error: 'Error', warning: 'Warning', info: 'Information' },
-    allChecked: 'Every official rule was checked. Tokens and Maybeboard do not count. ',
     source: (date: string | null) =>
-      `Rules: official Omnidex validator${date ? ` (updated ${date})` : ''} and official Grand Archive card data.`,
+      `Rules: official Omnidex validator${date ? `, updated ${date}` : ''}`,
   },
 
   stats: {
@@ -1612,24 +1606,19 @@ export const en = {
     tabOmnidex: 'Omnidex',
     tabCode: 'Link & code',
     linkTitle: 'Share link',
-    linkIntro:
-      'Anyone with this link can see the deck and save a copy, no account needed. The deck travels inside the link itself; notes aren’t included.',
+    linkIntro: 'Anyone with this link can see the deck and save a copy. Notes aren’t included.',
     copyLink: 'Copy link',
     shareLink: 'Share…',
     copied: 'Copied!',
     copyFailed: 'Could not copy',
     zones: 'Zones',
-    omnidexIntro: 'Text accepted by the Omnidex import: one section per zone and one ',
-    omnidexIntroTail:
-      ' line per card. Tokens and Maybeboard are not part of Omnidex and are left out by default.',
-    omnidexLine: 'quantity name',
+    omnidexIntro: 'Paste this into the Omnidex import.',
+    omnidexLeftOut: 'Tokens and Maybeboard are left out by default.',
     decklist: 'Decklist',
     copyText: 'Copy text',
     downloadTxt: 'Download .txt',
-    codeIntro:
-      'Code with the whole deck: every zone (including Tokens and Maybeboard), quantities, chosen editions, name and format. To open it, paste it in ',
+    codeIntro: 'The whole deck, except the notes. To open it, paste it in ',
     codeWhere: 'Decks → Import decklist',
-    codeTail: '. The deck notes are not included in the code.',
     code: 'Code',
     copyCode: 'Copy code',
     imageError: 'Could not generate the image.',
@@ -1645,8 +1634,7 @@ export const en = {
     noCatalog: 'Without the catalog loaded, card images do not appear.',
     missingImages: (names: readonly string[]) =>
       `${names.length === 1 ? 'One image' : `${names.length} images`} could not be loaded and ${names.length === 1 ? 'appears' : 'appear'} with the name only: ${names.join(', ')}.`,
-    tooSmall:
-      'Too many cards for this format: they came out small. Try Stories (9:16) or X and Facebook (16:9), or uncheck zones.',
+    tooSmall: 'The cards came out small. Try Stories (9:16) or uncheck zones.',
     validOnly: 'The format’s ✓ badge only appears on the image when the deck is valid.',
     downloadImage: 'Download image',
     share: 'Share',
@@ -1732,7 +1720,6 @@ export const en = {
     create: 'Create wantlist',
     renameTitle: 'Rename wantlist',
     deletedNotice: (name: string) => `Wantlist “${name}” deleted.`,
-    badge: 'Wantlist',
     emptyList: 'No cards yet',
     counts: (total: number, distinct: number) =>
       `${plural(total, 'card', 'cards')} · ${plural(distinct, 'entry', 'entries')}`,
@@ -1865,7 +1852,6 @@ export const en = {
     create: 'Create binder',
     renameTitle: 'Rename binder',
     deletedNotice: (name: string) => `Binder “${name}” deleted.`,
-    badge: 'Binder',
     emptyList: 'No cards yet',
     counts: (total: number, distinct: number) =>
       `${plural(total, 'copy', 'copies')} · ${plural(distinct, 'different card', 'different cards')}`,
@@ -2152,8 +2138,6 @@ export const en = {
     },
     deckLabel: 'Attach the open deck (its name and cards)',
     trapLabel: 'Leave this field empty',
-    privacy:
-      'We send the type, the description, your email (if given) and the details you leave checked above. Nothing else.',
     send: 'Send',
     sending: 'Sending…',
     sentTitle: 'Thanks! Your message was sent.',
@@ -2204,8 +2188,7 @@ export const en = {
     rarityTitle: 'Rarity',
     rarityHidden: (n: number) => `+${plural(n, 'rarity', 'rarities')}`,
     rarityUnknown: 'not in catalog',
-    tooSmall:
-      'Too many cards for this format: they came out small. Try Stories (9:16) or X and Facebook (16:9).',
+    tooSmall: 'The cards came out small. Try Stories (9:16).',
   },
   connect: {
     title: 'Connect an app',

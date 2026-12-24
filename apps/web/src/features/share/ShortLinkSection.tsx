@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { embedSnippets, encodeDeckCode, shareSummary, type Deck } from '@ga-deckbuilder/core';
 import { accountClient, signIn, useAccount } from '../../account/account';
 import { PROVIDERS } from '../../account/config';
@@ -12,7 +12,7 @@ import {
 } from '../../account/shared-links';
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
-import { Modal } from '../../ui/Modal';
+import { InlineConfirm } from '../../ui/InlineConfirm';
 import type { DeckImageInput } from '../export/deck-image';
 import { CopyButton } from '../export/copy-button';
 import { track } from '../../usage/usage';
@@ -23,7 +23,7 @@ type EmbedTab = 'html' | 'markdown' | 'bbcode';
  * Link para compartilhar da exportação (spec 03). Com conta, o principal é o
  * link curto `/s/<id>`, cuja prévia nos apps de mensagem mostra o nome do
  * deck, um resumo e a imagem da decklist (guarda uma foto do deck; "Atualizar"
- * reenvia, "Revogar" apaga); o link longo, que leva o deck inteiro e não
+ * reenvia, "Revogar" apaga, com a confirmação no próprio lugar); o link longo, que leva o deck inteiro e não
  * guarda nada no servidor, fica recolhido em "Link sem conta". Sem conta, o
  * link longo é o link, com um convite para entrar.
  */
@@ -49,6 +49,8 @@ export function ShortLinkSection({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const revokeButton = useRef<HTMLButtonElement>(null);
+  const createButton = useRef<HTMLButtonElement>(null);
   const [embedTab, setEmbedTab] = useState<EmbedTab>('markdown');
   const [online, setOnline] = useState(() => navigator.onLine !== false);
   const userId = account.user?.id ?? null;
@@ -67,6 +69,7 @@ export function ShortLinkSection({
     if (!userId) return;
     let active = true;
     setLink('loading');
+    setConfirmRevoke(false);
     accountClient()
       .then((client) => sharedLinks(client, userId).forRecord(deck.id))
       .then((row) => active && setLink(row))
@@ -130,9 +133,14 @@ export function ShortLinkSection({
     }
   };
 
+  /** Fecha a confirmação e devolve o foco ao "Revogar" (ou a "Criar link", depois de revogar). */
+  const closeConfirm = () => {
+    setConfirmRevoke(false);
+    requestAnimationFrame(() => (revokeButton.current ?? createButton.current)?.focus());
+  };
+
   const revoke = async (row: SharedLinkRow) => {
     if (!userId) return;
-    setConfirmRevoke(false);
     setBusy('revoke');
     setError(null);
     try {
@@ -143,6 +151,7 @@ export function ShortLinkSection({
       setError(describe(e));
     } finally {
       setBusy(null);
+      closeConfirm();
     }
   };
 
@@ -152,6 +161,46 @@ export function ShortLinkSection({
   const snippets =
     url && image ? embedSnippets({ title: ready!.title, imageUrl: image, url }) : null;
   const canShare = typeof navigator.share === 'function';
+
+  const actions = ready && url && (
+    <div className="export-actions">
+      <CopyButton text={url} label={m.exporter.copyLink} />
+      {canShare && (
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={() => navigator.share({ title: ready.title, url }).catch(() => undefined)}
+        >
+          {m.exporter.shareLink}
+        </button>
+      )}
+      <button
+        type="button"
+        className="button button--secondary"
+        disabled={busy !== null || !online}
+        onClick={() => void run('update', async (ops) => ops.update(ready.id, await content()))}
+      >
+        {busy === 'update' ? t.updating : t.update}
+      </button>
+      <button
+        type="button"
+        className="button button--ghost button--danger-text"
+        disabled={busy !== null || !online}
+        ref={revokeButton}
+        onClick={() => {
+          setNotice(null);
+          setConfirmRevoke(true);
+        }}
+      >
+        {t.revoke}
+      </button>
+    </div>
+  );
+  const snapshotNote = ready && (
+    <p className="muted small">
+      {t.snapshotNote(new Date(ready.updatedAt).toLocaleString(locale))}
+    </p>
+  );
 
   // Sem conta: o link longo é o link; um convite discreto para o link curto.
   if (account.status !== 'signed-in') {
@@ -196,39 +245,35 @@ export function ShortLinkSection({
             aria-label={t.linkLabel}
             onFocus={(event) => event.currentTarget.select()}
           />
-          <div className="export-actions">
-            <CopyButton text={url} label={m.exporter.copyLink} />
-            {canShare && (
-              <button
-                type="button"
-                className="button button--secondary"
-                onClick={() => navigator.share({ title: ready.title, url }).catch(() => undefined)}
-              >
-                {m.exporter.shareLink}
-              </button>
-            )}
-            <button
-              type="button"
-              className="button button--secondary"
-              disabled={busy !== null || !online}
-              onClick={() =>
-                void run('update', async (ops) => ops.update(ready.id, await content()))
-              }
-            >
-              {busy === 'update' ? t.updating : t.update}
-            </button>
-            <button
-              type="button"
-              className="button button--ghost button--danger-text"
-              disabled={busy !== null || !online}
-              onClick={() => setConfirmRevoke(true)}
-            >
-              {t.revoke}
-            </button>
-          </div>
-          <p className="muted small">
-            {t.snapshotNote(new Date(ready.updatedAt).toLocaleString(locale))}
-          </p>
+          {confirmRevoke ? (
+            <>
+              {/* Ações e nota, invisíveis, guardam a altura: nada pula ao confirmar. */}
+              <div className="confirm-swap">
+                <InlineConfirm
+                  confirmLabel={t.revoke}
+                  describedBy="short-link-revoke"
+                  danger
+                  busy={busy !== null}
+                  onCancel={closeConfirm}
+                  onConfirm={() => void revoke(ready)}
+                />
+                <div className="confirm-swap__ghost" aria-hidden="true">
+                  {actions}
+                </div>
+              </div>
+              <div className="confirm-swap small">
+                <p id="short-link-revoke">{t.revokeWarning}</p>
+                <div className="confirm-swap__ghost" aria-hidden="true">
+                  {snapshotNote}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {actions}
+              {snapshotNote}
+            </>
+          )}
         </>
       ) : (
         <>
@@ -237,6 +282,7 @@ export function ShortLinkSection({
             <button
               type="button"
               className="button"
+              ref={createButton}
               disabled={busy !== null || !online || !data}
               onClick={() => void run('create', async (ops) => ops.create(await content()))}
             >
@@ -291,25 +337,6 @@ export function ShortLinkSection({
         <summary>{t.longLink}</summary>
         <div className="short-link__more-body">{longLink}</div>
       </details>
-      <Modal open={confirmRevoke} title={t.revokeTitle} onClose={() => setConfirmRevoke(false)}>
-        <p>{t.revokeConfirm}</p>
-        <div className="form-actions">
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={() => setConfirmRevoke(false)}
-          >
-            {m.common.cancel}
-          </button>
-          <button
-            type="button"
-            className="button button--danger"
-            onClick={() => ready && void revoke(ready)}
-          >
-            {t.revoke}
-          </button>
-        </div>
-      </Modal>
     </section>
   );
 }

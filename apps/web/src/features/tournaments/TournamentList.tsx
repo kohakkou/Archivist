@@ -134,7 +134,6 @@ export function TournamentList() {
           <div className="welcome__options">
             <button type="button" className="welcome__option" onClick={() => setCreating(true)}>
               <span className="welcome__option-title">{t.newTournament}</span>
-              <span className="muted small">{t.privateNote}</span>
             </button>
           </div>
         </div>

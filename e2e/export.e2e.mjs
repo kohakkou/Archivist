@@ -66,6 +66,18 @@ const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.re
     'tema da imagem segue o do site',
     await dialog.getByRole('radio', { name: 'Claro', exact: true }).isChecked(),
   );
+  // Aviso de cartas pequenas: um deck comum cabe no formato inicial; no quadrado, não.
+  await dialog.getByRole('button', { name: 'Baixar imagem', disabled: false }).waitFor();
+  const smallCards = dialog.getByText('As cartas ficaram pequenas.');
+  ok('deck comum no post do Instagram: sem aviso de cartas pequenas', !(await smallCards.count()));
+  await dialog.getByRole('radio', { name: /^Quadrado/ }).check();
+  ok(
+    'no quadrado, o aviso aparece',
+    await smallCards
+      .waitFor({ timeout: 30000 })
+      .then(() => true)
+      .catch(() => false),
+  );
   for (const theme of ['Claro', 'Escuro'])
     for (const [label, [w, h]] of Object.entries(presets)) {
       await dialog.getByRole('radio', { name: theme, exact: true }).check();

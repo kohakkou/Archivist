@@ -266,7 +266,7 @@ por deck (ex.: Fractal of Insight, "Card Counts" e "Elements"):
   no site.
 - Ordem das cartas igual à do editor (`core/domain/card-order.ts`; ver `ARCHITECTURE.md` §5.8).
 - Zonas selecionáveis; Tokens e Maybeboard desmarcados por padrão.
-- O tamanho das cartas é o maior que faz todas as zonas caberem; abaixo de 80 px a tela sugere
+- O tamanho das cartas é o maior que faz todas as zonas caberem; abaixo de 56 px a tela sugere
   outro formato ou menos zonas. Nomes de carta quebram em até três linhas; com cartas demais para
   o formato (ex.: 87 distintas no Quadrado), voltam a uma linha cortada com "…".
 - Imagem que não carrega: no lugar da carta fica o emblema, com o nome embaixo, e a tela lista
@@ -427,7 +427,7 @@ exibido nem gerado.
 - **Imagem** (`web/features/tierlists/tierlist-image.ts`): mesmos formatos, temas, escala 2× e
   redução em etapas da imagem do deck (§4). Título, uma linha por tier (rótulo na cor do tier, texto
   preto ou branco pelo contraste) e o rodapé do site. Tier com muitas cartas quebra em várias
-  linhas e o tamanho das cartas diminui até tudo caber, sem cortes; abaixo de 80 px, a tela
+  linhas e o tamanho das cartas diminui até tudo caber, sem cortes; abaixo de 56 px, a tela
   avisa. "Sem tier" fora por padrão.
 
 ## 7. Log de torneios (2026-11-27, versão 0.13.0)

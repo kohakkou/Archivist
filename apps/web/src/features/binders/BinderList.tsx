@@ -212,7 +212,6 @@ function BinderCard(props: {
     <li className="deck-card">
       <div className="deck-card__banner">
         <BannerArt imageUrl={imageUrl} />
-        <span className="deck-card__format">{t.badge}</span>
       </div>
       <div className="deck-card__body">
         <p className="catalog-card__call" aria-hidden="true">
@@ -227,9 +226,11 @@ function BinderCard(props: {
             : t.emptyList}
         </p>
         <div className="deck-card__meta">
-          <span className="small">
-            {t.counts(countBinderCards(binder), countBinderUnique(binder))}
-          </span>
+          {binder.entries.length > 0 && (
+            <span className="small">
+              {t.counts(countBinderCards(binder), countBinderUnique(binder))}
+            </span>
+          )}
           <BinderValueTag binder={binder} />
           <span className="muted small">{m.deckList.changed(dateTime(binder.updatedAt))}</span>
         </div>

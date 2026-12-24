@@ -70,7 +70,12 @@ async function save(page, form, count) {
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1000 } });
   const page = await ctx.newPage();
-  page.on('dialog', (d) => void d.accept());
+  // Nenhuma caixa nativa do navegador: as confirmações ficam na própria tela.
+  let nativeDialogs = 0;
+  page.on('dialog', (d) => {
+    nativeDialogs += 1;
+    void d.dismiss();
+  });
   const errors = collectErrors(page, 'desktop');
   await page.goto(`${BASE}#/tournaments`);
   await page.getByText('Nenhum torneio ainda').waitFor({ timeout: 30000 });
@@ -248,6 +253,66 @@ async function save(page, form, count) {
       (await page.getByText('Salva só neste navegador (sem conta).').count()) === 1,
     JSON.stringify(dims),
   );
+
+  // Trocar a lista: a foto nova espera a confirmação, no lugar dos botões.
+  const section = page.locator('#tournament-list-used');
+  const sectionHeight = () => section.evaluate((e) => Math.round(e.getBoundingClientRect().height));
+  const source = await photo.getAttribute('src');
+  const before = await sectionHeight();
+  const pickAgain = () =>
+    page.locator('.list-used__upload input[type=file]').setInputFiles({
+      name: 'outra.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(png, 'base64'),
+    });
+  await pickAgain();
+  await section.getByText('Substituir a lista atual?').waitFor();
+  const confirming = await sectionHeight();
+  await page.keyboard.press('Escape');
+  await section.getByText('Substituir a lista atual?').waitFor({ state: 'detached' });
+  ok(
+    'trocar a foto: confirma no lugar, sem a tela pular; Esc mantém a atual',
+    before === confirming && (await photo.getAttribute('src')) === source,
+    `${before} → ${confirming}`,
+  );
+  await pickAgain();
+  await section.getByRole('button', { name: 'Substituir a lista atual' }).click();
+  await waitFor(
+    page,
+    (old) => {
+      const img = document.querySelector('.list-used__photo');
+      return img && img.getAttribute('src') !== old;
+    },
+    source,
+  );
+  ok('trocar a foto: confirmar guarda a nova', nativeDialogs === 0);
+
+  // Remover também pergunta no lugar; Esc mantém a foto e devolve o foco.
+  await page.waitForTimeout(300);
+  const beforeRemove = await sectionHeight();
+  const removeButton = section.getByRole('button', { name: 'Remover foto' });
+  await removeButton.click();
+  const question = section.getByText('Remover esta foto? Não dá para desfazer.');
+  await question.waitFor();
+  const removing = await sectionHeight();
+  if (process.env.E2E_SHOT)
+    await section.screenshot({ path: `${process.env.E2E_SHOT}/list-remove.png` });
+  await page.keyboard.press('Escape');
+  await question.waitFor({ state: 'detached' });
+  await waitFor(page, () => document.activeElement?.textContent === 'Remover foto');
+  ok(
+    'remover a foto: confirma no lugar; Esc mantém a foto',
+    beforeRemove === removing && (await photo.count()) === 1,
+    `${beforeRemove} → ${removing}`,
+  );
+  await removeButton.click();
+  await removeButton.click(); // agora é o botão da confirmação
+  await photo.waitFor({ state: 'detached' });
+  ok('remover a foto: confirmar remove', (await removeButton.count()) === 0);
+
+  // Guarda uma foto de novo, para os passos seguintes.
+  await pickAgain();
+  await photo.waitFor({ timeout: 15000 });
 
   // Persistência.
   await page.waitForTimeout(1500);

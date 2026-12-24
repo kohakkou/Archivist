@@ -109,6 +109,8 @@ pessoa marcar "Entendo que isso não pode ser desfeito".
 
 ### 2.6 Perfil: provedor e foto (2026-11-19)
 
+- **Ponto no avatar:** só em `offline` e `error`; sincronizado ou sincronizando não ganha marca
+  (o estado completo fica na linha "Sincronizar agora" do painel).
 - **"Conectado com …"** mostra o provedor do **último login** (`account/user.ts`): uma conta pode
   ter Google e Discord ligados (mesmo e-mail verificado) e o Supabase guarda em
   `app_metadata.provider` só o primeiro; vale a identidade com o `last_sign_in_at` mais novo.

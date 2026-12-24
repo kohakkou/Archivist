@@ -34,6 +34,36 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.5.0 (2026-12-24)
+
+-   **Menu da conta mais enxuto:** menos texto, tudo alinhado, e "Sincronizar agora" mostra o
+    estado na própria linha. O avatar só ganha um ponto quando a sincronização precisa de
+    atenção (sem conexão ou erro).
+-   **Entrar:** o convite ficou só com o essencial, sem parágrafos de explicação.
+-   **Meus links:** revogar pede confirmação na própria linha, sem abrir outra janela por cima;
+    o nome abre o link; a lista reserva o espaço enquanto carrega. Uma falha ao carregar não diz
+    mais que você não tem links.
+-   **Excluir conta:** texto mais curto e que diz o que acontece: tudo o que está salvo na conta
+    é apagado, não só decks e wantlists.
+-   **Cabeçalho parado ao abrir o site:** com a conta conectada, o botão já aparece no tamanho do
+    avatar.
+-   **Menu de tema** sem o título repetido.
+-   **Faixa de resumo do deck** sem a borda colorida: válido, inválido e incompleto aparecem no
+    ícone e no texto. A fonte das regras ficou numa linha curta.
+-   **Confirmações no próprio lugar:** revogar o link na exportação e trocar a lista usada de um
+    torneio não abrem mais outra janela nem a caixa do navegador. Remover a lista ou a foto do
+    torneio, que apagava na hora, agora também pergunta antes.
+-   **Só o que foge do normal ganha destaque:** na lista de decks, o selo aparece só em deck
+    inválido ou incompleto, e zonas opcionais vazias somem; a carta mostra só os formatos em que
+    há limitação; o ponto do catálogo no cabeçalho aparece só carregando, sem conexão ou com erro.
+-   **Imagem do deck:** o aviso de cartas pequenas não aparece mais para um deck comum no post do
+    Instagram.
+-   **Textos mais curtos** na exportação, no backup, no contato, nos torneios e nos binders
+    vazios. No editor de tierlist, a explicação de como mover as cartas ficou no botão (i).
+-   **Campos de data** com o mesmo visual dos outros campos.
+-   **Correções:** Voltar com o formulário de contato aberto fecha o formulário (o rascunho
+    continua guardado), e adicionar a primeira carta a um binder não faz mais a página pular.
+
 ## 3.4.0 (2026-12-21)
 
 -   **Página inicial em forma de história:** para quem ainda não tem nada salvo, a apresentação

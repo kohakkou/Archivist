@@ -521,10 +521,14 @@ function OrganizeForm(props: {
   );
 }
 
+/** Zonas com cartas. Main e Material aparecem até vazias: todo deck precisa delas. */
 function ZoneCounts({ deck }: { readonly deck: Deck }) {
+  const zones = visibleZones(deck, null).filter(
+    (zone) => zone === 'main' || zone === 'material' || countZone(deck, zone) > 0,
+  );
   return (
     <dl className="zone-counts small">
-      {visibleZones(deck, null).map((zone) => (
+      {zones.map((zone) => (
         <div key={zone}>
           <dt>{ZONES[zone].label}</dt>
           <dd>{countZone(deck, zone)}</dd>
@@ -727,15 +731,19 @@ function CreateDeckForm(props: {
 }
 
 const DECK_STATUS_CLASS = {
-  valid: 'deck-status--valid',
   invalid: 'deck-status--invalid',
   incomplete: 'deck-status--incomplete',
 } as const;
 
-/** Resultado da validação oficial (sem catálogo carregado: "validação incompleta"). */
+/**
+ * Resultado da validação oficial, só quando pede atenção: deck válido não ganha selo. Enquanto o
+ * catálogo carrega ainda não há resultado, então nada aparece (sem catálogo: "incompleta").
+ */
 function DeckStatus({ deck }: { readonly deck: Deck }) {
   const { status, issues } = useDeckValidation(deck);
+  const { phase } = useCatalogContext();
   const t = useI18n().m.deckList;
+  if (status === 'valid' || (status === 'incomplete' && phase === 'loading')) return null;
   const errors = issues.filter((i) => i.severity === 'error').length;
   return (
     <p className={`deck-status small ${DECK_STATUS_CLASS[status]}`}>

@@ -282,3 +282,17 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* Ajuda de mover cartas: o balão se ancora na barra, não no ícone, para caber no celular. */
+.tier-toolbar {
+  position: relative;
+}
+
+.tier-help {
+  position: static;
+}
+
+.tier-help .points-tip__bubble {
+  right: auto;
+  left: 0;
+}

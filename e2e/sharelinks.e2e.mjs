@@ -420,6 +420,33 @@ try {
       uploads[1].upsert === 'true',
     JSON.stringify(uploads[1]),
   );
+
+  // Revogar na exportação: confirma no próprio lugar, sem um segundo diálogo e sem nada pular.
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(300);
+    const height = () =>
+      dialog.locator('.short-link').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    await dialog.getByRole('button', { name: 'Revogar' }).click();
+    await dialog.getByText('O link vai parar de funcionar.').waitFor();
+    const confirming = await height();
+    if (process.env.E2E_SHOT)
+      await dialog.screenshot({ path: `${process.env.E2E_SHOT}/link-revoke-${width}.png` });
+    const oneDialog = (await page.locator('dialog[open]').count()) === 1;
+    await page.keyboard.press('Escape');
+    await dialog.getByText('O link vai parar de funcionar.').waitFor({ state: 'detached' });
+    const focused = await page
+      .waitForFunction(() => document.activeElement?.textContent === 'Revogar', null, {
+        timeout: 5000,
+      })
+      .then(() => true)
+      .catch(() => false);
+    ok(
+      `exportação (${width} px): revogar confirma no lugar; Esc desiste e devolve o foco`,
+      oneDialog && focused && confirming === (await height()) && links.size === 1,
+      `${confirming} → ${await height()}`,
+    );
+  }
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
 
   // Meus links: lista e revoga (imagem apagada pela API do Storage, depois a linha).
@@ -428,12 +455,41 @@ try {
   const mine = page.locator('dialog.modal[open]');
   await mine.locator('.my-links__item').waitFor({ timeout: 30000 });
   ok(
-    'Meus links: lista o link com o deck de origem',
+    'Meus links: lista o link e abre o deck de origem',
     (await mine.locator('.my-links__item').count()) === 1 &&
-      (await mine.locator('.my-links__item').innerText()).includes('deck “Silvie <links>”'),
+      (await mine.locator('.my-links__item strong').innerText()) === 'Silvie <links>' &&
+      (await mine.getByRole('link', { name: 'Abrir o deck' }).count()) === 1,
   );
+  const rowHeight = () =>
+    mine.locator('.my-links__item').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.waitForTimeout(300); // fim da animação de abertura (escala)
+  const heightBefore = await rowHeight();
   await mine.getByRole('button', { name: 'Revogar' }).click();
-  await page.locator('dialog.modal[open]').last().getByRole('button', { name: 'Revogar' }).click();
+  await mine.getByText('O link vai parar de funcionar.').waitFor();
+  ok(
+    'revogar: confirma na própria linha, sem um segundo diálogo',
+    (await page.locator('dialog[open]').count()) === 1 &&
+      (await page.evaluate(() => document.activeElement?.textContent)) === 'Cancelar',
+  );
+  const heightConfirm = await rowHeight();
+  ok(
+    'revogar: a linha não muda de altura ao confirmar (360 px)',
+    heightConfirm === heightBefore,
+    `${heightBefore} → ${heightConfirm}`,
+  );
+  await page.keyboard.press('Escape');
+  ok(
+    'revogar: Esc desiste, mantém o diálogo aberto e devolve o foco',
+    await mine
+      .locator('[data-revoke]:focus')
+      .waitFor({ timeout: 5000 })
+      .then(() => true)
+      .catch(() => false),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await mine.getByRole('button', { name: 'Revogar' }).click();
+  await mine.getByRole('button', { name: 'Revogar' }).click();
   await mine.getByText('Link revogado.').waitFor({ timeout: 30000 });
   ok(
     'revogar: imagem e linha apagadas',
@@ -445,12 +501,34 @@ try {
   );
   await mine.getByRole('button', { name: 'Fechar', exact: true }).click();
 
+  // Revogar pela exportação: volta para "Criar link curto", com o foco nele.
+  dialog = await openLinkTab(page);
+  await dialog.getByRole('button', { name: 'Criar link curto' }).click();
+  await dialog.locator('.short-link__url').waitFor({ timeout: 30000 });
+  await dialog.getByRole('button', { name: 'Revogar' }).click();
+  await dialog.getByRole('button', { name: 'Revogar' }).click();
+  await dialog.getByText('Link revogado.').waitFor({ timeout: 30000 });
+  ok(
+    'exportação: revogar apaga o link e leva o foco a "Criar link curto"',
+    links.size === 0 &&
+      (await page
+        .waitForFunction(
+          () => document.activeElement?.textContent?.startsWith('Criar link'),
+          null,
+          { timeout: 5000 },
+        )
+        .then(() => true)
+        .catch(() => false)),
+  );
+  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
+
   // Limite de 200 links: o banco recusa e a tela explica.
+  const uploadsBefore = uploads.length;
   limitReached = true;
   dialog = await openLinkTab(page);
   await dialog.getByRole('button', { name: 'Criar link curto' }).click();
   await dialog.getByText(/limite de 200 links/).waitFor({ timeout: 30000 });
-  ok('limite: mensagem clara e nenhuma imagem enviada', uploads.length === 2);
+  ok('limite: mensagem clara e nenhuma imagem enviada', uploads.length === uploadsBefore);
   limitReached = false;
 
   // Banco sem permissão na tabela: a tela diz que o recurso não está disponível
@@ -460,7 +538,7 @@ try {
   await dialog
     .getByText('Os links curtos ainda não estão disponíveis neste site.')
     .waitFor({ timeout: 30000 });
-  ok('sem permissão no banco: mensagem de recurso indisponível', uploads.length === 2);
+  ok('sem permissão no banco: mensagem de recurso indisponível', uploads.length === uploadsBefore);
   permissionDenied = false;
 
   ok('só chamadas esperadas ao Supabase', unexpected.length === 0, unexpected.join(' | '));

@@ -395,6 +395,10 @@ try {
   await a.page.waitForTimeout(300); // fim da animação de abertura
   await a.page.screenshot({ path: `${SHOTS}account-menu.png` });
   ok(
+    'sincronizado: sem ponto no avatar (só offline e erro ganham marca)',
+    (await toggle.evaluate((e) => getComputedStyle(e, '::after').content)) === 'none',
+  );
+  ok(
     'conta comum: sem "Painel de administração" no menu',
     (await a.page.getByRole('button', { name: 'Painel de administração' }).count()) === 0,
   );
@@ -423,11 +427,48 @@ try {
       profile.avatar.length < 150000,
     `${photoSize.join('×')} ${profile?.avatar?.slice(0, 22)} ${profile?.avatar?.length}`,
   );
+  const headerHeights = await a.page.evaluate(() => {
+    const header = document.querySelector('.app-header');
+    const photo = document.querySelector('.account__toggle img');
+    const height = () => header.getBoundingClientRect().height;
+    const before = document.createElement('span');
+    before.className = 'account__avatar';
+    before.textContent = 'A';
+    const withPhoto = height();
+    photo.replaceWith(before);
+    const withInitial = height();
+    before.replaceWith(photo);
+    return [withPhoto, withInitial];
+  });
+  ok(
+    'foto: o cabeçalho tem a mesma altura com foto e com a inicial',
+    headerHeights[0] === headerHeights[1],
+    headerHeights.join(' / '),
+  );
   ok(
     'foto: painel continua aberto depois de escolher',
     await a.page.locator('.account__panel').isVisible(),
   );
   await a.page.keyboard.press('Escape');
+
+  // Sessão salva: o botão já nasce no tamanho do avatar (o cabeçalho não se mexe ao carregar).
+  {
+    const early = await a.context.newPage();
+    await early.addInitScript(() => {
+      window.toggleWidths = new Set();
+      const measure = () => {
+        const e = document.querySelector('.account__toggle');
+        if (e) window.toggleWidths.add(Math.round(e.getBoundingClientRect().width));
+        requestAnimationFrame(measure);
+      };
+      requestAnimationFrame(measure);
+    });
+    await early.goto(`${APP}#/decks`);
+    await waitSynced(early);
+    const widths = await early.evaluate(() => [...window.toggleWidths]);
+    ok('carregar com sessão: botão da conta não muda de largura', widths.join() === '40', widths);
+    await early.close();
+  }
 
   // Dispositivo B (outro navegador, mesma conta): baixa os decks.
   const b = await newDevice(browser, { signedIn: true });
@@ -558,6 +599,10 @@ try {
   await toggle.click();
   const limited = await a.page.locator('.account__sync [role=status]').textContent();
   ok(
+    'erro na sincronização: ponto no avatar',
+    (await toggle.evaluate((e) => getComputedStyle(e, '::after').content)) !== 'none',
+  );
+  ok(
     'limite: aviso de muitas alterações',
     /Muitas alterações em pouco tempo/.test(limited ?? ''),
     limited,
@@ -669,7 +714,7 @@ try {
   await b.page.getByRole('button', { name: 'Excluir conta…' }).click();
   const dialog = b.page.locator('dialog.modal[open]');
   await dialog.waitFor();
-  const confirm = dialog.getByRole('button', { name: 'Excluir conta para sempre' });
+  const confirm = dialog.getByRole('button', { name: 'Excluir conta', exact: true });
   ok('excluir: botão bloqueado até confirmar', await confirm.isDisabled());
   await dialog.getByLabel('Entendo que isso não pode ser desfeito').check();
   const o2 = await horizontalOverflow(b.page);

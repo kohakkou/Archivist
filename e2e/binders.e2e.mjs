@@ -125,9 +125,14 @@ async function closeDialog(page) {
   const plus = gridItem(page, 'Slime Eruption').getByRole('button', {
     name: 'Adicionar Slime Eruption em Coleção',
   });
-  await plus.click();
+  const layoutTop = () =>
+    page.locator('.editor-layout').evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const emptyTop = await layoutTop();
   await plus.click();
   await page.locator('.binder-entry').first().waitFor();
+  await page.locator('.binder-value__total').waitFor({ timeout: 30000 });
+  ok('primeira carta: a página não pula', (await layoutTop()) === emptyTop, `${emptyTop}`);
+  await plus.click();
   const first = (await entries(page)).join(';');
   ok(
     '"+" adiciona Normal/NM e soma',

@@ -25,6 +25,8 @@ import { useCatalogCollapsed } from '../../ui/catalog-pane';
 import { EditModeToggle } from '../../ui/EditModeToggle';
 import { initialEditMode, saveEditMode, type EditMode } from '../../ui/edit-mode';
 import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
+import { InfoTip } from '../../ui/InfoTip';
+import { InfoIcon } from '../../ui/icons';
 import { Modal } from '../../ui/Modal';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { NameProblem, useNameProblem } from '../../ui/NameProblem';
@@ -269,10 +271,17 @@ function EditorView({
           <CatalogBrowser deck={quickAdd} compact />
         </CatalogPane>
         <section className="editor-deck" aria-label={t.region(tierlist.name)}>
-          <div className="deck-toolbar">
+          <div className="deck-toolbar tier-toolbar">
             <EditModeToggle mode={editMode} onChange={changeEditMode} />
+            {editable && (
+              <InfoTip
+                className="deck-toolbar__help tier-help"
+                label={<InfoIcon />}
+                ariaLabel={t.moveHelpLabel}
+                tip={t.keyboardHint}
+              />
+            )}
           </div>
-          {editable && <p className="muted small">{t.keyboardHint}</p>}
           {countTierItems(tierlist) === 0 && <p className="muted small">{t.emptyBoard}</p>}
           <TierBoard
             tierlist={tierlist}
