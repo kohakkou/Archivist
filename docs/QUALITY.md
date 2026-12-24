@@ -33,7 +33,7 @@ rejeição não tratada reprova o script em `report.finish()`. O `bun run dev` s
 quando a versão do `apps/web/package.json` muda (`vite.config.ts`), então o e2e do rodapé não
 precisa mais de reinício manual depois de subir a versão.
 
-Na CI (`.github/workflows/ci.yml`, job `e2e`, desde 2026-11-27), depois do `bun run check`, um
+Na CI (`.github/workflows/e2e.yml`, desde 2026-11-27), ao mesmo tempo que o `bun run check`, um
 subconjunto rápido roda contra o build de produção (`bun run start`, porta 3000) no Chrome do
 runner: `import`, `decks`, `export` e `a11y`, duas por vez. O job espera o servidor
 sincronizar o catálogo com a API oficial (até 10 min) e mostra o log do servidor se falhar. A
