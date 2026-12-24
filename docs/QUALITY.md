@@ -17,6 +17,10 @@ produção (`E2E_BASE_URL=http://localhost:3000/`), que inclui a Content-Securit
 passam. As esperas usam `waitFor` (`e2e/lib.mjs`) em vez de `page.waitForFunction`, que é
 bloqueado pela CSP.
 
+`bun run check` (`scripts/check.mjs`, desde 2026-12-24) roda as etapas ao mesmo tempo e mostra todas
+as falhas de uma vez. TypeScript, ESLint e Prettier guardam cache em `node_modules/.cache/check/`,
+numa pasta que muda com o `bun.lock`. Para conferir do zero, apague essa pasta.
+
 Rejeições não tratadas (2026-12-04, 0.16.1): `e2e/lib.mjs` ignora só o `TargetClosedError` interno
 do Playwright 1.49 ao fechar um contexto (`crPage.js`, sem relação com o app); qualquer outra
 rejeição não tratada reprova o script em `report.finish()`. O `bun run dev` se reinicia sozinho

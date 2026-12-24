@@ -57,7 +57,7 @@ export default tseslint.config(
   {
     // Testes ponta a ponta: rodam no Node/Bun e avaliam código no navegador.
     // Também os scripts de apoio do app (ex.: gerar as imagens da marca).
-    files: ['e2e/**/*.mjs', 'apps/web/scripts/**/*.mjs'],
+    files: ['e2e/**/*.mjs', 'scripts/**/*.mjs', 'apps/web/scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
