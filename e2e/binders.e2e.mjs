@@ -335,6 +335,8 @@ async function closeDialog(page) {
   // ---------- Pelo catálogo ----------
   await page.waitForTimeout(800);
   await page.goto(`${BASE}#/catalog`);
+  // O editor do binder também tem uma busca: sem esperar ele sair, o texto pode ir para ela.
+  await page.locator('.binder-editor').waitFor({ state: 'detached' });
   const catalogDialog = await openCard(page, 'Spirit of Fire');
   const section = catalogDialog.locator('.binder-add-section');
   ok(

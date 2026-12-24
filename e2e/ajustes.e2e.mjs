@@ -356,6 +356,22 @@ const storedMode = (page) => page.evaluate(() => localStorage.getItem('ga-deckbu
       (await page.locator('.want-entry .qty-button').count()) === 0 &&
       (await page.locator('.want-entry__meta').first().innerText()).length > 0,
   );
+  // O salvamento é assíncrono: recarregar antes da gravação perderia a carta.
+  await waitFor(
+    page,
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('ga-deckbuilder-user');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const lists = open.result.transaction('wantlists').objectStore('wantlists').getAll();
+          lists.onsuccess = () => {
+            open.result.close();
+            resolve(lists.result.some((l) => l.name === 'F01 wants' && l.entries?.length > 0));
+          };
+        };
+      }),
+  );
   await page.reload();
   await page.locator('.want-entry').first().waitFor();
   ok('F01: wantlist reabre no último modo', await isChecked(modeRadio(page, 'Visualizar')));

@@ -19,7 +19,7 @@ if (process.env.E2E_BASE_URL) {
   process.exit(report.finish());
 }
 
-const PORT = 5183;
+const PORT = 5184;
 const APP = `http://localhost:${PORT}/`;
 const SUPABASE = 'https://e2e-archivist.supabase.co';
 const USER = {

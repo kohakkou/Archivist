@@ -27,7 +27,7 @@ const SILVIE = readFileSync(
   'utf8',
 ).replace('Reduce to Ashes', 'Reduce to Ash');
 
-const PORT = 5182;
+const PORT = 5185;
 const APP = `http://localhost:${PORT}/`;
 const SUPABASE = 'https://e2e-links.supabase.co';
 const USER = {
