@@ -12,7 +12,7 @@ const swResponse = await fetch(new URL('sw.js', BASE)).catch(() => null);
 const isWorker = /javascript/.test(swResponse?.headers.get('content-type') ?? '');
 if (!swResponse?.ok || !isWorker) {
   console.log(
-    'SKIP  pwa: sem /sw.js neste servidor (use um build de produção; ver o topo do arquivo)',
+    'SKIP  pwa: sem /sw.js neste servidor (use `bun run build:static:local`; ver o topo do arquivo)',
   );
   process.exit(report.finish());
 }

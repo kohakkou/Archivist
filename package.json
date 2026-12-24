@@ -20,6 +20,7 @@
     "build": "bun run --filter @ga-deckbuilder/web build",
     "brand:assets": "bun apps/web/scripts/brand-assets.mjs",
     "build:static": "bun run build && bun apps/server/src/build-static-catalog.ts apps/web/dist && bun apps/server/src/build-static-prices.ts apps/web/dist",
+    "build:static:local": "bun run --filter @ga-deckbuilder/web build:vite && bun apps/server/src/build-static-local.ts apps/web/dist",
     "preview:static": "bun apps/server/src/preview-static.ts",
     "preview": "bun run --filter @ga-deckbuilder/web preview",
     "test": "bun test",

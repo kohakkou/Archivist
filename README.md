@@ -47,6 +47,7 @@ and short links need a Supabase project of your own
 | `bun run dev` | Server and web app in development mode |
 | `bun run start` | Production build served with the API on a single port (http://localhost:3000) |
 | `bun run build:static` | Static build with the catalog and prices baked in (used for Vercel) |
+| `bun run build:static:local` | Same, with the data the local server already downloaded (no network, for testing) |
 | `bun run check` | Type-check, lint, formatting, unit tests and build; **must pass before any change** |
 | `bun test` | Unit tests |
 | `bun run e2e` | End-to-end tests in headless Edge or Chrome (needs `bun run dev` running) |
