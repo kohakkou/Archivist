@@ -76,9 +76,15 @@ await page.evaluate(async (id) => {
 }, deckId);
 await page.goto(`${BASE}#/decks`);
 await page.locator('.deck-list').waitFor();
+// A lista abre com os nomes que já tinha e relê o banco em seguida.
 ok(
   'lista: deck antigo continua aparecendo',
-  await page.getByText('Porra Aggro').first().isVisible(),
+  await page
+    .getByText('Porra Aggro')
+    .first()
+    .waitFor({ timeout: 5000 })
+    .then(() => true)
+    .catch(() => false),
 );
 await page.goto(`${BASE}#/decks/${encodeURIComponent(deckId)}`);
 await page.locator('.deck-editor').waitFor();

@@ -77,11 +77,7 @@ jobs:
       - name: Ponta a ponta (importar, editar, exportar, acessibilidade)
         env:
           E2E_BASE_URL: http://localhost:3000/
-        run: |
-          bun run e2e:import
-          bun run e2e:decks
-          bun run e2e:export
-          bun run e2e:a11y
+        run: bun run e2e import decks export a11y --workers 2
       - name: Log do servidor (se falhar)
         if: failure()
         run: cat server.log

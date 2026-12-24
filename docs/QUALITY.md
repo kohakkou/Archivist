@@ -21,6 +21,12 @@ bloqueado pela CSP.
 as falhas de uma vez. TypeScript, ESLint e Prettier guardam cache em `node_modules/.cache/check/`,
 numa pasta que muda com o `bun.lock`. Para conferir do zero, apague essa pasta.
 
+`bun run e2e` (`e2e/run.mjs`, desde 2026-12-24) roda as suítes em paralelo, até quatro por vez, cada
+uma no seu processo e navegador. Aceita nomes (`bun run e2e decks import`) e `--workers N`. Uma falha
+não interrompe as outras, e uma suíte travada é encerrada após 4 minutos. As que medem gestos
+(`sample-hand`, `counter`, `dragdrop`) rodam sozinhas no fim. A saída fica em
+`e2e/screenshots/logs/`. Suítes que sobem o próprio Vite precisam de portas diferentes entre si.
+
 Rejeições não tratadas (2026-12-04, 0.16.1): `e2e/lib.mjs` ignora só o `TargetClosedError` interno
 do Playwright 1.49 ao fechar um contexto (`crPage.js`, sem relação com o app); qualquer outra
 rejeição não tratada reprova o script em `report.finish()`. O `bun run dev` se reinicia sozinho
@@ -29,7 +35,7 @@ precisa mais de reinício manual depois de subir a versão.
 
 Na CI (`.github/workflows/ci.yml`, job `e2e`, desde 2026-11-27), depois do `bun run check`, um
 subconjunto rápido roda contra o build de produção (`bun run start`, porta 3000) no Chrome do
-runner: `e2e:import`, `e2e:decks`, `e2e:export` e `e2e:a11y`. O job espera o servidor
+runner: `import`, `decks`, `export` e `a11y`, duas por vez. O job espera o servidor
 sincronizar o catálogo com a API oficial (até 10 min) e mostra o log do servidor se falhar. A
 suíte completa continua local.
 
