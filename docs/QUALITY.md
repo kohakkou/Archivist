@@ -11,6 +11,7 @@
 | `bun run e2e` | Catálogo, decks, importação, exportação, estatísticas, organização e acessibilidade (em português) idiomas (`e2e:i18n`: inglês padrão, sem português sobrando, axe em inglês, troca de idioma) e conforto de uso (`e2e:comfort`: desfazer/refazer, aviso, celular enxuto, atalhos, título da aba, primeiros passos) e wantlist (`e2e:wantlist`: criar, adicionar pelo editor, pelo catálogo e por um deck, versões e observações, imagem e texto, celular) | 44 + 79 + 31 + 22 + 13 + 21 + 38 + 27 + 90 + 28 verificações, todas passando no `bun run dev` e no build estático de produção com CSP (2026-11-16) |
 | `bun run e2e:responsive` | Sem rolagem horizontal em 360, 768, 1024 e 1366 px | 30/30 |
 | `bun run perf` | Carregamento (ver §2) | — |
+| `bun run shot` | Capturas avulsas, sem verificação (`e2e/shot.mjs`): páginas, larguras e temas em paralelo | — |
 
 Os testes ponta a ponta rodam contra o servidor de desenvolvimento (padrão) ou contra o build de
 produção (`E2E_BASE_URL=http://localhost:3000/`), que inclui a Content-Security-Policy; ambos
