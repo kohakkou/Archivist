@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "bunx --bun vite",
-    "build": "tsc --noEmit -p . && bunx --bun vite build",
+    "build": "tsc --noEmit -p . && bun run build:vite",
+    "build:vite": "bunx --bun vite build",
     "preview": "bunx --bun vite preview",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test"
   },
