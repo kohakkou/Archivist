@@ -1,6 +1,6 @@
 // Conforto de uso (Fase 11): desfazer/refazer no editor, aviso após adicionar/remover,
 // cabeçalho enxuto no celular, atalhos de teclado, título da aba e primeiros passos.
-// Requer o app em execução. Uso: bun run e2e:comfort
+// Requer o app em execução. Uso: bun run e2e comfort
 import {
   BASE,
   collectErrors,

@@ -1,6 +1,6 @@
 // Responsividade (Fase 8): sem rolagem horizontal nas telas e diálogos principais em
 // celular, tablet (retrato e paisagem) e desktop. Requer o app em execução.
-// Uso: bun run e2e:responsive
+// Uso: bun run e2e responsive
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {

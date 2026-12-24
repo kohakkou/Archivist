@@ -1,5 +1,5 @@
 // Verificação ponta a ponta da organização (pastas e tags) e das versões salvas (Fase 7).
-// Requer `bun run dev` em execução. Uso: bun run e2e:organize
+// Requer `bun run dev` em execução. Uso: bun run e2e organize
 import {
   BASE,
   collectErrors,

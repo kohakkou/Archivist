@@ -1,7 +1,7 @@
 // Agrupar e ordenar a lista do deck (spec 05): editor (Imagens e Lista, Editar e
 // Visualizar), arrastar entre zonas com agrupamento, deck compartilhado, celular
 // sem rolagem horizontal e axe nos três temas.
-// Requer `bun run dev` em execução. Uso: bun run e2e:agrupar
+// Requer `bun run dev` em execução. Uso: bun run e2e agrupar
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

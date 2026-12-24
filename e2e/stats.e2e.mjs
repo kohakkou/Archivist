@@ -1,5 +1,5 @@
 // Verificação ponta a ponta das estatísticas no editor (Fase 6).
-// Requer `bun run dev` em execução. Uso: bun run e2e:stats
+// Requer `bun run dev` em execução. Uso: bun run e2e stats
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {

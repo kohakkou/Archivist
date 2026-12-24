@@ -1,6 +1,6 @@
 // Auditoria automática de acessibilidade (Fase 8) com axe-core, regras WCAG 2.1
 // A/AA, nas telas e diálogos principais, nos temas claro e escuro.
-// Requer o app em execução (`bun run dev` ou `bun run start`). Uso: bun run e2e:a11y
+// Requer o app em execução (`bun run dev` ou `bun run start`). Uso: bun run e2e a11y
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

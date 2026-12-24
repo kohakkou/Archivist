@@ -1,7 +1,7 @@
 // Contador de dano (#/counter): item só no rodapé do celular, toques nos dois lados das duas
 // metades (a de cima girada), segurar (+5 repetido), indicador flutuante, anúncio aria-live,
 // teclado, menu central, nomes (com filtro), zerar segurando + desfazer, persistência após
-// recarregar, saída e acessibilidade (axe). Requer o app em execução. Uso: bun run e2e:counter
+// recarregar, saída e acessibilidade (axe). Requer o app em execução. Uso: bun run e2e counter
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { BASE, SHOTS, collectErrors, createReport, launchBrowser } from './lib.mjs';

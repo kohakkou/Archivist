@@ -1,5 +1,5 @@
 // Verificação ponta a ponta da exportação (imagem, Omnidex e código do deck).
-// Requer `bun run dev` em execução. Uso: bun run e2e:export
+// Requer `bun run dev` em execução. Uso: bun run e2e export
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {

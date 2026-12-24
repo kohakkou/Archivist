@@ -4,7 +4,7 @@
 // mesmas chaves que a função SQL monta (supabase/migrations/20261128000000_usage_and_admin.sql);
 // a recusa usa o mesmo código (42501, "forbidden"). A saúde do site vem do servidor real
 // (/api/catalog/meta e /api/prices/meta do `bun run dev`).
-// Requer `bun run dev`. Uso: bun run e2e:admin
+// Requer `bun run dev`. Uso: bun run e2e admin
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

@@ -1,6 +1,6 @@
 // Verificação ponta a ponta do catálogo (Fase 2): imagens reais, desempenho,
 // filtros, ordenação, diálogo, estados de carregamento/erro/offline e celular.
-// Requer `bun run dev` em execução. Uso: bun run e2e:catalog
+// Requer `bun run dev` em execução. Uso: bun run e2e catalog
 import {
   BASE as ROOT,
   SHOTS as OUT,

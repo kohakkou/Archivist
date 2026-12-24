@@ -1,7 +1,7 @@
 // Verificação ponta a ponta da coleção no deck (3.1.0): "Você tem X de Y" só para quem tem
 // binders, marcas no deck, enviar o que falta para uma wantlist (sem repetir), "Já tenho" da
 // wantlist para o binder com desfazer; e a quantidade pelo teclado e pelo "−" da busca.
-// Requer `bun run dev`. Uso: bun run e2e:collection
+// Requer `bun run dev`. Uso: bun run e2e collection
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {

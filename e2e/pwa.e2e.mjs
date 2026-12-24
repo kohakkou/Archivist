@@ -1,7 +1,7 @@
 // App instalável e uso offline. Só faz sentido contra um build de produção (no
 // `bun run dev` não há service worker): rode contra a prévia estática ou o site.
 //   bun run build:static && PORT=4173 bun run preview:static
-//   E2E_BASE_URL=http://localhost:4173/ bun run e2e:pwa
+//   E2E_BASE_URL=http://localhost:4173/ bun run e2e pwa
 import { BASE, collectErrors, createReport, launchBrowser, waitFor } from './lib.mjs';
 
 const report = createReport();

@@ -3,7 +3,7 @@
 // e responde pela rede do navegador como o Supabase (tabela `shared_links`, Storage
 // e o mínimo de `user_records` para a sincronização). A página /s/:id (função da
 // Vercel) tem testes próprios em apps/server/test/share-page.test.ts.
-// Requer `bun run dev` (servidor da API). Uso: bun run e2e:sharelinks
+// Requer `bun run dev` (servidor da API). Uso: bun run e2e sharelinks
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

@@ -4,7 +4,7 @@
 // a sessão já vem salva (como depois do login com Google/Discord) e a tabela
 // `user_records` é simulada em memória com a mesma regra de versão do banco
 // (supabase/migrations/). O login em si (redirecionamento para o provedor)
-// não é testado aqui. Requer `bun run dev` (servidor da API). Uso: bun run e2e:account
+// não é testado aqui. Requer `bun run dev` (servidor da API). Uso: bun run e2e account
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -662,7 +662,7 @@ try {
   // Tablet (760–1099 px): o cabeçalho fica em uma linha só, com o botão "Entrar" (A, que
   // saiu) ou o avatar (B). Em 2026-12-05, em produção, "Sign in" ia até 844 px numa tela
   // de 768. Além de não rolar, exige folga: as fontes do Linux da CI saíram ~39 px mais
-  // largas que as do Windows (e2e:decks em 768 px).
+  // largas que as do Windows (e2e decks em 768 px).
   for (const [who, device] of [
     ['Entrar', a],
     ['avatar', b],

@@ -233,7 +233,7 @@ Crie `apps/web/.env.local` (ignorado pelo git) com as mesmas duas variáveis e r
   edição × exclusão, registros ilegíveis, edição durante o download, bases por conta).
 - `apps/web/test/sync-base-store.test.ts`: banco do navegador versão 2 → 3 sem perder decks;
   bases por conta; sincronização entre dois IndexedDB.
-- `e2e/account.e2e.mjs` (`bun run e2e:account`): sobe o Vite com uma configuração fictícia e
+- `e2e/account.e2e.mjs` (`bun run e2e account`): sobe o Vite com uma configuração fictícia e
   simula a API do Supabase na rede do navegador (sessão salva + tabela em memória com a mesma
   regra de versão). Cobre: sem configuração não há botão; sem conta o cliente não é carregado;
   primeiro login envia os decks; outro dispositivo recebe; "Sincronizar agora"; sair mantém os

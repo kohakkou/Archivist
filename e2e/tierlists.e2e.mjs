@@ -1,7 +1,7 @@
 // Tierlists (spec 04): criar uma tierlist de Champions, mover por menu, teclado e arrastar,
 // editar tiers, desfazer, persistência, exportar imagem/texto/código, link compartilhado com
 // "Salvar uma cópia", celular e axe nos três temas.
-// Requer `bun run dev` em execução. Uso: bun run e2e:tierlists
+// Requer `bun run dev` em execução. Uso: bun run e2e tierlists
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { BASE, collectErrors, createReport, horizontalOverflow, launchBrowser } from './lib.mjs';

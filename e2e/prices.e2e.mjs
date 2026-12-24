@@ -1,7 +1,7 @@
 // Preços do TCGplayer (Fase 17): preço no detalhe da carta pela edição exibida, troca de
 // edição, balão "não encontrada" (mouse, teclado e toque), menor anúncio, total do deck no
 // editor (Maybeboard fora do total: core/prices/deck-price.test.ts), troca de moeda (lembrada), preços indisponíveis sem quebrar o app e axe nos três
-// temas, preço da wantlist. Requer o app em execução com /api/prices disponível. Uso: bun run e2e:prices
+// temas, preço da wantlist. Requer o app em execução com /api/prices disponível. Uso: bun run e2e prices
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { BASE, SHOTS, collectErrors, createReport, launchBrowser, waitFor } from './lib.mjs';

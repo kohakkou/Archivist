@@ -1,7 +1,7 @@
 // Mão de exemplo e chances de compra (spec 01): deck da fixture Silvie (Spirit of Fire, 7
 // cartas), nova mão, comprar por turno, tabela de chances, cartas relevantes, celular sem
 // rolagem horizontal e axe nos três temas.
-// Requer `bun run dev` em execução. Uso: bun run e2e:sample-hand
+// Requer `bun run dev` em execução. Uso: bun run e2e sample-hand
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

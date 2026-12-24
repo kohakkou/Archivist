@@ -1,5 +1,5 @@
 // Verificação ponta a ponta do arrastar e soltar no editor de deck.
-// Requer `bun run dev` em execução. Uso: bun run e2e:dragdrop
+// Requer `bun run dev` em execução. Uso: bun run e2e dragdrop
 import { BASE, collectErrors, createReport, launchBrowser, zoneCount } from './lib.mjs';
 
 const report = createReport();

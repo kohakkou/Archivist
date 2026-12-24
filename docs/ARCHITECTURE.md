@@ -29,7 +29,7 @@ Dependências só de desenvolvimento com justificativa específica:
   decks real no `bun test` (o Bun não tem IndexedDB).
 - `playwright-core` (raiz): driver do protocolo do Chromium para os testes ponta a ponta em
   `e2e/`; usa o Edge/Chrome já instalado (não baixa navegadores).
-- `axe-core` (raiz): motor de regras WCAG para a auditoria de acessibilidade em `e2e:a11y`.
+- `axe-core` (raiz): motor de regras WCAG para a auditoria de acessibilidade em `e2e a11y`.
 
 ## 2. Organização (monorepo com Bun workspaces)
 
@@ -423,7 +423,7 @@ um tamanho de fonte só na imagem inteira (testado em `web/test/image-names.test
   de abas em pílula do rodapé divide a escala de volta (`styles/phone-scale.css`, último da
   cascata), a pedido do mantenedor. Os
   campos de texto ficam em 16 px (o Safari do iPhone amplia a página ao focar campos menores).
-- Contraste conferido pelo `e2e:a11y` (axe, WCAG 2.1 AA) nos três temas, inclusive com o tema
+- Contraste conferido pelo `e2e a11y` (axe, WCAG 2.1 AA) nos três temas, inclusive com o tema
   trocado pelo menu, com o menu aberto e com o Nightframe padrão do celular.
 - **Botões** (revisão de 2026-11-19): ação ou navegação de interface usa `.button` (principal),
   `.button--secondary` ou `.button--ghost` (discreta: ações em cartões, listas e diálogos;
@@ -1283,7 +1283,7 @@ vanitas", marcado como latim para o leitor de tela, igual nos dois idiomas). O m
 no globo; até 1099 px a marca vira só o emblema e a navegação perde a trilha em volta (fica só a
 lente). Isso inclui 1024×768 (antes quebrava em duas linhas) e 1100–1339 px com o botão da conta.
 Conferido sem rolagem horizontal em 800×600, 844×390, 1024×768, 1100×825, 1280×800 e 1280×960;
-`e2e:account` e `e2e:binders` medem o cabeçalho também em 1024 e 1099 px.
+`e2e account` e `e2e binders` medem o cabeçalho também em 1024 e 1099 px.
 
 **Polimento:** uma
 auditoria de geometria (sobreposição de irmãos, filho saindo do pai, texto cortado, padding

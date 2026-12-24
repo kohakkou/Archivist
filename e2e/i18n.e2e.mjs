@@ -1,7 +1,7 @@
 // Idioma da interface: inglês por padrão, seletor no cabeçalho, escolha mantida
 // e nenhum texto em português sobrando nas telas e diálogos principais (texto
 // visível, rótulos acessíveis, títulos e placeholders). Também roda o axe em inglês.
-// Requer o app em execução. Uso: bun run e2e:i18n
+// Requer o app em execução. Uso: bun run e2e i18n
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

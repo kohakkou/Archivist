@@ -3,7 +3,7 @@
 // catálogo pelo carrossel; dado; estatísticas; persistência; finalizar e reabrir; exportação sem
 // nomes de oponentes por padrão; foto da lista; excluir com desfazer; celular (barra de abas,
 // botão "+", alvos de toque) e axe.
-// Requer `bun run dev` em execução. Uso: bun run e2e:tournaments
+// Requer `bun run dev` em execução. Uso: bun run e2e tournaments
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {

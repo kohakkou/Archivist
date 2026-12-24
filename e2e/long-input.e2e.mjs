@@ -1,6 +1,6 @@
 // Texto gigante nas caixas de busca não pode alargar a página (rolagem horizontal).
 // Um amigo colou milhares de caracteres sem espaço e a página passou a rolar para o lado.
-// Requer o app em execução. Uso: bun run e2e:long-input
+// Requer o app em execução. Uso: bun run e2e long-input
 import { BASE, createReport, horizontalOverflow, launchBrowser } from './lib.mjs';
 
 const HUGE = 'a'.repeat(5000);

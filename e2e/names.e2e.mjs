@@ -1,7 +1,7 @@
 // Filtro de palavrões nos nomes (core/moderation): aviso ao digitar (aria-live), gravação
 // barrada ao criar e renomear, nomes antigos que continuam carregando, exportação pedindo
 // para renomear, link compartilhado com nome recusado e importação que troca o nome sem
-// descartar o deck. Requer o app em execução. Uso: bun run e2e:names
+// descartar o deck. Requer o app em execução. Uso: bun run e2e names
 import { BASE, collectErrors, createReport, editorAction, launchBrowser } from './lib.mjs';
 
 const report = createReport();
