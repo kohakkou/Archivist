@@ -26,6 +26,8 @@ uma no seu processo e navegador. Aceita nomes (`bun run e2e decks import`) e `--
 não interrompe as outras, e uma suíte travada é encerrada após 4 minutos. As que medem gestos
 (`sample-hand`, `counter`, `dragdrop`) rodam sozinhas no fim. A saída fica em
 `e2e/screenshots/logs/`. Suítes que sobem o próprio Vite precisam de portas diferentes entre si.
+Uma ação sem `timeout` próprio (clicar, preencher) desiste após 8 s, ou 30 s na CI;
+`E2E_ACTION_TIMEOUT_MS` muda o limite.
 
 Rejeições não tratadas (2026-12-04, 0.16.1): `e2e/lib.mjs` ignora só o `TargetClosedError` interno
 do Playwright 1.49 ao fechar um contexto (`crPage.js`, sem relação com o app); qualquer outra

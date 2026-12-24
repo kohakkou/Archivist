@@ -21,6 +21,15 @@ const CANDIDATES = [
 ].filter(Boolean);
 
 /**
+ * Limite das ações (clicar, preencher, ler) sem `timeout` próprio. Os 30 s do Playwright faziam cada
+ * seletor errado custar meio minuto. Navegações e as esperas pela primeira carga do catálogo, que
+ * passam o próprio `timeout`, seguem com 30 s; na CI, as ações também.
+ */
+const ACTION_TIMEOUT_MS = Number(
+  process.env.E2E_ACTION_TIMEOUT_MS ?? (process.env.CI ? 30_000 : 8_000),
+);
+
+/**
  * Abre o navegador. `uiLocale`: idioma da interface gravado em cada contexto
  * novo antes do app carregar (chave `ga-locale`). As suítes escritas com os
  * textos em português usam o padrão `pt-BR`; `null` deixa o app no idioma
@@ -36,11 +45,13 @@ export async function launchBrowser({ uiLocale = 'pt-BR' } = {}) {
     executablePath,
     headless: process.env.E2E_HEADED !== '1',
   });
-  if (uiLocale) {
-    // `browser.newPage()` também passa por `newContext`.
-    const newContext = browser.newContext.bind(browser);
-    browser.newContext = async (options) => {
-      const context = await newContext(options);
+  // `browser.newPage()` também passa por `newContext`.
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await newContext(options);
+    context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+    context.setDefaultNavigationTimeout(30_000);
+    if (uiLocale) {
       await context.addInitScript((locale) => {
         try {
           // Só se ainda não houver escolha: trocar de idioma num teste continua valendo.
@@ -49,9 +60,9 @@ export async function launchBrowser({ uiLocale = 'pt-BR' } = {}) {
           // about:blank e afins não têm localStorage.
         }
       }, uiLocale);
-      return context;
-    };
-  }
+    }
+    return context;
+  };
   return browser;
 }
 
