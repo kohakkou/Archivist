@@ -120,7 +120,7 @@ sobrescrever. Entrar ou sair do Pantheon é bloqueado, como na troca de formato.
 Verificado com a decklist real `silvie-slime.standard.txt`: 79 cartas reconhecidas, "Reduce to
 Ashes" (linha 40) não encontrada com sugestão "Reduce to Ash"; escolhendo a sugestão, o deck é
 criado com Material 12, Main 60 e Sideboard 9. A substituição também é verificada (mesmo deck,
-nome mantido, novo conteúdo, cancelar não altera, Pantheon bloqueado) em `bun run e2e:import`.
+nome mantido, novo conteúdo, cancelar não altera, Pantheon bloqueado) em `bun run e2e import`.
 
 ### 2.6 Exportador implementado (`core/interchange/omnidex-text-export.ts`)
 
@@ -272,10 +272,20 @@ por deck (ex.: Fractal of Insight, "Card Counts" e "Elements"):
 - Imagem que não carrega: no lugar da carta fica o emblema, com o nome embaixo, e a tela lista
   quais faltaram.
 - Sem QR code (exigiria publicar o app num endereço público).
-- Verificado em `bun run e2e:export`: PNG com as dimensões certas nos 4 formatos, canvas com as
+- Verificado em `bun run e2e export`: PNG com as dimensões certas nos 4 formatos, canvas com as
   imagens desenhadas, sem imagens faltando, celular sem rolagem horizontal, nos dois temas da
   imagem. Testado no Edge.
   Layout conferido visualmente nos 4 formatos (deck Silvie da fixture).
+- **Limitação conhecida: Opera GX para Android não baixa** (investigado em 2026-12-13, Opera GX
+  `OPX/3.3`, Chrome 158, Android 10, relato de usuário). O PNG é gerado (`toBlob` em ~250 ms,
+  5 MB) e o clique no link de download acontece sem erro, mas o arquivo não chega. Numa página
+  de teste o mesmo `download()` baixa quando a página não tem diálogo; com um `<dialog>` aberto
+  por `showModal()` nada baixa: link solto, dentro do diálogo, no `body`, nem fechando o
+  diálogo antes do clique, nem com um diálogo não modal. O mesmo vale, em princípio, para os
+  outros downloads feitos em diálogos (texto, wantlist, binder, backup). O Opera GX também não
+  tem `navigator.share` (sem o botão "Compartilhar"). Não há contorno conhecido do lado do site;
+  usar outro navegador. Desde a 1.1.4 o botão avisa quando o PNG falha, o que não cobre este
+  caso (o PNG não falha).
 
 ## 4.1 Print & Play: proxies para imprimir (2026-11-24)
 
