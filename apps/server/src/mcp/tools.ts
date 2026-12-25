@@ -61,10 +61,10 @@ const TOURNAMENT_LABELS = (formatLabel: (format: string) => string): TournamentE
     decidedBy: 'Decided by',
     opponentChampion: 'Opponent Champion',
     opponentDeck: 'Opponent deck',
-    opponentName: 'Opponent',
+    opponentName: 'Opponent name',
     comment: 'Comment',
     list: 'List',
-    listCode: 'List code',
+    listCode: 'Decklist code',
   },
   round: (n) => `Round ${n}`,
   stage: { swiss: 'Normal', playoff: 'Playoff' },
@@ -184,6 +184,20 @@ function optionValues(
     }
     return option.value;
   });
+}
+
+/** Prefixo de coleção como está no catálogo, sem diferenciar maiúsculas. */
+function setValue(data: CatalogData, value: string | null): string | null {
+  if (value === null) return null;
+  const prefixes = new Set(
+    data.snapshot.cards.flatMap((card) => card.editions.map((e) => e.set.prefix)),
+  );
+  const wanted = normalizeText(value);
+  const found = [...prefixes].find((prefix) => normalizeText(prefix) === wanted);
+  if (found) return found;
+  throw new ToolInputError(
+    `Unknown set "${value}". Valid prefixes: ${[...prefixes].sort().join(', ')}.`,
+  );
 }
 
 function formatValue(data: CatalogData, value: string | null): string | null {
@@ -328,7 +342,7 @@ export const TOOLS: readonly McpTool<ToolContext>[] = [
           enum: ['any', 'memory', 'reserve'],
           description: 'Memory (Material Deck) or reserve (Main Deck) cost. Default any.',
         },
-        set: { type: 'string', description: 'Set prefix printed on the card, e.g. "DOA".' },
+        set: { type: 'string', description: 'Set prefix, e.g. "DOA 1st".' },
         legal_in: {
           type: 'string',
           description: 'Hide cards banned in this format, e.g. "Standard".',
@@ -359,7 +373,7 @@ export const TOOLS: readonly McpTool<ToolContext>[] = [
         classes: optionValues(data, 'class', 'class', optionalStringList(args, 'classes')),
         costs,
         costKind,
-        setPrefix: optionalString(args, 'set'),
+        setPrefix: setValue(data, optionalString(args, 'set')),
         hideBannedIn: formatValue(data, optionalString(args, 'legal_in')),
       };
       const limit = optionalInteger(args, 'limit', 20, 1, 50);
@@ -498,9 +512,10 @@ export const TOOLS: readonly McpTool<ToolContext>[] = [
         omnidexSections(data.snapshot.rulesets),
         LOCALE,
       );
-      const problems: string[] = preview.issues.map(
-        (issue) => `- line ${issue.line ?? '?'}: ${issue.message}`,
-      );
+      // Avisos (nome desconhecido ou ambíguo) saem abaixo, com as sugestões.
+      const problems: string[] = preview.issues
+        .filter((issue) => issue.severity === 'error')
+        .map((issue) => `- line ${issue.line ?? '?'}: ${issue.message}`);
       for (const candidate of preview.candidates) {
         if (candidate.matches.length === 0) {
           const hint = candidate.suggestions.map((card) => card.name).slice(0, 3);

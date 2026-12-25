@@ -26,7 +26,7 @@ function readStoredLocale(): Locale {
   }
 }
 
-let current: Locale = typeof localStorage === 'undefined' ? DEFAULT_LOCALE : readStoredLocale();
+let current: Locale = readStoredLocale();
 const listeners = new Set<() => void>();
 
 export function getLocale(): Locale {

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Bump } from '../../ui/Bump';
 import {
   DECK_NAME_MAX_LENGTH,
@@ -25,7 +25,7 @@ import { navigate, routeHref } from '../../routing';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
 import { useFormatOptions } from '../decks/formats';
 import { deleteDeck, describeDeckError, duplicateExistingDeck } from '../decks/deck-actions';
-import { NameProblem, useNameProblem } from '../../ui/NameProblem';
+import { EditorNameInput } from '../../ui/EditorNameInput';
 import { useRunningHead } from '../../ui/running-head';
 import { DeckView, type DeckViewMode } from './DeckView';
 import { SaveIndicator } from './SaveIndicator';
@@ -378,9 +378,12 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
           <span aria-hidden="true">←</span>{' '}
           <span className="editor-header__back-text">{t.myDecks}</span>
         </a>
-        <DeckNameInput
+        <EditorNameInput
           key={deck.name}
           name={deck.name}
+          field="deck"
+          label={t.deckName}
+          maxLength={DECK_NAME_MAX_LENGTH}
           disabled={readOnly}
           onCommit={(name) =>
             apply((d) => {
@@ -609,45 +612,5 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
         </section>
       </div>
     </div>
-  );
-}
-
-function DeckNameInput(props: {
-  readonly name: string;
-  readonly disabled: boolean;
-  readonly onCommit: (name: string) => void;
-}) {
-  const [value, setValue] = useState(props.name);
-  const { m } = useI18n();
-  const problemId = useId();
-  const problem = useNameProblem(value, 'deck', props.name);
-  const commit = () => {
-    if (value.trim() === '') setValue(props.name);
-    // Nome recusado pelo filtro: fica no campo com o aviso, sem gravar.
-    else if (value !== props.name && !problem) props.onCommit(value);
-  };
-  return (
-    <label className="field field--grow">
-      <span className="visually-hidden">{m.editor.deckName}</span>
-      <input
-        type="text"
-        className="deck-name-input"
-        value={value}
-        maxLength={DECK_NAME_MAX_LENGTH}
-        disabled={props.disabled}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={problemId}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            setValue(props.name);
-            e.currentTarget.blur();
-          }
-        }}
-      />
-      <NameProblem id={problemId} message={problem} />
-    </label>
   );
 }

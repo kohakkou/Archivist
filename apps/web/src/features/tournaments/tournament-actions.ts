@@ -1,5 +1,6 @@
 import {
   DeckRepositoryError,
+  TOURNAMENT_LIMITS,
   TournamentOperationError,
   createTournament,
   duplicateTournament,
@@ -32,9 +33,11 @@ export function createNewTournament(input: {
 
 /** Cópia sem rodadas e sem a foto da lista (spec 09 §4). */
 export function duplicateExistingTournament(source: Tournament): Promise<Tournament> {
+  // Corta o nome, e não o sufixo: a cópia de um nome no limite não fica com o nome igual.
+  const { copyName } = messages().tournaments;
   const copy = duplicateTournament(source, {
     id: newDeckId(),
-    name: messages().tournaments.copyName(source.name).slice(0, 80),
+    name: copyName(source.name.slice(0, TOURNAMENT_LIMITS.name - copyName('').length)),
     now: nowIso(),
   });
   return save(copy, null);
@@ -46,10 +49,11 @@ export function duplicateExistingTournament(source: Tournament): Promise<Tournam
  */
 export async function deleteTournament(id: TournamentId): Promise<void> {
   const record = await tournamentRepository.get(id);
+  // O torneio primeiro: se a exclusão falhar, ele continua aqui com a foto.
+  await tournamentRepository.delete(id);
   if (record?.kind === 'tournament' && record.tournament.list?.kind === 'photo') {
     await tournamentPhotos.remove(record.tournament.list.photoId).catch(() => undefined);
   }
-  await tournamentRepository.delete(id);
   publishTournamentEvent({ type: 'deleted', id });
 }
 
@@ -57,7 +61,18 @@ export async function deleteTournament(id: TournamentId): Promise<void> {
 export function describeTournamentError(error: unknown): string {
   const t = messages().tournaments.errors;
   if (error instanceof TournamentOperationError) return t[error.code];
-  if (error instanceof DeckRepositoryError) return error.message;
+  if (error instanceof DeckRepositoryError) {
+    switch (error.kind) {
+      case 'conflict':
+        return error.reason === 'deleted' ? t.deletedElsewhere : t.changedElsewhere;
+      case 'not-writable':
+        return t.notWritable;
+      case 'not-found':
+        return t.notFound;
+      case 'storage':
+        return error.message;
+    }
+  }
   return error instanceof Error ? error.message : messages().common.unexpectedError;
 }
 

@@ -118,7 +118,7 @@ for (const vp of VIEWPORTS) {
   await fits('catálogo');
   // Em telas estreitas os filtros ficam atrás de um botão; nas largas, sempre visíveis.
   const filters = page.getByRole('button', { name: /^Filtros/ }).first();
-  if (await filters.isVisible()) {
+  if (vp.width < 960 || (await filters.isVisible())) {
     await filters.click();
     await fits('catálogo (filtros)');
   }

@@ -1,6 +1,7 @@
 import { byeGames } from '../domain/tournament-ops';
 import type { RoundResult, Tournament, TournamentRound } from '../domain/tournament';
 import { matchRecord } from '../stats/tournament-stats';
+import { csvCell } from './binder-csv';
 
 /**
  * Exportação do log de torneios (spec 09 §8): CSV (uma linha por rodada, UTF-8 com BOM para
@@ -60,10 +61,8 @@ export interface TournamentExportOptions {
 
 const BOM = '﻿';
 
-/** Escapa um campo de CSV (aspas, vírgulas, quebras de linha). */
-export function csvField(value: string): string {
-  return /[",\r\n;]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
+/** Mesma proteção do CSV do binder: texto livre nunca vira fórmula na planilha. */
+const cell = (value: string) => csvCell(value, ',');
 
 const score = (round: TournamentRound): string => {
   const games = round.result === 'bye' ? byeGames(round.matchType) : round.games;
@@ -98,7 +97,7 @@ export function tournamentsCsv(
     h.list,
     ...(options.includeListCode ? [h.listCode] : []),
   ];
-  const lines = [columns.map(csvField).join(',')];
+  const lines = [columns.map(cell).join(',')];
   for (const tournament of tournaments) {
     const list = tournament.list ? labels.list[tournament.list.kind] : '';
     const code = tournament.list?.kind === 'decklist' ? tournament.list.code : '';
@@ -124,7 +123,7 @@ export function tournamentsCsv(
         list,
         ...(options.includeListCode ? [code] : []),
       ];
-      lines.push(row.map(csvField).join(','));
+      lines.push(row.map(cell).join(','));
     });
   }
   return BOM + lines.join('\r\n') + '\r\n';

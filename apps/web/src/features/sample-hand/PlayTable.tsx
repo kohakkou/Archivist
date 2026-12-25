@@ -256,7 +256,9 @@ function Table({
             onClick={() => {
               const next = setupTable(deck, { ...setup, order: shuffledMainDeck(deck, cryptoRng) });
               setState(next);
-              setAnnouncement(m.sampleHand.announceHand(next.zones.hand.map(nameOf).join(', ')));
+              const { hand, memory } = next.zones;
+              const dealt = setup.openingTo === 'memory' ? [...memory, ...hand] : hand;
+              setAnnouncement(m.sampleHand.announceHand(dealt.map(nameOf).join(', ')));
             }}
           >
             {t.newGame}

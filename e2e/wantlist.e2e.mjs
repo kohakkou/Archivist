@@ -200,7 +200,7 @@ async function closeDialog(page) {
   );
   ok(
     'sem aviso de imagem faltando',
-    (await exportDialog.getByText('não puderam ser carregadas').count()) === 0 &&
+    (await exportDialog.getByText(/não (pôde|puderam) ser carregadas?/).count()) === 0 &&
       (await exportDialog.getByText('não pôde ser carregada').count()) === 0,
   );
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);

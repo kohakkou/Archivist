@@ -91,8 +91,10 @@ function Simulator({ deck, data }: { readonly deck: Deck; readonly data: Catalog
   const newHand = () => {
     const order = shuffledMainDeck(deck, cryptoRng);
     setShuffle({ key: mainKey, order, turn: 1 });
-    if (openingCount !== null)
-      setAnnouncement(t.announceHand(order.slice(0, openingCount).map(name).join(', ')));
+    if (openingCount === null) return;
+    // Quem começa em segundo já compra no turno 1.
+    const dealt = order.slice(0, cardsSeenByTurn(openingCount, 1, options));
+    setAnnouncement(t.announceHand(dealt.map(name).join(', ')));
   };
   const nextTurn = () => {
     if (openingCount === null) return;

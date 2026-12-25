@@ -157,7 +157,7 @@ export function setTournamentDeck(tournament: Tournament, deck: TournamentDeck |
 
 /**
  * Lista usada (decklist ou foto; spec 09 §4.1). Ao escolher uma decklist, nome e Champion
- * do deck usado são preenchidos **só se estiverem vazios**.
+ * do deck usado são preenchidos **só se estiverem vazios**; o link do deck segue a lista.
  */
 export function setTournamentList(
   tournament: Tournament,
@@ -168,7 +168,7 @@ export function setTournamentList(
   if (list?.kind === 'decklist' && fromDeck) {
     const current = tournament.deck;
     next = setTournamentDeck(next, {
-      deckId: current?.deckId ?? fromDeck.deckId,
+      deckId: fromDeck.deckId,
       name: current?.name || fromDeck.name,
       champion: current?.champion ?? fromDeck.champion,
     });

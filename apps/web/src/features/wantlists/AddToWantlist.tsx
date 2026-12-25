@@ -31,6 +31,8 @@ export type WantAddMode =
   | {
       readonly kind: 'fixed';
       readonly name: string;
+      /** Por que o último acréscimo foi recusado (o aviso do editor fica atrás do diálogo). */
+      readonly error: string | null;
       readonly onAdd: (
         card: CatalogCard,
         editionId: EditionId | null,
@@ -56,7 +58,10 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
   const [picker, setPicker] = useState<PickerValue>(UNPICKED);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<
-    { kind: 'added'; text: string; id: string | null } | { kind: 'error'; text: string } | null
+    | { kind: 'added'; text: string; id: string | null }
+    | { kind: 'error'; text: string }
+    | { kind: 'refused' }
+    | null
   >(null);
   const saved = useSavedWantlists();
   const ids = { quantity: useId(), note: useId(), version: useId() };
@@ -69,7 +74,7 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
     if (mode.kind === 'fixed') {
       if (mode.onAdd(card, editionId, quantity, note)) {
         setResult({ kind: 'added', text: t.added(quantity, card.name, mode.name), id: null });
-      }
+      } else setResult({ kind: 'refused' });
       return;
     }
     setBusy(true);
@@ -185,6 +190,11 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
           )}
         </span>
       </div>
+      {result?.kind === 'refused' && mode.kind === 'fixed' && mode.error && (
+        <p className="alert alert--error" role="alert">
+          {mode.error}
+        </p>
+      )}
       {result?.kind === 'error' && (
         <p className="alert alert--error small" role="alert">
           {result.text}

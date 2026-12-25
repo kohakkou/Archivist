@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   TIERLIST_NAME_MAX_LENGTH,
   UNRANKED,
@@ -29,7 +29,7 @@ import { InfoTip } from '../../ui/InfoTip';
 import { InfoIcon } from '../../ui/icons';
 import { Modal } from '../../ui/Modal';
 import { MoreMenu } from '../../ui/MoreMenu';
-import { NameProblem, useNameProblem } from '../../ui/NameProblem';
+import { EditorNameInput } from '../../ui/EditorNameInput';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { CardDetailDialog } from '../catalog-browser/CardDetailDialog';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
@@ -140,6 +140,12 @@ function EditorView({
     : undefined;
 
   const selectedWhere = selected ? locateItem(tierlist, selected.item.cardId) : null;
+  // A edição atual, e não a de quando o diálogo abriu ("Usar esta edição" a troca).
+  const selectedItem =
+    selectedWhere &&
+    (selectedWhere.tier === UNRANKED
+      ? tierlist.unranked
+      : (tierlist.placements[selectedWhere.tier] ?? []))[selectedWhere.index];
   const whereLabel = (where: string) =>
     where === UNRANKED ? t.unranked : (tierlist.tiers.find((x) => x.id === where)?.label ?? '');
 
@@ -149,9 +155,12 @@ function EditorView({
         <a className="button button--ghost button--compact" href={routeHref({ name: 'tierlists' })}>
           {t.back}
         </a>
-        <NameInput
+        <EditorNameInput
           key={tierlist.name}
           name={tierlist.name}
+          field="tierlist"
+          label={t.name}
+          maxLength={TIERLIST_NAME_MAX_LENGTH}
           disabled={readOnly}
           onCommit={(name) =>
             apply((tl) => {
@@ -298,6 +307,7 @@ function EditorView({
         open={dialog === 'tiers'}
         onClose={close}
         tierlist={tierlist}
+        error={editor.operationError}
         apply={(operation) => apply(operation)}
       />
       <TierlistExportDialog open={dialog === 'export'} onClose={close} tierlist={tierlist} />
@@ -325,10 +335,10 @@ function EditorView({
           data={data}
           onClose={() => setSelected(null)}
           entry={
-            selected && selectedWhere
+            selected && selectedWhere && selectedItem
               ? {
                   zoneLabel: whereLabel(selectedWhere.tier),
-                  editionId: selected.item.editionId,
+                  editionId: selectedItem.editionId,
                   readOnly: !editable,
                   onChoose: (editionId) =>
                     apply((tl) => setTierItemEdition(tl, selected.item.cardId, editionId)),
@@ -338,44 +348,5 @@ function EditorView({
         />
       )}
     </div>
-  );
-}
-
-function NameInput(props: {
-  readonly name: string;
-  readonly disabled: boolean;
-  readonly onCommit: (name: string) => void;
-}) {
-  const [value, setValue] = useState(props.name);
-  const t = useI18n().m.tierlists;
-  const problemId = useId();
-  const problem = useNameProblem(value, 'tierlist', props.name);
-  const commit = () => {
-    if (value.trim() === '') setValue(props.name);
-    else if (value !== props.name && !problem) props.onCommit(value);
-  };
-  return (
-    <label className="field field--grow">
-      <span className="visually-hidden">{t.name}</span>
-      <input
-        type="text"
-        className="deck-name-input"
-        value={value}
-        maxLength={TIERLIST_NAME_MAX_LENGTH}
-        disabled={props.disabled}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={problemId}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            setValue(props.name);
-            e.currentTarget.blur();
-          }
-        }}
-      />
-      <NameProblem id={problemId} message={problem} />
-    </label>
   );
 }

@@ -55,6 +55,8 @@ export class PriceService {
   private fx: FxRates | null = null;
   private inFlight: Promise<void> | null = null;
   private lastError: PriceStatus['lastError'] = null;
+  /** O snapshot salvo já foi lido? Antes disso, "não há preços" ainda não quer dizer nada. */
+  private loaded = false;
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private readonly options: PriceServiceOptions) {}
@@ -73,6 +75,7 @@ export class PriceService {
     } catch (error) {
       this.options.logger.warn(`Snapshot de preços ilegível, será refeito: ${describe(error)}`);
     }
+    this.loaded = true;
     await this.check();
   }
 
@@ -87,18 +90,27 @@ export class PriceService {
     this.timer = null;
   }
 
-  /** Avisado quando o catálogo muda (ou fica pronto). */
+  /** Avisado quando o catálogo muda (ou fica pronto). Antes do `init`, que já verifica, nada. */
   catalogChanged(): Promise<void> {
-    return this.check();
+    return this.loaded ? this.check() : Promise.resolve();
   }
 
   /** Decide o que fazer (nada, refazer o casamento ou baixar de novo). */
   check(): Promise<void> {
     if (!this.options.enabled) return Promise.resolve();
-    this.inFlight ??= this.runCheck().finally(() => {
+    this.inFlight ??= this.checkUntilCurrent().finally(() => {
       this.inFlight = null;
     });
     return this.inFlight;
+  }
+
+  /** O catálogo pode mudar durante o download: verifica de novo com o catálogo novo. */
+  private async checkUntilCurrent(): Promise<void> {
+    let checked: string | undefined;
+    do {
+      checked = this.options.getCatalog()?.version;
+      await this.runCheck();
+    } while (!this.lastError && this.options.getCatalog()?.version !== checked);
   }
 
   getMeta(): PriceMeta | null {
@@ -197,6 +209,8 @@ export class PriceService {
 
   private isStale(snapshot: PriceSnapshot): boolean {
     const age = this.options.now().getTime() - Date.parse(snapshot.generatedAt);
-    return !(age >= 0 && age < this.options.refreshIntervalMs);
+    // Com folga: `generatedAt` é o fim do download, então na verificação seguinte o snapshot
+    // ainda não teria feito o intervalo inteiro e só seria renovado na outra.
+    return !(age >= 0 && age < this.options.refreshIntervalMs * 0.9);
   }
 }

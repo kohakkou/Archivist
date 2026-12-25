@@ -4,7 +4,7 @@
 // recarregar, saída e acessibilidade (axe). Requer o app em execução. Uso: bun run e2e counter
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { BASE, SHOTS, collectErrors, createReport, launchBrowser } from './lib.mjs';
+import { BASE, SHOTS, collectErrors, createReport, launchBrowser, waitFor } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -26,7 +26,7 @@ const live = page.locator('.counter p[aria-live="polite"]');
 
 /** A troca de tela usa View Transitions; durante a animação (~160 ms) a página não recebe toques. */
 const settle = () =>
-  page.waitForFunction(() =>
+  waitFor(page, () =>
     document
       .getAnimations()
       // As guiadas pela rolagem ficam sempre "rodando", e as sem fim (a órbita do atlas) nunca
@@ -334,7 +334,7 @@ ok('…e o próximo toque volta à tela cheia', await fullscreenOn());
 // Sair da tela cheia pelo sistema com a página visível (o "voltar" do Android, que em tela
 // cheia só sai dela): um único "voltar" sai do contador. Aberto direto: vai para a inicial.
 await touch.evaluate(() => document.exitFullscreen());
-await touch.waitForFunction(() => location.hash === '#/', null, { timeout: 5000 });
+await waitFor(touch, () => location.hash === '#/', null, { timeout: 5000 });
 ok('sair da tela cheia pelo sistema (touch): sai do contador de uma vez', true);
 // Sair pelo menu sai também da tela cheia.
 await touch.goto(`${BASE}#/counter`);
@@ -344,7 +344,7 @@ await touch.touchscreen.tap(cx, cy);
 await touch.waitForTimeout(300);
 ok('reaberto, o toque entra em tela cheia de novo', await fullscreenOn());
 await touch.locator('dialog.modal[open]').getByRole('button', { name: 'Sair' }).tap();
-await touch.waitForFunction(() => !location.hash.startsWith('#/counter'));
+await waitFor(touch, () => !location.hash.startsWith('#/counter'));
 await touch.waitForTimeout(400);
 ok(
   'Sair do contador pelo menu (touch): sai da tela cheia',
@@ -510,7 +510,7 @@ ok(
   await direct.evaluate(() => document.fullscreenElement === null),
 );
 await direct.locator('dialog.modal[open]').getByRole('button', { name: 'Sair' }).click();
-await direct.waitForFunction(() => location.hash === '#/');
+await waitFor(direct, () => location.hash === '#/');
 ok('Sair sem tela anterior no app: vai para a página inicial (não sai do site)', true);
 ok(
   'sem erros de console ou de rede (desktop)',

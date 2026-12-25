@@ -12,6 +12,7 @@ import {
   createReport,
   horizontalOverflow,
   launchBrowser,
+  waitFor,
 } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
@@ -69,8 +70,7 @@ await page.goto(`${BASE}#/decks`);
 await footerButton().click();
 await dialog.getByLabel('Descrição').fill('Rascunho guardado');
 await page.goBack();
-await page
-  .waitForFunction(() => location.hash === '#/catalog' && !document.querySelector('dialog[open]'))
+await waitFor(page, () => location.hash === '#/catalog' && !document.querySelector('dialog[open]'))
   .then(() => ok('Voltar com o formulário aberto: fecha o diálogo', true))
   .catch(() => ok('Voltar com o formulário aberto: fecha o diálogo', false));
 await footerButton().click();

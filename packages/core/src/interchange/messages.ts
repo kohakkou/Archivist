@@ -29,7 +29,7 @@ export interface InterchangeMessages {
   ambiguousExport(names: readonly string[]): string;
 }
 
-const SECTIONS = 'Material Deck, Main Deck, Sideboard, Pantheon, Tokens';
+const SECTIONS = 'Material Deck, Main Deck, Sideboard, Pantheon, Song Deck, Tokens';
 
 const en: InterchangeMessages = {
   omnidexLabel: 'Omnidex (text)',

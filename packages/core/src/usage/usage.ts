@@ -32,6 +32,9 @@ export const USAGE_PAGES = [
   'tierlist-share',
   'tournaments',
   'tournament',
+  'binders',
+  'binder',
+  'backup',
 ] as const;
 export type UsagePage = (typeof USAGE_PAGES)[number];
 

@@ -116,7 +116,7 @@ const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.re
   );
   ok(
     'nenhuma imagem de carta faltando',
-    !(await dialog.getByText(/não puderam? ser carregadas/).isVisible()),
+    !(await dialog.getByText(/não (pôde|puderam) ser carregadas?/).isVisible()),
   );
   const zonesOffered = await dialog.locator('.export-zones label').allTextContents();
   ok(

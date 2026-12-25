@@ -22,6 +22,14 @@ export interface ImageFonts {
   readonly heading: string;
 }
 
+/** Copia a imagem pronta para o canvas da tela e devolve a memória do rascunho. */
+export function showCanvas(draft: HTMLCanvasElement, shown: HTMLCanvasElement): void {
+  shown.width = draft.width;
+  shown.height = draft.height;
+  shown.getContext('2d')?.drawImage(draft, 0, 0);
+  draft.width = draft.height = 0;
+}
+
 /** As fontes em uso na página, com alternativas para quando a variável faltar. */
 export function currentImageFonts(): ImageFonts {
   const root = getComputedStyle(document.documentElement);

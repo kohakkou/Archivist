@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { addRound, createTournament, newRound, updateTournament } from '../domain/tournament-ops';
 import type { Tournament } from '../domain/tournament';
-import {
-  csvField,
-  tournamentText,
-  tournamentsCsv,
-  type TournamentExportLabels,
-} from './tournament-export';
+import { tournamentText, tournamentsCsv, type TournamentExportLabels } from './tournament-export';
 
 const labels: TournamentExportLabels = {
   headers: {
@@ -70,10 +65,17 @@ function sample(): Tournament {
 
 describe('CSV', () => {
   it('escapa aspas, vírgulas e quebras de linha', () => {
-    expect(csvField('simples')).toBe('simples');
-    expect(csvField('a, b')).toBe('"a, b"');
-    expect(csvField('diz "oi"')).toBe('"diz ""oi"""');
-    expect(csvField('a\nb')).toBe('"a\nb"');
+    const named = (name: string) =>
+      tournamentsCsv([{ ...sample(), name }], labels).split('\r\n')[1];
+    expect(named('simples')).toStartWith('simples,');
+    expect(named('a, b')).toStartWith('"a, b",');
+    expect(named('diz "oi"')).toStartWith('"diz ""oi""",');
+    expect(named('a\nb')).toStartWith('"a\nb",');
+  });
+
+  it('texto livre não vira fórmula na planilha', () => {
+    const csv = tournamentsCsv([{ ...sample(), name: '=HYPERLINK(1)' }], labels);
+    expect(csv).toContain("\r\n'=HYPERLINK(1),");
   });
 
   it('BOM, uma linha por rodada, bye como 2-0-0 / 1-0-0, sem nomes de oponentes por padrão', () => {

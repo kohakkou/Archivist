@@ -153,6 +153,11 @@ describe('leitor do Supabase', () => {
     });
     expect(d.getLink).not.toBeNull();
     expect(d.imageBase).toBe('https://p.supabase.co/storage/v1/object/public/share-previews/');
+    const rest = loadSharePageDeps({
+      SUPABASE_URL: 'https://p.supabase.co/rest/v1/',
+      SUPABASE_PUBLISHABLE_KEY: 'k',
+    });
+    expect(rest.imageBase).toBe(d.imageBase);
   });
 });
 

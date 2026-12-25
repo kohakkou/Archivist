@@ -128,8 +128,18 @@ export interface BinderImportPreview {
   readonly rows: readonly BinderImportRow[];
 }
 
+// A edição é `[coleção #número]` ou, quando saiu do catálogo antes de exportar, `[? id]`.
 const LINE =
-  /^(\d+)\s*x?\s+(.+?)(?:\s+\[([^\]]*?)\s*#\s*([^\]\s]+)\s*\])?(?:\s+\[([^\]]*)\])?(?:\s+\/\/\s*(.*))?$/i;
+  /^(\d+)\s*x?\s+(.+?)(?:\s+\[(?:\?\s+([^\]\s]+)|([^\]]*?)\s*#\s*([^\]\s]+))\s*\])?(?:\s+\[([^\]]*)\])?(?:\s+\/\/\s*(.*))?$/i;
+
+/** Entrada como a exportação escreve: `3 Nome [edição] [acabamento, condição]`. */
+const EXPORTED_ENTRY = /^\d+ .+ \[[^\]]+\] \[[^\]]+\]/;
+
+/** Nome de binder que começa com número ("2026 trades"): sozinho antes das entradas exportadas. */
+const isExportedTitle = (lines: readonly string[], i: number) =>
+  !EXPORTED_ENTRY.test(lines[i]!.trim()) &&
+  lines[i + 1]?.trim() === '' &&
+  EXPORTED_ENTRY.test(lines[i + 2]?.trim() ?? '');
 
 function parseQuantity(raw: string): number | null {
   if (!/^\d+$/.test(raw.trim())) return null;
@@ -144,7 +154,7 @@ type Parsed =
 function parseTextLine(source: string): Parsed {
   const match = LINE.exec(source.trim());
   if (!match) return { ok: false, reason: 'format' };
-  const [, qty = '', name = '', setCode, number, tags, note] = match;
+  const [, qty = '', name = '', editionId, setCode, number, tags, note] = match;
   const quantity = parseQuantity(qty);
   if (quantity === null) return { ok: false, reason: 'quantity' };
   let finish: BinderFinish = DEFAULT_BINDER_FINISH;
@@ -171,7 +181,7 @@ function parseTextLine(source: string): Parsed {
       condition,
       note: (note ?? '').trim().slice(0, BINDER_NOTE_MAX_LENGTH),
       cardId: null,
-      editionId: null,
+      editionId: editionId ?? null,
     },
   };
 }
@@ -274,8 +284,9 @@ function resolve(
       },
     };
   }
-  // 3. Sem edição informada: a padrão da carta, marcada na prévia.
-  const fallback = getDefaultEdition(card);
+  // 3. Sem edição informada: a padrão da carta, marcada na prévia. Um id que não existe mais
+  // foi informado: a pessoa escolhe.
+  const fallback = request.editionId ? null : getDefaultEdition(card);
   if (!fallback) {
     return {
       card,
@@ -330,11 +341,13 @@ export function previewBinderImport(
   }
 
   let title: string | null = null;
-  text.split(/\r?\n/).forEach((raw, i) => {
+  const lines = text.split(/\r?\n/);
+  lines.forEach((raw, i) => {
     const source = raw.trim();
     if (source === '' || source.startsWith('#')) return;
     // Primeira linha sem quantidade: o nome do binder (como na exportação).
-    if (rows.length === 0 && title === null && !/^\d/.test(source)) {
+    const named = !/^\d/.test(source) || isExportedTitle(lines, i);
+    if (rows.length === 0 && title === null && named) {
       title = source;
       return;
     }

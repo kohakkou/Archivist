@@ -82,6 +82,7 @@ export async function syncCatalog(options: SyncOptions): Promise<CatalogSnapshot
 
   // Ordem determinística para que o hash só mude quando o conteúdo mudar.
   cards.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
+  rejectedCards.sort((a, b) => (a.slug ?? '').localeCompare(b.slug ?? '', 'en'));
   const content = { cards, options: catalogOptions, rulesets, rejectedCards };
 
   return {

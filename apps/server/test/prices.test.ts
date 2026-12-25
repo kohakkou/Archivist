@@ -204,6 +204,40 @@ describe('PriceService', () => {
     expect((JSON.parse(encoded?.json ?? '{}') as PriceSnapshot).source.catalogVersion).toBe('c2');
   });
 
+  it('catálogo que muda durante o download: casa com o novo no fim', async () => {
+    let change = () => {};
+    const { service, setCatalog } = priceService({
+      fetchSource: () => {
+        change();
+        return Promise.resolve(source());
+      },
+    });
+    change = () => {
+      setCatalog(catalog('c2'));
+      void service.catalogChanged();
+    };
+    await service.init();
+    const encoded = service.getEncoded();
+    expect((JSON.parse(encoded?.json ?? '{}') as PriceSnapshot).source.catalogVersion).toBe('c2');
+  });
+
+  it('catálogo pronto antes de ler o disco: não baixa por engano', async () => {
+    const { service, fetchSource } = priceService({}, snapshotAt(NOW));
+    await service.catalogChanged();
+    expect(fetchSource).not.toHaveBeenCalled();
+    await service.init();
+    expect(fetchSource).not.toHaveBeenCalled();
+  });
+
+  it('a verificação do dia seguinte já renova, mesmo com o tempo do download', async () => {
+    const { service, fetchLastUpdated } = priceService(
+      {},
+      snapshotAt(new Date(NOW.getTime() - DAY + 20_000)),
+    );
+    await service.init();
+    expect(fetchLastUpdated).toHaveBeenCalledTimes(1);
+  });
+
   it('espera o catálogo e respeita PRICES_ENABLED=false', async () => {
     const waiting = priceService();
     waiting.setCatalog(null);

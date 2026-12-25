@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.href.startsWith(CARD_IMAGES)) {
-    event.respondWith(cardImage(url));
+    event.respondWith(cardImage(event, url));
     return;
   }
   if (url.origin === self.location.origin && PRECACHE.includes(url.pathname)) {
@@ -83,18 +83,26 @@ async function fromShell(request) {
 
 let writes = 0;
 
-async function cardImage(url) {
+async function cardImage(event, url) {
   const cache = await caches.open(CARDS_CACHE);
   const cached = await cache.match(url.href);
   if (cached) return cached;
   // Pedido CORS (a API permite): resposta legível e de tamanho real no cache,
   // em vez de "opaca" (que conta muito mais na cota de armazenamento).
   const response = await fetch(url.href, { mode: 'cors', credentials: 'omit' });
-  if (response.ok) {
-    await cache.put(url.href, response.clone());
-    if (++writes % 25 === 0) await trim(cache);
-  }
+  // Guardar não atrasa nem derruba a imagem: com o armazenamento cheio, ela só não fica offline.
+  if (response.ok) event.waitUntil(store(cache, url.href, response.clone()));
   return response;
+}
+
+async function store(cache, key, response) {
+  try {
+    // Na primeira gravação também: o navegador encerra o worker ocioso e zera a contagem.
+    if (writes++ % 25 === 0) await trim(cache);
+    await cache.put(key, response);
+  } catch {
+    // Sem espaço.
+  }
 }
 
 async function trim(cache) {

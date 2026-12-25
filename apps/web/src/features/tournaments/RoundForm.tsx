@@ -336,7 +336,13 @@ export function RoundForm(props: {
   const kind = roundKind(draft);
 
   const pickKind = (next: RoundKind) => {
-    if (kind !== 'bye' && kind !== 'noShow') filled.current = draft;
+    if (kind === 'noShow') {
+      // O no show também guarda o oponente: o que foi digitado nele volta com a rodada.
+      const { opponentName, opponentChampion, opponentDeckName, matchType } = draft;
+      const opponent = { opponentName, opponentChampion, opponentDeckName, matchType };
+      const sameType = matchType === filled.current.matchType;
+      filled.current = { ...filled.current, ...opponent, ...(sameType ? {} : { games: null }) };
+    } else if (kind !== 'bye') filled.current = draft;
     const source = next === 'bye' || next === 'noShow' ? draft : filled.current;
     setDraft(withKind({ ...source, comment: draft.comment, label: draft.label }, next));
     setStep('form');
