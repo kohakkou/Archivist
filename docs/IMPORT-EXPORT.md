@@ -480,7 +480,9 @@ Coleção
 
 Quantidade, nome, `[coleção #número]`, `[acabamento, condição]` e, opcional, `// observação`.
 Acabamento e condição sempre em inglês (`Normal`, `Foil`, `Curio Foil`; `NM`, `LP`, `MP`, `HP`, `DMG`)
-para reimportar em qualquer idioma. Não representa: notas do binder, raridade (duas edições com a mesma
+para reimportar em qualquer idioma. Uma edição que saiu do catálogo sai como `[? id]`: na importação a
+carta é reconhecida e a edição fica para escolher. Nome de binder que começa com número ("2026 trades")
+é aceito como nome quando vem sozinho antes das entradas exportadas. Não representa: notas do binder, raridade (duas edições com a mesma
 coleção e número ficam ambíguas na importação).
 
 ### 8.2 CSV (`core/interchange/binder-csv.ts`)
@@ -613,6 +615,8 @@ Arquivo `archivist-backup-AAAA-MM-DD.json`:
     null)`. Um id que aparecer nesse meio-tempo é recusado pelo repositório: nada é
     sobrescrito. Restaurar o mesmo arquivo duas vezes não muda nada.
 3.  Fotos antes dos torneios que as citam; foto que já está aqui não é regravada.
+    Uma foto que faltou volta na próxima restauração do mesmo arquivo, se um torneio daqui
+    ainda a cita; as que não gravaram são contadas no resultado.
 4.  Avisa a interface e a sincronização (eventos `saved`): com conta, o que entrou sobe para a
     conta.
 

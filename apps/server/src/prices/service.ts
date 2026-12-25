@@ -98,9 +98,12 @@ export class PriceService {
   /** Decide o que fazer (nada, refazer o casamento ou baixar de novo). */
   check(): Promise<void> {
     if (!this.options.enabled) return Promise.resolve();
-    this.inFlight ??= this.checkUntilCurrent().finally(() => {
-      this.inFlight = null;
-    });
+    // Começa num microtask: um aviso que chegue já no início encontra `inFlight` preenchido.
+    this.inFlight ??= Promise.resolve()
+      .then(() => this.checkUntilCurrent())
+      .finally(() => {
+        this.inFlight = null;
+      });
     return this.inFlight;
   }
 

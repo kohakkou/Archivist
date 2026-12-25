@@ -206,8 +206,10 @@ describe('PriceService', () => {
 
   it('catálogo que muda durante o download: casa com o novo no fim', async () => {
     let change = () => {};
+    let downloads = 0;
     const { service, setCatalog } = priceService({
       fetchSource: () => {
+        downloads++;
         change();
         return Promise.resolve(source());
       },
@@ -217,6 +219,7 @@ describe('PriceService', () => {
       void service.catalogChanged();
     };
     await service.init();
+    expect(downloads).toBe(1);
     const encoded = service.getEncoded();
     expect((JSON.parse(encoded?.json ?? '{}') as PriceSnapshot).source.catalogVersion).toBe('c2');
   });

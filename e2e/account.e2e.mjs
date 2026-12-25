@@ -642,7 +642,12 @@ try {
       (await a.page.locator('.account__toggle').getAttribute('data-sync')) === 'ok',
   );
 
-  // Sair: os dados ficam no navegador.
+  // Sair: os dados ficam no navegador; a foto de perfil, não.
+  await a.page.evaluate(
+    (userId) =>
+      localStorage.setItem('archivist-avatar', JSON.stringify({ userId, avatar: 'data:,' })),
+    USER.id,
+  );
   await a.page.getByRole('button', { name: 'Sair' }).click();
   await waitFor(
     a.page,
@@ -657,6 +662,10 @@ try {
   ok(
     'sair: sessão removida',
     (await a.page.evaluate(() => localStorage.getItem('archivist-auth'))) === null,
+  );
+  ok(
+    'sair: foto de perfil removida deste navegador',
+    (await a.page.evaluate(() => localStorage.getItem('archivist-avatar'))) === null,
   );
 
   // Tablet (760–1099 px): o cabeçalho fica em uma linha só, com o botão "Entrar" (A, que
@@ -755,6 +764,28 @@ try {
     (await deckNames(b.page)).length === 0,
     (await deckNames(b.page)).join(),
   );
+
+  // A conta foi excluída, mas a limpeza local falhou: o diálogo diz as duas coisas.
+  const c = await newDevice(browser, { signedIn: true });
+  await c.page.goto(`${APP}#/decks`);
+  await waitSynced(c.page);
+  await c.page.evaluate(() => {
+    IDBObjectStore.prototype.clear = () => {
+      throw new DOMException('simulado', 'UnknownError');
+    };
+  });
+  await c.page.locator('.account__toggle').click();
+  await c.page.getByRole('button', { name: 'Excluir conta…' }).click();
+  const partial = c.page.locator('dialog.modal[open]');
+  await partial.getByLabel('Entendo que isso não pode ser desfeito').check();
+  await partial.getByLabel(/^Apagar também os decks/).check();
+  await partial.getByRole('button', { name: 'Excluir conta', exact: true }).click();
+  await partial.getByRole('heading', { name: 'Conta excluída' }).waitFor();
+  ok(
+    'excluir: falha só na limpeza local não vira "conta não excluída"',
+    await partial.getByText(/Não foi possível apagar todos os decks/).isVisible(),
+  );
+  await c.context.close();
 
   ok(
     'excluir a conta apaga antes as imagens dos links curtos (lista a pasta pelo Storage)',
