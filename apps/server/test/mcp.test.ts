@@ -326,6 +326,15 @@ describe('conector MCP: ferramentas', () => {
     expect(text).toContain('Fire');
   });
 
+  it('search_cards: coleção sem diferenciar maiúsculas; desconhecida lista as válidas', async () => {
+    const unknown = await call('search_cards', { set: 'ZZZ' });
+    expect(unknown.isError).toBe(true);
+    const prefix = /Valid prefixes: ([^,]+),/.exec(unknown.text)![1]!;
+    const found = await call('search_cards', { set: prefix.toLowerCase() });
+    expect(found.isError).toBe(false);
+    expect(found.text).toContain('card(s) found');
+  });
+
   it('get_card: nome exato, nome aproximado e sem resultado', async () => {
     const exact = await call('get_card', { name: 'silvie, slime sovereign' });
     expect(exact.text).toContain('## Silvie, Slime Sovereign');
@@ -372,6 +381,7 @@ describe('conector MCP: ferramentas', () => {
       decklist: '# Main Deck\n4 Blissful Calin\n3 Baby Gray Slime\n4x Dungeon Guide\n',
     });
     expect(bad.text).toContain('unknown card "Blissful Calin" (did you mean Blissful Calling');
+    expect(bad.text.match(/line 2:/g)).toHaveLength(1);
     expect(bad.text).toContain('line 4:');
     expect(bad.text).toContain('Main Deck 3');
   });

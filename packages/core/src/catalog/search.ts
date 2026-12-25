@@ -410,7 +410,6 @@ export function searchCatalogTolerant(
     }
     if (total > 0) costs.set(entry.card.id, total);
   }
-  if (costs.size === 0) return { results: exact, approximate: false };
   // Reaproveita filtros de edição e ordenação da busca normal, sem o texto.
   const ordered = searchCatalog(index, { ...query, text: '' }, sort).filter((result) =>
     costs.has(result.card.id),
@@ -421,5 +420,5 @@ export function searchCatalogTolerant(
       costs.get(a.card.id)! - costs.get(b.card.id)! ||
       position.get(a.card.id)! - position.get(b.card.id)!,
   );
-  return { results: ordered, approximate: true };
+  return { results: ordered, approximate: ordered.length > 0 };
 }

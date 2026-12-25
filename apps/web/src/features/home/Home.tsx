@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Binder, Deck, Tierlist, Wantlist } from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
 import { routeHref } from '../../routing';
+import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { CreateDeckDialog } from '../decks/DeckList';
 import { useDeckList } from '../decks/useDeckList';
 import { useTierlistList } from '../tierlists/useTierlistList';
@@ -51,9 +52,12 @@ export function Home() {
     .slice(0, HUB_LISTS);
 
   // Enquanto as listas carregam, nada: evita piscar a apresentação para quem tem decks.
-  const loading = [decks, wantlists, binders, tierlists].some((list) => list.phase === 'loading');
+  const lists = [decks, wantlists, binders, tierlists];
+  const loading = lists.some((list) => list.phase === 'loading');
   const hub =
     recentDecks.length + recentWantlists.length + recentBinders.length + recentTierlists.length > 0;
+  // Nada a mostrar porque a leitura falhou: não é a primeira visita.
+  const failed = lists.filter((list) => list.phase === 'error');
 
   const newDeck = (
     <button type="button" className="button home__cta" onClick={() => setCreating(true)}>
@@ -97,6 +101,18 @@ export function Home() {
             </>
           }
         />
+      ) : failed.length > 0 ? (
+        <div className="alert alert--error" role="alert">
+          <p>{failed[0]!.message}</p>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => failed.forEach((list) => list.refresh())}
+          >
+            {m.common.retry}
+          </button>
+          <ReportProblemButton />
+        </div>
       ) : (
         <HomeIntro
           actions={

@@ -203,9 +203,10 @@ export function loadSharePageDeps(
   const url = env['SUPABASE_URL']?.trim() || env['VITE_SUPABASE_URL']?.trim() || null;
   const key =
     env['SUPABASE_PUBLISHABLE_KEY']?.trim() || env['VITE_SUPABASE_PUBLISHABLE_KEY']?.trim() || null;
-  const base = url?.replace(/\/+$/, '') ?? '';
+  // Aceita também o endereço da API REST (`…/rest/v1/`), que o painel mostra perto da chave.
+  const base = url?.replace(/\/+$/, '').replace(/\/rest\/v1$/, '') ?? '';
   return {
-    getLink: url && key ? createSupabaseLinkReader({ url, publishableKey: key }) : null,
+    getLink: base && key ? createSupabaseLinkReader({ url: base, publishableKey: key }) : null,
     imageBase: `${base}/storage/v1/object/public/share-previews/`,
     siteName: 'Archivist',
     ...(logger ? { logger } : {}),

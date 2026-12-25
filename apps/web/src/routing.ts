@@ -61,9 +61,20 @@ export type PrintSource =
   | { readonly kind: 'deck'; readonly id: string }
   | { readonly kind: 'share'; readonly code: string };
 
+/** Trecho do endereço decodificado; `''` se faltar ou estiver malformado (um `%` solto). */
+function decode(segment: string | undefined): string {
+  try {
+    return decodeURIComponent(segment ?? '');
+  } catch {
+    return '';
+  }
+}
+
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');
   const [first, second] = path.split('/');
+  // Endereço malformado: abre a lista (ou, nos links compartilhados, a tela que explica).
+  const id = decode(second);
   if (first === 'catalog') return { name: 'catalog' };
   if (first === 'feedback') return { name: 'feedback' };
   if (first === 'admin') return { name: 'admin' };
@@ -72,64 +83,33 @@ export function parseRoute(hash: string): Route {
   if (first === 'counter') return { name: 'counter' };
   if (first === 'backup') return { name: 'backup' };
   if (first === 'tournaments') {
-    if (!second) return { name: 'tournaments' };
-    try {
-      return { name: 'tournament', id: decodeURIComponent(second) };
-    } catch {
-      return { name: 'tournaments' };
-    }
+    return id ? { name: 'tournament', id } : { name: 'tournaments' };
   }
   if (first === 'binders') {
-    if (!second) return { name: 'binders' };
-    try {
-      return { name: 'binder', id: decodeURIComponent(second) };
-    } catch {
-      return { name: 'binders' };
-    }
+    return id ? { name: 'binder', id } : { name: 'binders' };
   }
   if (first === 'print') {
     // `#/print/share/<código>` (o código pode conter "/" codificado) ou `#/print/<id>`.
-    const rest = path.slice('print/'.length);
-    try {
-      if (second === 'share')
-        return {
-          name: 'print',
-          source: { kind: 'share', code: decodeURIComponent(rest.slice('share/'.length)) },
-        };
-      return { name: 'print', source: { kind: 'deck', id: decodeURIComponent(second ?? '') } };
-    } catch {
-      return { name: 'print', source: { kind: 'share', code: '' } };
-    }
+    if (second === 'share' || (second && !id))
+      return {
+        name: 'print',
+        source: { kind: 'share', code: decode(path.slice('print/share/'.length)) },
+      };
+    return { name: 'print', source: { kind: 'deck', id } };
   }
   if (first === 'tierlists') {
     if (second === 'share') {
-      try {
-        return {
-          name: 'tierlist-share',
-          code: decodeURIComponent(path.slice('tierlists/share/'.length)),
-        };
-      } catch {
-        return { name: 'tierlist-share', code: '' };
-      }
+      return { name: 'tierlist-share', code: decode(path.slice('tierlists/share/'.length)) };
     }
-    return second ? { name: 'tierlist', id: decodeURIComponent(second) } : { name: 'tierlists' };
+    return id ? { name: 'tierlist', id } : { name: 'tierlists' };
   }
   if (first === 'share') {
     // O código pode conter "/" codificado: junta o resto do caminho.
-    const raw = path.slice('share/'.length);
-    try {
-      return { name: 'share', code: decodeURIComponent(raw) };
-    } catch {
-      return { name: 'share', code: '' }; // link corrompido: a tela explica
-    }
+    return { name: 'share', code: decode(path.slice('share/'.length)) };
   }
-  if (first === 'wants')
-    return second ? { name: 'wantlist', id: decodeURIComponent(second) } : { name: 'wantlists' };
-  if (first === 'import')
-    return second ? { name: 'import', into: decodeURIComponent(second) } : { name: 'import' };
-  if (first === 'decks') {
-    return second ? { name: 'deck', id: decodeURIComponent(second) } : { name: 'decks' };
-  }
+  if (first === 'wants') return id ? { name: 'wantlist', id } : { name: 'wantlists' };
+  if (first === 'import') return id ? { name: 'import', into: id } : { name: 'import' };
+  if (first === 'decks') return id ? { name: 'deck', id } : { name: 'decks' };
   return { name: 'home' };
 }
 

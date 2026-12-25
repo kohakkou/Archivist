@@ -46,7 +46,8 @@ import { useI18n } from '../../i18n/store';
 import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { routeHref } from '../../routing';
 import { CardImage } from '../../ui/CardImage';
-import { NameProblem, useNameProblem } from '../../ui/NameProblem';
+import { EditorNameInput } from '../../ui/EditorNameInput';
+import { EntryNoteInput } from '../../ui/EntryNoteInput';
 import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
@@ -202,6 +203,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
       : {
           kind: 'fixed',
           name: binder.name,
+          error: editor.operationError,
           onAdd: (card, quantity, note) => apply((b) => addToBinder(b, card, quantity, note)),
         };
 
@@ -211,9 +213,12 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
         <a className="button button--ghost button--compact" href={routeHref({ name: 'binders' })}>
           {t.myBinders}
         </a>
-        <NameInput
+        <EditorNameInput
           key={binder.name}
           name={binder.name}
+          field="binder"
+          label={t.name}
+          maxLength={BINDER_NAME_MAX_LENGTH}
           disabled={readOnly}
           onCommit={(name) =>
             apply((b) => {
@@ -275,6 +280,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
             onClose={() => setExporting(false)}
             binder={binder}
             readOnly={readOnly}
+            importError={editor.operationError}
             onImport={(entries) => apply((b) => mergeBinderEntries(b, entries))}
           />
         </Suspense>
@@ -758,10 +764,12 @@ function BinderRow({
                 </select>
               </label>
             </div>
-            <NoteInput
+            <EntryNoteInput
               key={entry.note}
               note={entry.note}
               label={t.noteOf(name)}
+              placeholder={t.notePlaceholder}
+              maxLength={BINDER_NOTE_MAX_LENGTH}
               disabled={readOnly}
               onCommit={(note) => apply((b) => setBinderNote(b, key, note))}
             />
@@ -778,77 +786,5 @@ function BinderRow({
         <QuantityControls line={line} editor={editor} readOnly={readOnly} />
       )}
     </li>
-  );
-}
-
-function NoteInput(props: {
-  readonly note: string;
-  readonly label: string;
-  readonly disabled: boolean;
-  readonly onCommit: (note: string) => void;
-}) {
-  const [value, setValue] = useState(props.note);
-  const t = useI18n().m.binderEditor;
-  return (
-    <label className="field">
-      <span className="visually-hidden">{props.label}</span>
-      <input
-        type="text"
-        className="want-entry__note"
-        value={value}
-        maxLength={BINDER_NOTE_MAX_LENGTH}
-        placeholder={t.notePlaceholder}
-        disabled={props.disabled}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => value !== props.note && props.onCommit(value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            setValue(props.note);
-            e.currentTarget.blur();
-          }
-        }}
-      />
-    </label>
-  );
-}
-
-function NameInput(props: {
-  readonly name: string;
-  readonly disabled: boolean;
-  readonly onCommit: (name: string) => void;
-}) {
-  const [value, setValue] = useState(props.name);
-  const t = useI18n().m.binderEditor;
-  const problemId = useId();
-  const problem = useNameProblem(value, 'binder', props.name);
-  const commit = () => {
-    if (value.trim() === '') setValue(props.name);
-    // Nome recusado pelo filtro: fica no campo com o aviso, sem gravar.
-    else if (value !== props.name && !problem) props.onCommit(value);
-  };
-  return (
-    <label className="field field--grow">
-      <span className="visually-hidden">{t.name}</span>
-      <input
-        type="text"
-        className="deck-name-input"
-        value={value}
-        maxLength={BINDER_NAME_MAX_LENGTH}
-        disabled={props.disabled}
-        aria-invalid={problem ? true : undefined}
-        aria-describedby={problemId}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            setValue(props.name);
-            e.currentTarget.blur();
-          }
-        }}
-      />
-      <NameProblem id={problemId} message={problem} />
-    </label>
   );
 }

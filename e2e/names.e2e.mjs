@@ -2,7 +2,7 @@
 // barrada ao criar e renomear, nomes antigos que continuam carregando, exportação pedindo
 // para renomear, link compartilhado com nome recusado e importação que troca o nome sem
 // descartar o deck. Requer o app em execução. Uso: bun run e2e names
-import { BASE, collectErrors, createReport, editorAction, launchBrowser } from './lib.mjs';
+import { BASE, collectErrors, createReport, editorAction, launchBrowser, waitFor } from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
@@ -101,7 +101,7 @@ ok(
     (await dialog.locator('.export-tabs').count()) === 0,
 );
 await dialog.getByRole('button', { name: 'Renomear' }).click();
-await page.waitForFunction(() => document.activeElement?.classList.contains('deck-name-input'));
+await waitFor(page, () => document.activeElement?.classList.contains('deck-name-input'));
 ok('"Renomear" leva o foco ao nome do deck', true);
 await page.locator('.deck-name-input').fill('Silvie Slime');
 await page.locator('.deck-name-input').press('Enter');

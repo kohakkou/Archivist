@@ -10,6 +10,7 @@ import {
   horizontalOverflow,
   launchBrowser,
   SHOTS,
+  waitFor,
   zoneCount,
 } from './lib.mjs';
 
@@ -140,9 +141,17 @@ async function paste(page, text) {
     page,
     '# Material Deck\n1 Spirit of Fire\n# Pantheon\n1 Lesser Boon of Agni\n# Main Deck\n4 Slime Eruption',
   );
+  // A prévia é calculada em segundo plano (useDeferredValue): espera a sugestão aparecer.
   ok(
     'seção Pantheon sugere o formato Pantheon',
-    await page.getByRole('radio', { name: 'Pantheon' }).isChecked(),
+    await waitFor(page, () =>
+      [...document.querySelectorAll('input[type=radio]:checked')].some(
+        (radio) => radio.closest('label')?.textContent?.trim() === 'Pantheon',
+      ),
+    ).then(
+      () => true,
+      () => false,
+    ),
   );
   await page.getByRole('radio', { name: 'Standard' }).check();
   ok(

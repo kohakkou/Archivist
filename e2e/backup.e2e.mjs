@@ -357,7 +357,33 @@ for (const theme of ['light', 'dark', 'midnight']) {
   await ctx.close();
 }
 
-// ---------- 5. No endereço novo não há bloqueio ----------
+// ---------- 5. Item excluído e restaurado volta a aparecer, sem recarregar ----------
+{
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const restore = async () => {
+    await page.goto(`${BASE}#/backup`);
+    await chooseFile(page, backupPath);
+    await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
+    await page.getByText(/^Restaurado:/).waitFor();
+    await page.goto(`${BASE}#/decks`);
+    await page.locator('.deck-card').first().waitFor();
+    return page.locator('.deck-card').count();
+  };
+  const total = await restore();
+  const name = await page.locator('.deck-card__name').first().textContent();
+  await page
+    .locator('.deck-card')
+    .first()
+    .getByRole('button', { name: /^Excluir/ })
+    .click();
+  // Com o "Desfazer" ainda aberto: escolher o arquivo grava a exclusão antes da prévia.
+  const again = await restore();
+  ok('deck excluído volta com o backup, sem recarregar', again === total, `${name}: ${again}`);
+  await ctx.close();
+}
+
+// ---------- 6. No endereço novo não há bloqueio ----------
 {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();

@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import {
   FULL_BACKUP_KINDS,
+  citedPhotos,
   countFullBackup,
   decodeFullBackup,
   planFullBackupRestore,
@@ -12,6 +13,7 @@ import {
 import { useI18n } from '../../i18n/store';
 import type { Messages } from '../../i18n/en';
 import { routeHref } from '../../routing';
+import { commitDeletion } from '../../ui/pending-deletion';
 import {
   buildFullBackup,
   existingPhotoIds,
@@ -166,9 +168,17 @@ function RestorePanel() {
       return;
     }
     try {
+      // Uma exclusão ainda no "Desfazer" é gravada agora: senão o item contaria como "já
+      // está aqui" e sumiria logo depois da restauração.
+      await commitDeletion();
       const local = await readLocalData();
       const photos = await existingPhotoIds(decoded.backup.photos.map((p) => p.photoId));
-      const plan = planFullBackupRestore(decoded.backup, local.existing, photos);
+      const plan = planFullBackupRestore(
+        decoded.backup,
+        local.existing,
+        photos,
+        citedPhotos(local.records.tournament),
+      );
       setState({ phase: 'preview', backup: decoded.backup, plan });
     } catch {
       setState({ phase: 'problem', message: t.fileUnreadable });
@@ -217,7 +227,7 @@ function RestorePanel() {
         {state.phase === 'done' && (
           <>
             {/* Tudo falhou: só o aviso de erro abaixo, sem "Restaurado:" vazio. */}
-            {state.result.failed === 0 || Object.values(state.result.saved).some((n) => n > 0) ? (
+            {state.result.photos > 0 || Object.values(state.result.saved).some((n) => n > 0) ? (
               <p>
                 <strong>
                   {t.restored(backupSummary(t, state.result.saved, state.result.photos, locale))}
@@ -233,6 +243,11 @@ function RestorePanel() {
       {state.phase === 'done' && state.result.failed > 0 && (
         <p className="alert alert--error" role="alert">
           {t.failed(state.result.failed)}
+        </p>
+      )}
+      {state.phase === 'done' && state.result.failedPhotos > 0 && (
+        <p className="alert alert--error" role="alert">
+          {t.failedPhotos(state.result.failedPhotos)}
         </p>
       )}
       {state.phase === 'problem' && (
@@ -255,7 +270,7 @@ function RestorePreview(props: {
   const { m, locale } = useI18n();
   const t = m.backup;
   const adding = countFullBackup(props.plan.add);
-  const total = Object.values(adding).reduce((a, b) => a + b, 0);
+  const total = Object.values(adding).reduce((a, b) => a + b, 0) + props.plan.photos.length;
   const existing = Object.values(props.plan.existing).reduce((a, b) => a + b, 0);
   const rejected =
     Object.values(props.backup.rejected).reduce((a, b) => a + b, 0) + props.backup.rejectedPhotos;

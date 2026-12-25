@@ -71,11 +71,14 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 const PHOTO_MAX_BASE64 = Math.ceil(TOURNAMENT_PHOTO_LIMITS.bucketBytes / 3) * 4;
 const PHOTO_ID_MAX = 100;
 
+/** Fotos que estes torneios citam. */
+export function citedPhotos(tournaments: readonly Tournament[]): Set<string> {
+  return new Set(tournaments.flatMap((t) => (t.list?.kind === 'photo' ? [t.list.photoId] : [])));
+}
+
 /** Gera o arquivo. Só as fotos citadas por algum torneio do backup entram. */
 export function encodeFullBackup(contents: FullBackupContents, exportedAt: string): string {
-  const cited = new Set(
-    contents.records.tournament.flatMap((t) => (t.list?.kind === 'photo' ? [t.list.photoId] : [])),
-  );
+  const cited = citedPhotos(contents.records.tournament);
   return JSON.stringify({
     format: FULL_BACKUP_FORMAT,
     version: FULL_BACKUP_VERSION,
@@ -214,18 +217,21 @@ export interface FullBackupRestorePlan {
   readonly add: FullBackupRecords;
   /** Registros pulados porque o id já existe aqui (o que está no navegador fica). */
   readonly existing: Readonly<Record<FullBackupKind, number>>;
-  /** Fotos dos torneios a gravar (citadas por um torneio novo e ainda ausentes aqui). */
+  /** Fotos a gravar: citadas por um torneio (novo ou já daqui) e ainda ausentes aqui. */
   readonly photos: readonly FullBackupPhoto[];
 }
 
 /**
  * O que a restauração faria. Nunca sobrescreve: um id que já existe no navegador fica como
- * está (restaurar o mesmo arquivo duas vezes não muda nada).
+ * está (restaurar o mesmo arquivo duas vezes não muda nada). A exceção é a foto que falta:
+ * um torneio daqui que ainda a cita (`citedHere`) a recebe de volta, senão uma foto que não
+ * gravou na primeira vez nunca mais entraria.
  */
 export function planFullBackupRestore(
   backup: FullBackupContents,
   existing: ExistingIds,
   existingPhotos: ReadonlySet<string>,
+  citedHere: ReadonlySet<string> = new Set(),
 ): FullBackupRestorePlan {
   const split = <T extends { readonly id: string }>(kind: FullBackupKind, items: readonly T[]) => {
     const add = items.filter((item) => !existing[kind].has(item.id));
@@ -236,9 +242,7 @@ export function planFullBackupRestore(
   const tierlist = split('tierlist', backup.records.tierlist);
   const tournament = split('tournament', backup.records.tournament);
   const binder = split('binder', backup.records.binder);
-  const wanted = new Set(
-    tournament.add.flatMap((t) => (t.list?.kind === 'photo' ? [t.list.photoId] : [])),
-  );
+  const wanted = new Set([...citedHere, ...citedPhotos(tournament.add)]);
   return {
     add: {
       deck: deck.add,

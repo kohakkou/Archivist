@@ -361,11 +361,6 @@
   color: var(--accent);
   font-size: var(--control-font-sm);
   font-weight: 600;
-  text-decoration: none;
-}
-
-.intro-feature__link:hover {
-  text-decoration: underline;
 }
 
 .intro-feature__arrow {

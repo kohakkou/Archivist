@@ -47,5 +47,9 @@ describe('rotas de torneios', () => {
     expect(routeHref({ name: 'binders' })).toBe('#/binders');
     expect(routeHref({ name: 'binder', id: 'b 1' })).toBe('#/binders/b%201');
     expect(parseRoute('#/binders/%E0%A4%A')).toEqual({ name: 'binders' });
+    expect(parseRoute('#/decks/%')).toEqual({ name: 'decks' });
+    expect(parseRoute('#/wants/%')).toEqual({ name: 'wantlists' });
+    expect(parseRoute('#/import/%')).toEqual({ name: 'import' });
+    expect(parseRoute('#/tierlists/%')).toEqual({ name: 'tierlists' });
   });
 });

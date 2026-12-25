@@ -4,9 +4,11 @@
  * aqui e a tela (`features/tournaments/usePhoto.ts`) lê, sem uma depender da outra.
  */
 
-export type PhotoSyncState = 'local' | 'uploading' | 'uploaded' | 'failed' | 'missing';
+/** `limit`: a conta já tem o máximo de fotos; esta fica só no aparelho. */
+type PhotoTransient = 'uploading' | 'failed' | 'limit';
+export type PhotoSyncState = 'local' | 'uploaded' | 'missing' | PhotoTransient;
 
-export const transient = new Map<string, 'uploading' | 'failed'>();
+export const transient = new Map<string, PhotoTransient>();
 const listeners = new Set<() => void>();
 let version = 0;
 export const photoStatusVersion = () => version;
@@ -25,7 +27,7 @@ export function subscribePhotoStatus(listener: () => void) {
 }
 
 /** A sincronização marca envio em andamento/falha; `null` volta ao estado gravado. */
-export function setPhotoTransient(photoId: string, state: 'uploading' | 'failed' | null): void {
+export function setPhotoTransient(photoId: string, state: PhotoTransient | null): void {
   if (state) transient.set(photoId, state);
   else transient.delete(photoId);
   emit();

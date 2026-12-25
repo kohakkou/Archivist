@@ -44,6 +44,13 @@ export class ServerCatalogRemote implements CatalogRemote {
   private async getJson(path: string, signal?: AbortSignal): Promise<unknown> {
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    /** Falha de transporte, na resposta ou no meio do corpo dela. */
+    const transportError = (error: unknown): unknown =>
+      signal?.aborted
+        ? error
+        : timeout.aborted
+          ? new CatalogRemoteError('timeout', messages().catalogErrors.timeout)
+          : new CatalogRemoteError('network', messages().catalogErrors.network);
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
@@ -51,11 +58,7 @@ export class ServerCatalogRemote implements CatalogRemote {
         headers: { Accept: 'application/json' },
       });
     } catch (error) {
-      if (signal?.aborted) throw error;
-      if (timeout.aborted) {
-        throw new CatalogRemoteError('timeout', messages().catalogErrors.timeout);
-      }
-      throw new CatalogRemoteError('network', messages().catalogErrors.network);
+      throw transportError(error);
     }
     if (response.status === 503) {
       throw new CatalogRemoteError('unavailable', messages().catalogErrors.notReady);
@@ -66,7 +69,8 @@ export class ServerCatalogRemote implements CatalogRemote {
     }
     try {
       return (await response.json()) as unknown;
-    } catch {
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw transportError(error);
       throw new CatalogRemoteError('invalid', messages().catalogErrors.invalidJson);
     }
   }

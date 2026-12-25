@@ -109,6 +109,8 @@ export const ptBR: Messages = {
     restored: (summary: string) => `Restaurado: ${summary}.`,
     failed: (n: number) =>
       `${plural(n, 'item não pôde', 'itens não puderam')} ser ${n === 1 ? 'salvo' : 'salvos'}. Tente de novo.`,
+    failedPhotos: (n: number) =>
+      `${plural(n, 'foto não pôde', 'fotos não puderam')} ser ${n === 1 ? 'salva' : 'salvas'}. Libere espaço neste aparelho e restaure o mesmo arquivo de novo.`,
     goToDecks: 'Ir para Meus decks',
     restoreLink: 'Restaurar um backup completo',
   },
@@ -303,7 +305,7 @@ export const ptBR: Messages = {
           },
           {
             title: 'Conta opcional',
-            text: 'Entre com Google ou Discord para sincronizar decks, wantlists e tierlists entre aparelhos. Sem conta, tudo fica salvo no navegador.',
+            text: 'Entre com Google ou Discord para sincronizar seus decks, listas, binders e torneios entre aparelhos. Sem conta, tudo fica salvo no navegador.',
           },
         ],
       },
@@ -359,9 +361,12 @@ export const ptBR: Messages = {
     } as Record<string, string>,
     deletedTitle: 'Conta excluída',
     deletedText: 'Sua conta e tudo o que estava salvo nela foram excluídos.',
-    deletedLocalKept: 'Os decks e listas deste navegador continuam aqui.',
-    deletedLocalWiped:
-      'Os decks, wantlists, binders e outras listas deste navegador também foram apagados.',
+    deletedLocal: {
+      kept: 'Os decks e listas deste navegador continuam aqui.',
+      wiped: 'Os decks, wantlists, binders e outras listas deste navegador também foram apagados.',
+      'wipe-failed':
+        'Não foi possível apagar todos os decks e listas deste navegador. Apague-os nas próprias listas ou limpe os dados deste site nas configurações do navegador.',
+    },
     syncIdle: 'Aguardando sincronização…',
     syncing: 'Sincronizando…',
     synced: (time: string) => `Sincronizado às ${time}`,
@@ -872,7 +877,7 @@ export const ptBR: Messages = {
     record: (w, l, d, byes, noShows = 0) => {
       const extra = [
         byes ? `${byes} bye${byes === 1 ? '' : 's'}` : '',
-        noShows ? `${noShows} no show` : '',
+        noShows ? `${noShows} no show${noShows === 1 ? '' : 's'}` : '',
       ].filter(Boolean);
       return `${w}-${l}-${d}${extra.length ? `, com ${extra.join(' e ')}` : ''}`;
     },
@@ -929,7 +934,7 @@ export const ptBR: Messages = {
     resultLabel: 'Resultado',
     results: { win: 'Vitória', loss: 'Derrota', draw: 'Empate', bye: 'Bye', noShow: 'No show' },
     drawHelp: 'Empate intencional entra como empate.',
-    byeHelp: 'O bye conta como vitória (2-0-0). Só o comentário fica.',
+    byeHelp: 'O bye conta como vitória. Só o comentário fica.',
     stageLabel: 'Fase',
     stages: { swiss: 'Normal', playoff: 'Playoff' },
     matchTypeLabel: 'Tipo de partida',
@@ -1015,6 +1020,8 @@ export const ptBR: Messages = {
       uploading: 'Enviando…',
       uploaded: 'Salva na conta',
       failed: 'Falha ao enviar, nova tentativa na próxima sincronização',
+      limit:
+        'Salva só neste aparelho: sua conta chegou ao limite de 200 fotos. Remova fotos antigas para abrir espaço.',
       missing: 'A foto ainda não está neste aparelho; ela é baixada da sua conta.',
     },
     photoErrors: {
@@ -1022,8 +1029,6 @@ export const ptBR: Messages = {
       'too-large': 'O arquivo é grande demais (máximo de 25 MB).',
       unreadable: 'Não foi possível ler esta imagem.',
       'cant-fit': 'Não foi possível deixar a foto pequena o bastante. Tente outra foto.',
-      limit: 'Esta conta chegou ao limite de fotos.',
-      download: 'Não foi possível baixar a foto agora.',
     },
     changePhoto: 'Trocar foto',
     removePhoto: 'Remover foto',
@@ -1111,6 +1116,11 @@ export const ptBR: Messages = {
     photoButton: 'Lista usada',
     statsShow: 'Estatísticas',
     errors: {
+      changedElsewhere: 'Este torneio foi alterado em outra aba ou aparelho.',
+      deletedElsewhere: 'Este torneio foi excluído em outra aba ou aparelho.',
+      notWritable:
+        'Este torneio não pode ser alterado aqui (está ilegível ou é de uma versão mais nova).',
+      notFound: 'Torneio não encontrado.',
       'invalid-name': 'Dê um nome ao torneio.',
       'invalid-date': 'Data inválida.',
       'too-long': 'Texto longo demais.',
@@ -1243,6 +1253,7 @@ export const ptBR: Messages = {
     title: 'Link curto com prévia',
     intro:
       'Um link curto, com prévia do deck nos apps de mensagem. Ele guarda o deck como está agora, até você atualizar.',
+    loadFailed: 'Não foi possível conferir se este deck já tem um link.',
     signInFirst:
       'Entre na sua conta para ter um link curto, com prévia do deck nos apps de mensagem.',
     longLink: 'Link sem conta (longo)',
@@ -1469,7 +1480,7 @@ export const ptBR: Messages = {
     zoneTotal: 'Preço',
     zoneCopies: 'Cópias com preço',
     total: 'Total',
-    totalNote: 'Main Deck, Material Deck, Sideboard e Pantheon.',
+    totalNote: 'Main Deck, Material Deck, Sideboard, Pantheon e Song Deck.',
     outsideTotal: 'fora do total',
     copiesPriced: (priced, all) => `${priced} de ${all}`,
     basis:
@@ -1529,9 +1540,11 @@ export const ptBR: Messages = {
     bulkFound: (n: number) => `${n} decks encontrados no backup.`,
     bulkImport: (n: number) => `Importar ${n} decks`,
     bulkImporting: 'Importando…',
-    bulkDone: (n: number) => `${n} decks importados.`,
-    bulkSkipped: (n: number) => `${n} cartas não encontradas no catálogo ficaram de fora.`,
-    bulkFailed: (n: number) => `${n} decks não puderam ser importados.`,
+    bulkDone: (n: number) => `${plural(n, 'deck importado', 'decks importados')}.`,
+    bulkSkipped: (n: number) =>
+      `${plural(n, 'carta não encontrada no catálogo ficou', 'cartas não encontradas no catálogo ficaram')} de fora.`,
+    bulkFailed: (n: number) =>
+      `${plural(n, 'deck não pôde ser importado', 'decks não puderam ser importados')}.`,
     bulkGoToDecks: 'Ir para meus decks',
     openFile: 'Abrir arquivo .txt',
     howTitle: 'Como deve ser o texto?',
@@ -1545,7 +1558,7 @@ export const ptBR: Messages = {
     howCodeStrong: 'código do deck',
     howCodeStarts: ' (começa com ',
     howCodeTail:
-      '), gerado em Exportar → Código do deck no editor. Ele traz todas as zonas, as edições escolhidas, o nome e o formato.',
+      '), gerado em Exportar → Link e código no editor. Ele traz todas as zonas, as edições escolhidas, o nome e o formato.',
     previewEmpty: 'Cole uma decklist ou abra um arquivo para ver a prévia.',
     destination: 'Destino',
     createNew: 'Criar um deck novo',
@@ -1624,7 +1637,7 @@ export const ptBR: Messages = {
     withStats: 'Estatísticas do Main Deck',
     noCatalog: 'Sem o catálogo carregado, as imagens das cartas não aparecem.',
     missingImages: (names) =>
-      `${names.length === 1 ? 'Uma imagem não pôde' : `${names.length} imagens não puderam`} ser carregadas e ${names.length === 1 ? 'aparece' : 'aparecem'} só com o nome: ${names.join(', ')}.`,
+      `${names.length === 1 ? 'Uma imagem não pôde ser carregada' : `${names.length} imagens não puderam ser carregadas`} e ${names.length === 1 ? 'aparece' : 'aparecem'} só com o nome: ${names.join(', ')}.`,
     tooSmall: 'As cartas ficaram pequenas. Experimente Stories (9:16) ou desmarque zonas.',
     validOnly: 'O selo ✓ do formato só aparece na imagem quando o deck é válido.',
     downloadImage: 'Baixar imagem',
@@ -2087,13 +2100,13 @@ export const ptBR: Messages = {
   shortcuts: {
     open: 'Atalhos de teclado',
     title: 'Atalhos de teclado',
-    search: 'Ir para a busca de cartas (catálogo e editor de deck)',
+    search: 'Ir para a busca de cartas (catálogo e editores)',
     setCopies: 'No editor de deck, com o mouse numa carta: definir quantas cópias',
     stepCopies: 'No editor de deck, com o mouse numa carta: somar ou tirar uma cópia',
-    undo: 'Desfazer a última alteração (editores de deck e wantlist)',
+    undo: 'Desfazer a última alteração (nos editores)',
     redo: 'Refazer (também Ctrl+Y no Windows)',
     escape: 'Fechar diálogos e menus; cancelar um arrastar',
-    tier: 'No menu de uma carta da tierlist: mover a carta para aquela tier',
+    tier: 'No menu de uma carta da tierlist: mover a carta para aquele tier',
     help: 'Mostrar esta lista',
     note: 'Fora o Esc, os atalhos não agem enquanto você digita num campo ou com um diálogo aberto.',
   },
@@ -2200,7 +2213,7 @@ export const ptBR: Messages = {
     deny: 'Recusar',
     leaving: 'Voltando para o app…',
     expired: 'Este pedido de conexão expirou ou já foi respondido. Comece de novo pelo app.',
-    failed: 'Não foi possível concluir a conexão. Confira a internet e comece de novo pelo app.',
+    failed: 'Não foi possível concluir a conexão. Confira a internet e tente de novo.',
     unnamedApp: 'Um app',
   },
   metagame: {
@@ -2348,6 +2361,9 @@ export const ptBR: Messages = {
       'tierlist-share': 'Tierlist compartilhada',
       tournaments: 'Torneios',
       tournament: 'Editor de torneio',
+      binders: 'Binders',
+      binder: 'Editor de binder',
+      backup: 'Backup',
     },
     devices: { phone: 'Celular', tablet: 'Tablet', desktop: 'Computador' },
     themes: { light: 'Claro', dark: 'Escuro', midnight: 'Nightframe' },

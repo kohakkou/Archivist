@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { accountClient, signIn, useAccount } from '../../account/account';
+import { SignInError } from '../../account/SignInError';
 import { PROVIDERS } from '../../account/config';
 import { useI18n } from '../../i18n/store';
 import {
@@ -56,7 +57,6 @@ export function ConsentPage() {
 
 function SignInToConnect() {
   const { m } = useI18n();
-  const account = useAccount();
   const [busy, setBusy] = useState(false);
   return (
     <div className="connect__card">
@@ -77,11 +77,7 @@ function SignInToConnect() {
           </button>
         ))}
       </div>
-      {account.signInError && (
-        <p className="alert alert--error" role="alert">
-          {account.signInError === 'cancelled' ? m.account.signInCancelled : m.account.signInFailed}
-        </p>
-      )}
+      <SignInError />
     </div>
   );
 }
@@ -92,6 +88,7 @@ function ConsentRequest({ id }: { readonly id: string }) {
   const account = useAccount();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -100,7 +97,9 @@ function ConsentRequest({ id }: { readonly id: string }) {
       .then(({ data, error }) => {
         if (!alive) return;
         if (error || !data) {
-          setPhase({ kind: 'error', reason: 'expired' });
+          // Sem conexão ou servidor fora do ar: o pedido continua valendo.
+          const failed = error?.name === 'AuthRetryableFetchError';
+          setPhase({ kind: 'error', reason: failed ? 'failed' : 'expired' });
           return;
         }
         if (!('authorization_id' in data)) {
@@ -121,7 +120,7 @@ function ConsentRequest({ id }: { readonly id: string }) {
     return () => {
       alive = false;
     };
-  }, [id, t.unnamedApp]);
+  }, [id, attempt, t.unnamedApp]);
 
   const answer = async (allow: boolean) => {
     setBusy(true);
@@ -155,10 +154,27 @@ function ConsentRequest({ id }: { readonly id: string }) {
     );
   }
   if (phase.kind === 'error') {
+    if (phase.reason === 'expired') {
+      return (
+        <p className="alert alert--error" role="alert">
+          {t.expired}
+        </p>
+      );
+    }
     return (
-      <p className="alert alert--error" role="alert">
-        {phase.reason === 'expired' ? t.expired : t.failed}
-      </p>
+      <div className="alert alert--error" role="alert">
+        <p>{t.failed}</p>
+        <button
+          type="button"
+          className="button button--secondary"
+          onClick={() => {
+            setPhase({ kind: 'loading' });
+            setAttempt((n) => n + 1);
+          }}
+        >
+          {m.common.retry}
+        </button>
+      </div>
     );
   }
 

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Exclusão com "Desfazer" (decks, wantlists e tierlists): em vez de pedir confirmação, o
+ * Exclusão com "Desfazer" (decks, wantlists, tierlists, torneios e binders): em vez de pedir confirmação, o
  * item some na hora e um aviso oferece "Desfazer". A exclusão de verdade (`commit`) só
  * acontece quando o aviso fecha ou quando outra exclusão começa. Se a aba fechar antes
  * disso, o item **não** é apagado: perder uma exclusão é melhor que perder um deck. Como
@@ -13,7 +13,7 @@ import { useSyncExternalStore } from 'react';
  */
 
 export interface PendingDeletion {
-  /** Identificador do item escondido (deck, wantlist ou tierlist). */
+  /** Identificador do item escondido. */
   readonly id: string;
   /** Texto do aviso ("Deck “Silvie” excluído."). */
   readonly text: string;
@@ -31,6 +31,7 @@ export interface DeletionState {
 
 let state: DeletionState = { pending: null, failure: null, hidden: new Set() };
 let counter = 0;
+let lastCommit: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 
 function set(next: Partial<DeletionState>) {
@@ -47,7 +48,7 @@ const without = (ids: ReadonlySet<string>, id: string) => new Set([...ids].filte
 
 /** Esconde o item e mostra o aviso. Uma exclusão anterior ainda pendente é gravada agora. */
 export function requestDeletion(deletion: PendingDeletion): void {
-  if (state.pending) commitDeletion();
+  if (state.pending) void commitDeletion();
   counter += 1;
   set({
     pending: { ...deletion, key: counter },
@@ -63,20 +64,33 @@ export function undoDeletion(): void {
   set({ pending: null, hidden: without(state.hidden, pending.id) });
 }
 
-/** Grava a exclusão pendente (o aviso fechou ou outra exclusão começou). */
-export function commitDeletion(): void {
+/**
+ * Grava a exclusão pendente (o aviso fechou ou outra exclusão começou). A promessa termina
+ * quando a última exclusão estiver gravada (ou tiver falhado); nunca rejeita.
+ */
+export function commitDeletion(): Promise<void> {
   const { pending } = state;
-  if (!pending) return;
+  if (!pending) return lastCommit;
   set({ pending: null });
   // Apagado, o id continua escondido: assim o item não "pisca" de volta enquanto a lista
-  // recarrega (ids nunca se repetem, então isso é inofensivo).
-  pending.commit().catch(() => {
+  // recarrega. Se ele for gravado de novo (backup, outro dispositivo), `showSavedAgain` o mostra.
+  lastCommit = pending.commit().catch(() => {
     counter += 1;
     set({
       hidden: without(state.hidden, pending.id),
       failure: { text: pending.failedText, key: counter },
     });
   });
+  return lastCommit;
+}
+
+/**
+ * O registro `id` foi gravado: se já tinha sido apagado, ele existe de novo e volta a aparecer.
+ * Enquanto a exclusão espera o "Desfazer", continua escondido.
+ */
+export function showSavedAgain(id: string): void {
+  if (state.pending?.id === id || !state.hidden.has(id)) return;
+  set({ hidden: without(state.hidden, id) });
 }
 
 /** Fecha o aviso de falha. */

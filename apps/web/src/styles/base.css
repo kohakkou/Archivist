@@ -76,7 +76,8 @@ p {
   text-wrap: pretty;
 }
 
-a:hover {
+/* Um link com cara de botão mantém as cores do botão. */
+a:where(:not(.button)):hover {
   color: var(--accent-strong);
   text-decoration-color: currentColor;
 }

@@ -321,6 +321,8 @@ html.counter-open body {
   color: var(--text);
   text-shadow: 0 0 18px var(--player);
   pointer-events: none;
+  /* Centrado também sem a animação ("reduzir movimento"). */
+  transform: translate(-50%, -50%);
   animation: counter-float 0.75s ease-out forwards;
 }
 
@@ -335,22 +337,7 @@ html.counter-open body {
   }
 }
 
-@keyframes counter-fade {
-  from {
-    opacity: 1;
-    transform: translate(-50%, -50%);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-50%, -50%);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .counter__float {
-    animation-name: counter-fade;
-  }
-
   .counter__index {
     transition: none;
   }

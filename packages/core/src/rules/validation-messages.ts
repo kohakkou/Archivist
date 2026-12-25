@@ -130,7 +130,7 @@ const ptBR: ValidationMessages = {
   noRuleset: () =>
     'As regras oficiais do formato não estão disponíveis (catálogo não carregado). O deck não foi validado.',
   cardsNotFound: (names) =>
-    `${plural(names.length, 'carta não está', 'cartas não estão')} no catálogo atual e não ${names.length === 1 ? 'pôde' : 'puderam'} ser avaliadas: ${names.join(', ')}.`,
+    `${plural(names.length, 'carta não está', 'cartas não estão')} no catálogo atual e não ${names.length === 1 ? 'pôde ser avaliada' : 'puderam ser avaliadas'}: ${names.join(', ')}.`,
   unexpectedZone: (zone, n) =>
     `${zone} não existe neste formato: remova ${plural(n, 'carta', 'cartas')} dessa zona.`,
   deckLimit: (zone, total, bound, bonus) =>

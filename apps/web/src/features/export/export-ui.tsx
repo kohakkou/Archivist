@@ -10,7 +10,13 @@ import {
   type DeckImageResult,
   type ImagePreset,
 } from './deck-image';
-import { IMAGE_SCALE, currentImageFonts, type ImageFonts, type ImageTheme } from './image-kit';
+import {
+  IMAGE_SCALE,
+  currentImageFonts,
+  type ImageFonts,
+  type ImageTheme,
+  showCanvas,
+} from './image-kit';
 
 export { CopyButton } from './copy-button';
 
@@ -104,16 +110,19 @@ export function ImageExportView({
     if (!element) return;
     let cancelled = false;
     setState({ phase: 'rendering' });
+    // Cada geração desenha no próprio canvas: uma já cancelada não pinta por cima da nova.
+    const draft = document.createElement('canvas');
     const fonts = currentImageFonts();
     document.fonts.ready
       .then(() =>
         render
-          ? render(element, preset, fonts, theme)
-          : renderDeckImage(element, input!, preset, fonts, theme),
+          ? render(draft, preset, fonts, theme)
+          : renderDeckImage(draft, input!, preset, fonts, theme),
       )
       .then(
         (result) => {
           if (!cancelled) {
+            showCanvas(draft, element);
             setState({
               phase: 'ready',
               missing: result.missingImages,

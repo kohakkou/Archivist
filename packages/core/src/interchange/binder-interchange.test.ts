@@ -124,6 +124,28 @@ describe('texto do binder', () => {
   });
 });
 
+describe('texto do binder: ida e volta dos casos difíceis', () => {
+  it('nome que começa com número continua sendo o nome', () => {
+    const text = exportBinderText({ ...binder, name: '2026 trades' }, getCard);
+    const preview = previewBinderImport(text, lookup);
+    expect(preview.title).toBe('2026 trades');
+    expect(preview.rows.every((r) => r.problem === null)).toBe(true);
+    // Uma entrada seguida de linha em branco não é nome.
+    const pasted = previewBinderImport('3 Spirit of Fire\n\n1 Spirit of Fire\n', lookup);
+    expect(pasted.title).toBeNull();
+    expect(pasted.rows).toHaveLength(2);
+  });
+
+  it('edição que saiu do catálogo: carta reconhecida, edição para escolher', () => {
+    const entry = { ...binder.entries[0]!, editionId: 'sumiu12345' };
+    const text = exportBinderText({ ...binder, entries: [entry] }, getCard);
+    expect(text).toContain('[? sumiu12345]');
+    const [row] = previewBinderImport(text, lookup).rows;
+    expect(row).toMatchObject({ card: { id: entry.cardId }, assumedEdition: false });
+    expect(row?.problem?.kind).toBe('unknown-edition');
+  });
+});
+
 describe('CSV do binder', () => {
   it('BOM, cabeçalho fixo, \\r\\n, aspas RFC 4180 e proteção contra fórmula', () => {
     const csv = binderCsv(binder, getCard, { separator: ',', rarityLabel: (r) => `R${r}` });

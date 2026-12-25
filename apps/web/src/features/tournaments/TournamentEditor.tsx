@@ -22,6 +22,7 @@ import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
 import { Modal } from '../../ui/Modal';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { requestDeletion } from '../../ui/pending-deletion';
+import { useCommitOnBlur } from '../../ui/useCommitOnBlur';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { useFormatOptions } from '../decks/formats';
 import { SaveIndicator } from '../deck-editor/SaveIndicator';
@@ -739,18 +740,21 @@ function CommitInput(props: {
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
   const value = draft ?? props.value;
-  const commit = () => {
-    if (draft === null) return;
-    setDraft(null);
-    if (props.required && draft.trim() === '') return;
-    if (draft !== props.value) props.onCommit(draft);
-  };
+  const { onBlur, onKeyDown } = useCommitOnBlur(
+    () => {
+      if (draft === null) return;
+      setDraft(null);
+      if (props.required && draft.trim() === '') return;
+      if (draft !== props.value) props.onCommit(draft);
+    },
+    () => setDraft(null),
+  );
   const common = {
     id,
     value,
     maxLength: props.max,
     placeholder: props.placeholder,
-    onBlur: commit,
+    onBlur,
   };
   return (
     <label className="field" htmlFor={id}>
@@ -768,13 +772,7 @@ function CommitInput(props: {
             // Data escolhida no seletor nativo: grava na hora (não há "sair do campo" claro).
             if (props.type === 'date' && e.target.value) props.onCommit(e.target.value);
           }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-            if (e.key === 'Escape') {
-              setDraft(null);
-              e.currentTarget.blur();
-            }
-          }}
+          onKeyDown={onKeyDown}
         />
       )}
     </label>

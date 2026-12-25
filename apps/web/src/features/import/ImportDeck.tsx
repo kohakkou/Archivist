@@ -161,9 +161,9 @@ function BackupImport({
           format,
           now: nowIso(),
         });
-        left += preview.candidates.filter((c) => !resolveCandidate(c, new Map())).length;
         await saveNewDeck(deck);
         imported += 1;
+        left += preview.candidates.filter((c) => !resolveCandidate(c, new Map())).length;
       } catch {
         failed += 1;
       }
@@ -200,6 +200,8 @@ function BackupImport({
   );
 }
 
+const candidateKey = (c: ImportCandidate) => `${c.zone}\n${c.rawName}`;
+
 function Importer({
   data,
   rulesets,
@@ -223,7 +225,10 @@ function Importer({
   const [text, setText] = useState('');
   const [name, setName] = useState('');
   const [chosenFormat, setChosenFormat] = useState<FormatId | null>(null);
-  const [choices, setChoices] = useState<ReadonlyMap<number, CardId | null>>(new Map());
+  /** Nome que veio do arquivo aberto: outro arquivo o troca, um nome digitado não. */
+  const [fileName, setFileName] = useState('');
+  /** Cartas escolhidas à mão, por zona e nome: editar o texto muda as linhas de lugar. */
+  const [picked, setPicked] = useState<ReadonlyMap<string, CardId | null>>(new Map());
   const [fileError, setFileError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -245,6 +250,17 @@ function Importer({
           ? parseDeckCode(deferredText, lookup, locale)
           : parseOmnidexText(deferredText, lookup, sections, locale),
     [deferredText, lookup, sections, locale, isBackup],
+  );
+
+  const choices = useMemo(
+    () =>
+      new Map(
+        (preview?.candidates ?? []).flatMap((c): [number, CardId | null][] => {
+          const cardId = picked.get(candidateKey(c));
+          return cardId === undefined ? [] : [[c.line, cardId]];
+        }),
+      ),
+    [preview, picked],
   );
 
   const format =
@@ -285,7 +301,11 @@ function Importer({
     }
     try {
       setText(await file.text());
-      if (!name) setName(file.name.replace(/\.[^.]+$/, '').slice(0, DECK_NAME_MAX_LENGTH));
+      if (name === '' || name === fileName) {
+        const next = file.name.replace(/\.[^.]+$/, '').slice(0, DECK_NAME_MAX_LENGTH);
+        setName(next);
+        setFileName(next);
+      }
     } catch {
       setFileError(t.fileUnreadable);
     }
@@ -341,7 +361,14 @@ function Importer({
             />
           </label>
           {text && (
-            <button type="button" className="button button--ghost" onClick={() => setText('')}>
+            <button
+              type="button"
+              className="button button--ghost"
+              onClick={() => {
+                setText('');
+                if (name === fileName) setName('');
+              }}
+            >
               {m.common.clear}
             </button>
           )}
@@ -356,7 +383,9 @@ function Importer({
             {t.textTooLarge}
           </p>
         )}
-        {isBackup && <BackupImport codes={backupCodes} lookup={lookup} locale={locale} />}
+        {isBackup && (
+          <BackupImport key={deferredText} codes={backupCodes} lookup={lookup} locale={locale} />
+        )}
         {/* Ao lado da lista colada (coluna fixa no desktop): o botão fica à vista sem rolar a prévia. */}
         {preview && (
           <div className="import-summary" role="status" aria-live="polite">
@@ -542,8 +571,8 @@ function Importer({
               format={format}
               rulesets={rulesets}
               choices={choices}
-              onChoose={(line, cardId) =>
-                setChoices((current) => new Map(current).set(line, cardId))
+              onChoose={(candidate, cardId) =>
+                setPicked((current) => new Map(current).set(candidateKey(candidate), cardId))
               }
             />
           </>
@@ -602,7 +631,7 @@ function PreviewSections(props: {
   readonly format: FormatId;
   readonly rulesets: Parameters<typeof omnidexSections>[0];
   readonly choices: ReadonlyMap<number, CardId | null>;
-  readonly onChoose: (line: number, cardId: CardId | null) => void;
+  readonly onChoose: (candidate: ImportCandidate, cardId: CardId | null) => void;
 }) {
   const { preview, data, format, rulesets, choices, onChoose } = props;
   const ruleset = rulesets[format];
@@ -645,7 +674,7 @@ function ImportRow(props: {
   readonly candidate: ImportCandidate;
   readonly data: CatalogData;
   readonly choice: CardId | null;
-  readonly onChoose: (line: number, cardId: CardId | null) => void;
+  readonly onChoose: (candidate: ImportCandidate, cardId: CardId | null) => void;
   readonly wrongZone: (card: CatalogCard) => boolean;
 }) {
   const { candidate, data, choice, onChoose, wrongZone } = props;
@@ -682,7 +711,7 @@ function ImportRow(props: {
           className="import-row__choice"
           aria-label={t.choiceLabel(rawName, line)}
           value={choice ?? ''}
-          onChange={(e) => onChoose(line, e.target.value || null)}
+          onChange={(e) => onChoose(candidate, e.target.value || null)}
         >
           <option value="">{status === 'ambiguous' ? t.chooseCard : t.doNotImport}</option>
           {(status === 'ambiguous' ? matches : suggestions).map((option) => (

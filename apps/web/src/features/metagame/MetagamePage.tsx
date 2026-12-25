@@ -317,7 +317,7 @@ function MetagameExport() {
             {t.selectNone}
           </button>
           <span className="muted small" aria-live="polite">
-            {t.selected(selected.size, decks.length)}
+            {t.selected(chosenDecks.length, decks.length)}
           </span>
         </div>
         {deckList.phase === 'loading' ? (

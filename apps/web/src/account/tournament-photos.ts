@@ -1,4 +1,8 @@
-import { TOURNAMENT_PHOTO_BUCKET, type Tournament } from '@ga-deckbuilder/core';
+import {
+  TOURNAMENT_PHOTO_BUCKET,
+  TOURNAMENT_PHOTO_LIMITS,
+  type Tournament,
+} from '@ga-deckbuilder/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   notifyPhotosChanged,
@@ -48,6 +52,12 @@ export function tournamentPhotoStorage(client: SupabaseClient, userId: string) {
         pathOf(photoId, 'image/jpeg'),
       ]);
       if (error) throw error;
+    },
+    /** A conta já tem o máximo de fotos? (O banco só diz que recusou, não o motivo.) */
+    async full(): Promise<boolean> {
+      const max = TOURNAMENT_PHOTO_LIMITS.perAccount;
+      const { data } = await bucket().list(userId, { limit: max });
+      return (data ?? []).length >= max;
     },
     /** Apaga todas as fotos da conta (antes de excluí-la). Melhor esforço. */
     async removeAll(): Promise<boolean> {
@@ -107,7 +117,8 @@ export async function syncTournamentPhotos(options: {
       setPhotoTransient(photo.photoId, null);
     } catch {
       failed += 1;
-      setPhotoTransient(photo.photoId, 'failed');
+      const full = await storage.full().catch(() => false);
+      setPhotoTransient(photo.photoId, full ? 'limit' : 'failed');
     }
   }
   notifyPhotosChanged();

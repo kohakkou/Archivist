@@ -344,6 +344,14 @@ describe('busca tolerante a erros de digitação', () => {
     return { names: results.map((r) => r.card.name), approximate };
   };
 
+  it('nada parecido passa nos filtros de edição: não anuncia resultados aproximados', () => {
+    expect(tolerant('spirt of fire').approximate).toBe(true);
+    expect(tolerant('spirt of fire', { setPrefix: 'nenhuma' })).toEqual({
+      names: [],
+      approximate: false,
+    });
+  });
+
   it('distância conta troca, inserção, remoção e letras vizinhas invertidas', () => {
     expect(editDistance('slime', 'slime')).toBe(0);
     expect(editDistance('slmie', 'slime')).toBe(1);

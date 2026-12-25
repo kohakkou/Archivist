@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/store';
+import { subscribeBinderEvents } from '../persistence/binder-events';
+import { subscribeDeckEvents } from '../persistence/deck-events';
+import { subscribeTierlistEvents } from '../persistence/tierlist-events';
+import { subscribeTournamentEvents } from '../persistence/tournament-events';
+import { subscribeWantlistEvents } from '../persistence/wantlist-events';
 import {
   commitDeletion,
   dismissDeletionFailure,
+  showSavedAgain,
   undoDeletion,
   useDeletionState,
 } from './pending-deletion';
+
+const SUBSCRIBE_ALL = [
+  subscribeDeckEvents,
+  subscribeWantlistEvents,
+  subscribeTierlistEvents,
+  subscribeTournamentEvents,
+  subscribeBinderEvents,
+];
 
 /** Tempo para desfazer; pausa enquanto o ponteiro ou o foco estiverem no aviso. */
 const VISIBLE_MS = 8000;
@@ -14,6 +28,7 @@ const VISIBLE_MS = 8000;
  * Aviso de exclusão com "Desfazer" (decks, wantlists, tierlists; `ui/pending-deletion.ts`).
  * Mesmo visual e posição do aviso de "Desfazer" do editor. Quando o tempo acaba ou a pessoa
  * fecha o aviso, a exclusão é gravada. Se a gravação falhar, o item volta e o aviso explica.
+ * Um item apagado que é gravado de novo volta para as listas.
  * A região `status` fica sempre montada para o leitor de tela anunciar cada aviso.
  */
 export function DeletionToast() {
@@ -23,9 +38,18 @@ export function DeletionToast() {
   const region = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const stops = SUBSCRIBE_ALL.map((subscribe) =>
+      subscribe((event) => {
+        if (event.type === 'saved') showSavedAgain(event.id);
+      }),
+    );
+    return () => stops.forEach((stop) => stop());
+  }, []);
+
+  useEffect(() => {
     if (paused) return;
     if (pending) {
-      const timer = window.setTimeout(commitDeletion, VISIBLE_MS);
+      const timer = window.setTimeout(() => void commitDeletion(), VISIBLE_MS);
       return () => window.clearTimeout(timer);
     }
     if (failure) {
@@ -63,7 +87,7 @@ export function DeletionToast() {
             className="edit-toast__close"
             aria-label={m.editor.dismiss}
             title={m.editor.dismiss}
-            onClick={commitDeletion}
+            onClick={() => void commitDeletion()}
           >
             ×
           </button>

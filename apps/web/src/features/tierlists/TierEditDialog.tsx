@@ -24,11 +24,14 @@ export function TierEditDialog({
   open,
   onClose,
   tierlist,
+  error,
   apply,
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly tierlist: Tierlist;
+  /** Por que a última mudança foi recusada (o aviso da página fica atrás deste diálogo). */
+  readonly error: string | null;
   readonly apply: (operation: (tierlist: Tierlist) => Tierlist) => boolean;
 }) {
   const t = useI18n().m.tierlists;
@@ -49,6 +52,11 @@ export function TierEditDialog({
               />
             ))}
           </ol>
+          {error && (
+            <p className="alert alert--error" role="alert">
+              {error}
+            </p>
+          )}
           <div className="form-actions">
             <button
               type="button"

@@ -283,6 +283,8 @@ export function TierBoard({ tierlist, data, editable, onMove, onRemove, onOpen }
   });
 
   const onPointerDown = (event: PointerEvent, item: TierItem) => {
+    // Solta em outro lugar, a carta não recebe o clique que limparia a marca.
+    suppressClick.current = false;
     if (!editable || event.button !== 0) return;
     const touch = event.pointerType !== 'mouse';
     const state = {
@@ -327,7 +329,7 @@ export function TierBoard({ tierlist, data, editable, onMove, onRemove, onOpen }
                 onOpen={() => {
                   if (suppressClick.current) {
                     suppressClick.current = false;
-                    return true;
+                    return false; // soltou a carta sobre ela mesma: não é um clique
                   }
                   const card = cardOf(item);
                   if (card && !editable) onOpen(card, item);

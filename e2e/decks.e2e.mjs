@@ -404,6 +404,13 @@ const addButton = (page, card, zoneLabel) =>
 
   // Renomear no cabeçalho e trocar formato
   const nameInput = page.getByLabel('Nome do deck');
+  const before = await nameInput.inputValue();
+  await nameInput.fill('Descartado com Esc');
+  await nameInput.press('Escape');
+  ok(
+    'Esc no nome do deck desfaz sem gravar',
+    (await nameInput.inputValue()) === before && !(await page.title()).includes('Descartado'),
+  );
   await nameInput.fill('Silvie Slime v2');
   await nameInput.press('Enter');
   await page.locator('.editor-header select').selectOption('DRAFT');

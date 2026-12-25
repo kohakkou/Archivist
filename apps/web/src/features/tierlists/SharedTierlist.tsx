@@ -7,6 +7,7 @@ import {
   type Tierlist,
 } from '@ga-deckbuilder/core';
 import { useCatalogContext } from '../../catalog/CatalogContext';
+import { CatalogUnavailable } from '../../catalog/CatalogUnavailable';
 import { useI18n } from '../../i18n/store';
 import { navigate, routeHref } from '../../routing';
 import { nowIso } from '../../services';
@@ -27,7 +28,7 @@ type Shared =
  * rótulo recusado pelo filtro de nomes: o link não é exibido (como no deck).
  */
 export function SharedTierlist({ code }: { readonly code: string }) {
-  const { data } = useCatalogContext();
+  const { data, phase } = useCatalogContext();
   const { m } = useI18n();
   const t = m.tierlists;
 
@@ -49,6 +50,7 @@ export function SharedTierlist({ code }: { readonly code: string }) {
 
   useDocumentTitle(shared?.kind === 'ok' ? shared.tierlist.name : t.sharedLabel);
 
+  if (!shared && phase === 'error') return <CatalogUnavailable />;
   if (!shared)
     return (
       <p className="muted" role="status">

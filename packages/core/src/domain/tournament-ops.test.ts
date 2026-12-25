@@ -77,6 +77,9 @@ describe('torneio', () => {
       from,
     );
     expect(keep.deck).toEqual({ deckId: 'd1', name: 'Meu', champion: 'Silvie' });
+    // Trocar a lista leva o link do deck junto; nome e Champion já preenchidos ficam.
+    const swapped = setTournamentList(keep, list, { ...from, deckId: 'd2', name: 'Outro' });
+    expect(swapped.deck).toEqual({ deckId: 'd2', name: 'Meu', champion: 'Silvie' });
   });
 
   it('duplicar copia sem rodadas por padrão e nunca a foto', () => {

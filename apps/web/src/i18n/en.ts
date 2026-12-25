@@ -112,6 +112,8 @@ export const en = {
     restoring: 'Restoring…',
     restored: (summary: string) => `Restored: ${summary}.`,
     failed: (n: number) => `${plural(n, 'item', 'items')} could not be saved. Try again.`,
+    failedPhotos: (n: number) =>
+      `${plural(n, 'photo', 'photos')} could not be saved. Free up space on this device and restore the same file again.`,
     goToDecks: 'Go to My decks',
     restoreLink: 'Restore a full backup',
   },
@@ -307,7 +309,7 @@ export const en = {
           },
           {
             title: 'Optional account',
-            text: 'Sign in with Google or Discord to sync decks, wantlists and tierlists across devices. Without an account, everything stays saved in your browser.',
+            text: 'Sign in with Google or Discord to sync your decks, lists, binders and tournaments across devices. Without an account, everything stays saved in your browser.',
           },
         ],
       },
@@ -363,9 +365,12 @@ export const en = {
     } as Record<string, string>,
     deletedTitle: 'Account deleted',
     deletedText: 'Your account and everything saved in it were deleted.',
-    deletedLocalKept: 'The decks and lists in this browser are still here.',
-    deletedLocalWiped:
-      'The decks, wantlists, binders and other lists in this browser were deleted too.',
+    deletedLocal: {
+      kept: 'The decks and lists in this browser are still here.',
+      wiped: 'The decks, wantlists, binders and other lists in this browser were deleted too.',
+      'wipe-failed':
+        'Some decks and lists couldn’t be deleted from this browser. Delete them from their lists, or clear this site’s data in the browser settings.',
+    },
     syncIdle: 'Waiting to sync…',
     syncing: 'Syncing…',
     synced: (time: string) => `Synced at ${time}`,
@@ -933,7 +938,7 @@ export const en = {
     resultLabel: 'Result',
     results: { win: 'Win', loss: 'Loss', draw: 'Draw', bye: 'Bye', noShow: 'No show' },
     drawHelp: 'An intentional draw is logged as a draw.',
-    byeHelp: 'A bye counts as a win (2-0-0). Only the comment is kept.',
+    byeHelp: 'A bye counts as a win. Only the comment is kept.',
     stageLabel: 'Stage',
     stages: { swiss: 'Normal', playoff: 'Playoff' },
     matchTypeLabel: 'Match type',
@@ -1019,6 +1024,8 @@ export const en = {
       uploading: 'Uploading…',
       uploaded: 'Saved in your account',
       failed: 'Upload failed, will retry on the next sync',
+      limit:
+        'Saved on this device only: your account reached the limit of 200 photos. Remove old photos to make room.',
       missing: 'The photo isn’t on this device yet; it downloads from your account.',
     },
     photoErrors: {
@@ -1026,8 +1033,6 @@ export const en = {
       'too-large': 'The file is too large (25 MB max).',
       unreadable: 'Could not read this image.',
       'cant-fit': 'Could not make the photo small enough. Try another photo.',
-      limit: 'This account reached the photo limit.',
-      download: 'Could not download the photo now.',
     },
     changePhoto: 'Change photo',
     removePhoto: 'Remove photo',
@@ -1116,6 +1121,11 @@ export const en = {
     photoButton: 'List used',
     statsShow: 'Statistics',
     errors: {
+      changedElsewhere: 'This tournament was changed in another tab or device.',
+      deletedElsewhere: 'This tournament was deleted in another tab or device.',
+      notWritable:
+        'This tournament can’t be changed here (it is unreadable or from a newer version).',
+      notFound: 'Tournament not found.',
       'invalid-name': 'Give the tournament a name.',
       'invalid-date': 'Invalid date.',
       'too-long': 'Text too long.',
@@ -1248,6 +1258,7 @@ export const en = {
     title: 'Short link with preview',
     intro:
       'A short link with a preview of the deck in chat apps. It keeps the deck as it is now until you update it.',
+    loadFailed: 'Could not check whether this deck already has a link.',
     signInFirst: 'Sign in for a short link with a preview of the deck in chat apps.',
     longLink: 'Link without an account (long)',
     loading: 'Loading…',
@@ -1474,7 +1485,7 @@ export const en = {
     zoneTotal: 'Price',
     zoneCopies: 'Copies with a price',
     total: 'Total',
-    totalNote: 'Main Deck, Material Deck, Sideboard and Pantheon.',
+    totalNote: 'Main Deck, Material Deck, Sideboard, Pantheon and Song Deck.',
     outsideTotal: 'outside the total',
     copiesPriced: (priced: number, all: number) => `${priced} of ${all}`,
     basis:
@@ -1536,9 +1547,10 @@ export const en = {
     bulkFound: (n: number) => `${n} decks found in the backup.`,
     bulkImport: (n: number) => `Import ${n} decks`,
     bulkImporting: 'Importing…',
-    bulkDone: (n: number) => `${n} decks imported.`,
-    bulkSkipped: (n: number) => `${n} cards not found in the catalog were left out.`,
-    bulkFailed: (n: number) => `${n} decks could not be imported.`,
+    bulkDone: (n: number) => `${plural(n, 'deck', 'decks')} imported.`,
+    bulkSkipped: (n: number) =>
+      `${plural(n, 'card', 'cards')} not found in the catalog ${n === 1 ? 'was' : 'were'} left out.`,
+    bulkFailed: (n: number) => `${plural(n, 'deck', 'decks')} could not be imported.`,
     bulkGoToDecks: 'Go to my decks',
     openFile: 'Open .txt file',
     howTitle: 'What should the text look like?',
@@ -1552,7 +1564,7 @@ export const en = {
     howCodeStrong: 'deck code',
     howCodeStarts: ' (starts with ',
     howCodeTail:
-      '), generated in Export → Deck code in the editor. It carries every zone, the chosen editions, the name and the format.',
+      '), generated in Export → Link & code in the editor. It carries every zone, the chosen editions, the name and the format.',
     previewEmpty: 'Paste a decklist or open a file to see the preview.',
     destination: 'Destination',
     createNew: 'Create a new deck',
@@ -2098,10 +2110,10 @@ export const en = {
   shortcuts: {
     open: 'Keyboard shortcuts',
     title: 'Keyboard shortcuts',
-    search: 'Go to the card search (catalog and deck editor)',
+    search: 'Go to the card search (catalog and editors)',
     setCopies: 'In the deck editor, with the mouse over a card: set how many copies',
     stepCopies: 'In the deck editor, with the mouse over a card: add or remove a copy',
-    undo: 'Undo the last change (deck and wantlist editors)',
+    undo: 'Undo the last change (in the editors)',
     redo: 'Redo (also Ctrl+Y on Windows)',
     escape: 'Close dialogs and menus; cancel a drag',
     tier: 'In a tierlist card menu: move the card to that tier',
@@ -2177,12 +2189,12 @@ export const en = {
     badge: 'Wantlist',
     section: 'Wanted',
     imageNote:
-      'Under each card: the version wanted (when specific) and the note. Rarity counts the version wanted or, for "any version", the edition whose art is shown (the default one or, with a collection chosen, one from that collection).',
-    setLabel: 'Collection',
-    setAll: 'All collections',
+      'Under each card: the version wanted (when specific) and the note. Rarity counts the version wanted or, for "any version", the edition whose art is shown (the default one or, with a set chosen, one from that set).',
+    setLabel: 'Set',
+    setAll: 'All sets',
     setOption: (name: string, prefix: string) => `${name} (${prefix})`,
     setHint:
-      'Only the cards this collection can fill: versions wanted from it, and "any version" cards printed in it. Nothing is saved.',
+      'Only the cards this set can fill: versions wanted from it, and "any version" cards printed in it. Nothing is saved.',
     setEmpty: (name: string) => `No card in this wantlist can be filled with ${name}.`,
     setSubtitle: (name: string, prefix: string) => `Collection: ${name} (${prefix})`,
     rarityTitle: 'Rarity',
@@ -2213,8 +2225,7 @@ export const en = {
     leaving: 'Going back to the app…',
     expired:
       'This connection request has expired or was already answered. Start again from the app.',
-    failed:
-      'Could not finish the connection. Check your internet connection and start again from the app.',
+    failed: 'Could not finish the connection. Check your internet connection and try again.',
     unnamedApp: 'An app',
   },
   metagame: {
@@ -2359,6 +2370,9 @@ export const en = {
       'tierlist-share': 'Shared tierlist',
       tournaments: 'Tournaments',
       tournament: 'Tournament editor',
+      binders: 'Binders',
+      binder: 'Binder editor',
+      backup: 'Backup',
     },
     devices: { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop' },
     themes: { light: 'Light', dark: 'Dark', midnight: 'Nightframe' },

@@ -11,6 +11,7 @@ import {
   countFullBackup,
   decodeFullBackup,
   encodeFullBackup,
+  citedPhotos,
   planFullBackupRestore,
   type ExistingIds,
   type FullBackupContents,
@@ -168,6 +169,16 @@ describe('backup completo', () => {
     expect(planFullBackupRestore(contents, NONE, new Set(['p1'])).photos).toEqual([]);
     const tournamentExists = { ...NONE, tournament: new Set(['t1']) };
     expect(planFullBackupRestore(contents, tournamentExists, new Set()).photos).toEqual([]);
+  });
+
+  it('foto que faltou volta para o torneio daqui que ainda a cita', () => {
+    const contents = sample();
+    const here = { ...NONE, tournament: new Set(['t1']) };
+    const cited = citedPhotos(contents.records.tournament);
+    const plan = planFullBackupRestore(contents, here, new Set(), cited);
+    expect(plan.add.tournament).toEqual([]);
+    expect(plan.photos.map((p) => p.photoId)).toEqual(['p1']);
+    expect(planFullBackupRestore(contents, here, new Set(['p1']), cited).photos).toEqual([]);
   });
 
   it('restaurar duas vezes não muda nada na segunda', () => {

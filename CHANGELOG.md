@@ -34,6 +34,28 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.6.0 (2026-12-25)
+
+-   **Sincronização:** uma queda de rede no meio de um conflito não cria mais várias cópias do
+    mesmo deck, e o limite por minuto é respeitado antes de tentar de novo.
+-   **Conta sem conexão:** abrir o site offline com a sessão vencida continua mostrando a sua
+    conta, e a sincronização volta sozinha com a rede.
+-   **Sair e excluir a conta:** a foto de perfil não fica mais no navegador depois de sair. Se a
+    conta foi excluída mas algum dado deste navegador não pôde ser apagado, o aviso diz isso.
+-   **Backup:** restaurar logo depois de excluir um item traz o item de volta sem recarregar a
+    página, e uma foto de torneio que faltou entra ao restaurar o mesmo arquivo de novo.
+-   **Falhas explicadas:** página inicial, links compartilhados, impressão, link curto e
+    autorização do Claude mostram o erro e, quando faz sentido, um botão para tentar de novo, em
+    vez de ficar carregando ou parecer vazios.
+-   **Editores:** Esc num nome ou numa observação desfaz o que foi digitado.
+-   **Binders em texto:** nomes que começam com número e edições que saíram do catálogo voltam
+    certos na importação.
+-   **CSV de torneios:** texto livre não vira mais fórmula na planilha.
+-   **Conector do Claude:** o filtro por coleção aceita o prefixo sem diferenciar maiúsculas e
+    avisa quando ele não existe.
+-   **Preços:** a atualização não pula mais um ciclo e refaz a verificação quando o catálogo
+    muda no meio.
+
 ## 3.5.0 (2026-12-24)
 
 -   **Menu da conta mais enxuto:** menos texto, tudo alinhado, e "Sincronizar agora" mostra o

@@ -63,10 +63,12 @@ na última sincronização. Comparando com ela:
 
 - **Conflito:** nenhuma versão é descartada. A versão da nuvem vira uma cópia local
   ("Nome (outro dispositivo)"), enviada como registro novo, e a deste navegador segue no id
-  original. O painel da conta avisa quantos conflitos houve.
+  original. O painel da conta avisa quantos conflitos houve. A base é gravada (com revisão 0)
+  antes do envio: se a rede cair no meio, a tentativa seguinte não cria outra cópia.
 - **Edição vence exclusão:** se um lado excluiu e o outro editou, o registro volta.
 - **Registros ilegíveis** (corrompidos ou gravados por uma versão mais nova do app) nunca são
-  enviados nem substituídos; um registro da nuvem que este app não entende fica onde está.
+  enviados nem substituídos; um registro da nuvem que este app não entende fica onde está e é
+  contado à parte (`SyncSummary.unreadable`), sem repetir a rodada por causa dele.
 - **Edição durante a sincronização:** a gravação local exige a revisão lida; se o usuário alterou
   o registro nesse meio tempo, aquele registro fica para a próxima rodada.
 - **Bases por conta:** entrar com outra conta neste navegador envia os dados locais para ela
@@ -79,6 +81,8 @@ na última sincronização. Comparando com ela:
 - Ao voltar para a aba, ao reconectar e a cada 5 minutos com a página visível.
 - Em "Sincronizar agora", no menu da conta.
 - Falhas tentam de novo após 15 s, 1 min e 5 min. Sem conexão, o estado vira "Sem conexão".
+- Limite por minuto atingido: nada automático (edição, foco, reconexão) tenta antes da espera
+  terminar; só "Sincronizar agora" passa na frente.
 - Uma aba por vez (Web Locks), para duas abas não gerarem conflito falso.
 
 O cliente do Supabase (~60 KB comprimido) é carregado sob demanda: só quando há sessão salva,
@@ -89,6 +93,8 @@ retorno do login na URL ou um clique em "Entrar". Quem não usa conta não baixa
 Fluxo OAuth com PKCE: "Continuar com Google/Discord" → provedor → Supabase → volta para a raiz do
 site com `?code=`; o cliente troca o código pela sessão, a URL é limpa e o app reabre a tela de
 onde a pessoa saiu. A sessão fica no `localStorage` (`archivist-auth`) e é renovada sozinha.
+Aberto sem conexão com o token vencido, o app mostra a conta da sessão salva como "Sem conexão" e
+só começa a sincronizar quando o cliente consegue renovar o token.
 
 ### 2.5 Excluir a conta
 
@@ -104,6 +110,8 @@ pessoa marcar "Entendo que isso não pode ser desfeito".
   falha nada é apagado, a mensagem explica o motivo (sem conexão, função não instalada no banco,
   erro do servidor) e a sincronização volta a funcionar.
 - Depois: esquece as bases da conta neste navegador, encerra a sessão e mostra o resultado.
+  Se a conta foi excluída mas os dados deste navegador não puderam ser apagados, o resultado diz
+  isso (`wipe-failed`), em vez de dar a exclusão como falha.
   Outros dispositivos saem da conta quando a sessão deles expira (até cerca de 1 hora); até lá,
   as tentativas de envio falham sem efeito.
 

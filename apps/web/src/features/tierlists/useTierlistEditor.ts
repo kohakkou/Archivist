@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  NameNotAllowedError,
   TierlistOperationError,
   touchTierlist,
   type Tierlist,
@@ -172,7 +173,7 @@ export function useTierlistEditor(id: TierlistId): TierlistEditor {
       try {
         next = operation(tierlist);
       } catch (error) {
-        if (error instanceof TierlistOperationError) {
+        if (error instanceof TierlistOperationError || error instanceof NameNotAllowedError) {
           setOperationError(describeTierlistError(error));
           return false;
         }

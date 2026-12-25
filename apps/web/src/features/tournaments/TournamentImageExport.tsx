@@ -15,7 +15,7 @@ import { useI18n } from '../../i18n/store';
 import { currentTheme } from '../../ui/theme';
 import { editionImageUrl } from '../catalog-browser/format';
 import { download, fileBase } from '../export/export-ui';
-import { IMAGE_SCALE, currentImageFonts } from '../export/image-kit';
+import { IMAGE_SCALE, currentImageFonts, showCanvas } from '../export/image-kit';
 import { useFormatOptions } from '../decks/formats';
 import { elementColor } from '../stats/element-colors';
 import { cardArtUrl, championsByName, resolveChampion, type ChampionRef } from './ChampionTile';
@@ -174,14 +174,17 @@ export function TournamentImageExport({ tournament }: { readonly tournament: Tou
     if (!element) return;
     let cancelled = false;
     setState({ phase: 'rendering' });
+    // Cada geração desenha no próprio canvas: uma já cancelada não pinta por cima da nova.
+    const draft = document.createElement('canvas');
     const fonts = currentImageFonts();
     const theme = currentTheme() === 'light' ? 'light' : 'dark';
     document.fonts.ready
-      .then(() => renderTournamentImage(element, input, fonts, theme))
+      .then(() => renderTournamentImage(draft, input, fonts, theme))
       .then(
         (result) => {
-          if (!cancelled)
-            setState({ phase: 'ready', missing: result.missingImages, height: result.height });
+          if (cancelled) return;
+          showCanvas(draft, element);
+          setState({ phase: 'ready', missing: result.missingImages, height: result.height });
         },
         (error: unknown) => {
           if (!cancelled)

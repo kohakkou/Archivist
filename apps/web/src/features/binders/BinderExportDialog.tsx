@@ -37,12 +37,15 @@ export function BinderExportDialog({
   onClose,
   binder,
   readOnly,
+  importError,
   onImport,
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly binder: Binder;
   readonly readOnly: boolean;
+  /** Por que o binder aberto recusou a importação (o aviso da página fica atrás do diálogo). */
+  readonly importError: string | null;
   /** Junta as entradas no binder aberto (desfazível); `false` se não coube. */
   readonly onImport: (entries: readonly BinderEntry[]) => boolean;
 }) {
@@ -69,7 +72,7 @@ export function BinderExportDialog({
       </div>
       {open &&
         (tab === 'import' ? (
-          <ImportPanel binder={binder} onImport={onImport} onDone={onClose} />
+          <ImportPanel binder={binder} error={importError} onImport={onImport} onDone={onClose} />
         ) : blocked ? (
           <ShareBlocked onClose={onClose} />
         ) : tab === 'text' ? (
@@ -173,10 +176,12 @@ type Choice = { readonly card: CatalogCard; readonly editionId: string };
 
 function ImportPanel({
   binder,
+  error: importError,
   onImport,
   onDone,
 }: {
   readonly binder: Binder;
+  readonly error: string | null;
   readonly onImport: (entries: readonly BinderEntry[]) => boolean;
   readonly onDone: () => void;
 }) {
@@ -189,7 +194,10 @@ function ImportPanel({
   const [destination, setDestination] = useState<Destination>('this');
   const [newName, setNewName] = useState('');
   const [status, setStatus] = useState<
-    { kind: 'error'; text: string } | { kind: 'created'; id: string; name: string } | null
+    | { kind: 'error'; text: string }
+    | { kind: 'refused' }
+    | { kind: 'created'; id: string; name: string }
+    | null
   >(null);
   const [busy, setBusy] = useState(false);
   const ids = { text: useId(), file: useId(), name: useId() };
@@ -213,6 +221,7 @@ function ImportPanel({
     setStatus(null);
     if (destination === 'this') {
       if (onImport(entries)) onDone();
+      else setStatus({ kind: 'refused' });
       return;
     }
     setBusy(true);
@@ -354,6 +363,11 @@ function ImportPanel({
             </>
           )}
         </section>
+      )}
+      {status?.kind === 'refused' && importError && (
+        <p className="alert alert--error" role="alert">
+          {importError}
+        </p>
       )}
       <div role="status" className="small">
         {status?.kind === 'created' && (
