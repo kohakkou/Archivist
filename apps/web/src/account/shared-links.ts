@@ -19,9 +19,7 @@ export interface SharedLinkRow {
   readonly id: string;
   readonly recordId: string;
   readonly title: string;
-  readonly description: string;
   readonly imagePath: string | null;
-  readonly createdAt: string;
   readonly updatedAt: string;
 }
 
@@ -66,16 +64,14 @@ function failure(error: DbError | Error): SharedLinkError {
   return new SharedLinkError(reason, message);
 }
 
-const COLUMNS = 'id, record_id, title, description, image_path, created_at, updated_at';
+const COLUMNS = 'id, record_id, title, image_path, updated_at';
 
 function toRow(raw: Record<string, unknown>): SharedLinkRow {
   return {
     id: String(raw['id']),
     recordId: String(raw['record_id']),
     title: String(raw['title']),
-    description: String(raw['description'] ?? ''),
     imagePath: typeof raw['image_path'] === 'string' ? raw['image_path'] : null,
-    createdAt: String(raw['created_at']),
     updatedAt: String(raw['updated_at']),
   };
 }

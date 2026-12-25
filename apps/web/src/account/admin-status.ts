@@ -13,7 +13,7 @@ export function isAdminResponse(data: unknown, error: unknown): boolean {
   return !error && data === true;
 }
 
-/** Pergunta ao banco; nunca rejeita (erro = `false`). */
+/** Pergunta ao banco; uma rejeição conta como `false`. */
 export type AdminFetcher = () => Promise<boolean>;
 
 /** `pending` = ainda perguntando (a tela mostra "carregando", não "sem acesso"). */
@@ -22,8 +22,6 @@ export type AdminStatus = 'pending' | 'yes' | 'no';
 export interface AdminStatusStore {
   /** Pergunta uma vez por conta; repetir para a mesma conta não chama de novo. */
   check(userId: string): void;
-  /** `true` só se a resposta para esta conta já chegou e foi "sim". */
-  get(userId: string | null): boolean;
   /** Estado da resposta para esta conta; outra conta ou nenhuma pergunta ainda = `pending`. */
   status(userId: string): AdminStatus;
   /** Esquece a resposta (saiu da conta). */
@@ -51,9 +49,6 @@ export function createAdminStatusStore(fetcher: AdminFetcher): AdminStatusStore 
           notify();
         });
     },
-    get(userId) {
-      return userId !== null && current?.userId === userId && current.value === true;
-    },
     status(userId) {
       if (current?.userId !== userId || current.value === null) return 'pending';
       return current.value ? 'yes' : 'no';
@@ -72,13 +67,9 @@ export function createAdminStatusStore(fetcher: AdminFetcher): AdminStatusStore 
 }
 
 const store = createAdminStatusStore(async () => {
-  try {
-    const client = await accountClient();
-    const { data, error } = await client.rpc('am_i_admin');
-    return isAdminResponse(data, error);
-  } catch {
-    return false;
-  }
+  const client = await accountClient();
+  const { data, error } = await client.rpc('am_i_admin');
+  return isAdminResponse(data, error);
 });
 
 /**

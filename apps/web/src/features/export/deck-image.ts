@@ -107,12 +107,9 @@ export interface ImageStats {
   readonly others: (n: number) => string;
   /** Percentual no formato do idioma, com o sinal (ex.: "37%", "7.5%"). */
   readonly percent: (value: number) => string;
-  readonly total: number;
-  readonly unknown: number;
   readonly counts: readonly ImageCount[];
   readonly elements: readonly ImageElement[];
   readonly curve: readonly { label: string; count: number }[];
-  readonly average: number | null;
 }
 
 /**

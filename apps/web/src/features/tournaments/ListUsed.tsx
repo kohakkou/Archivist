@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   encodeDeckCode,
   setTournamentList,
@@ -17,6 +17,7 @@ import { deckChampion } from '../decks/deck-champion';
 import { useDeckList } from '../decks/useDeckList';
 import { PhotoError, preparePhoto } from './tournament-photo';
 import { usePhotoUrl, usePhotoSyncState } from './usePhoto';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type Apply = (
   operation: (t: Tournament) => Tournament,
@@ -83,23 +84,15 @@ export function ListUsed(props: {
       const photo = await preparePhoto(file);
       const photoId = newDeckId();
       await tournamentPhotos.put(photoId, photo.blob, photo.mime);
-      const previous = tournament.list;
-      apply(
-        (x) =>
-          setTournamentList(x, {
-            kind: 'photo',
-            photoId,
-            mime: photo.mime,
-            width: photo.width,
-            height: photo.height,
-            bytes: photo.blob.size,
-            savedAt: nowIso(),
-          }),
-        { record: false },
-      );
-      if (previous?.kind === 'photo')
-        void tournamentPhotos.remove(previous.photoId).catch(() => undefined);
-      setNotice(previous ? t.listReplaced : '');
+      replaceList({
+        kind: 'photo',
+        photoId,
+        mime: photo.mime,
+        width: photo.width,
+        height: photo.height,
+        bytes: photo.blob.size,
+        savedAt: nowIso(),
+      });
     } catch (e) {
       setError(e instanceof PhotoError ? t.photoErrors[e.problem] : m.common.unexpectedError);
     } finally {
@@ -213,13 +206,9 @@ export function ListUsed(props: {
           {t.photoPreparing}
         </p>
       )}
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
 
-      <Modal open={picking} title={t.decklistPickerTitle} onClose={() => setPicking(false)}>
+      <Modal open={picking} title={t.chooseDecklist} onClose={() => setPicking(false)}>
         {picking && (
           <DecklistPicker
             replacing={list !== null}
@@ -266,7 +255,7 @@ function PhotoView({ list }: { readonly list: Extract<TournamentList, { kind: 'p
         </p>
       )}
       <p className="muted small" role="status">
-        {signedIn ? t.photoStatus[sync === 'missing' ? 'missing' : sync] : t.photoLocalOnly}
+        {signedIn ? t.photoStatus[sync] : t.photoLocalOnly}
       </p>
     </div>
   );
@@ -289,10 +278,7 @@ function DecklistPicker(props: {
   const [deckId, setDeckId] = useState<string>('');
   const [versionId, setVersionId] = useState<string>('');
   const ids = { deck: useId(), version: useId() };
-  useEffect(() => {
-    if (!deckId && decks[0]) setDeckId(decks[0].id);
-  }, [deckId, decks]);
-  const deck = decks.find((d) => d.id === deckId) ?? null;
+  const deck = decks.find((d) => d.id === deckId) ?? decks[0] ?? null;
 
   if (phase === 'loading') return <p className="muted">{m.common.loading}</p>;
   if (decks.length === 0) return <p className="muted">{t.noDecks}</p>;
@@ -319,7 +305,7 @@ function DecklistPicker(props: {
         <span className="field__label">{t.pickDeck}</span>
         <select
           id={ids.deck}
-          value={deckId}
+          value={deck?.id ?? ''}
           onChange={(e) => {
             setDeckId(e.target.value);
             setVersionId('');
@@ -348,7 +334,7 @@ function DecklistPicker(props: {
       <p className="muted small">{t.decklistNote}</p>
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={props.onCancel}>
-          {t.cancel}
+          {m.common.cancel}
         </button>
         <button type="submit" className="button" disabled={!deck}>
           {props.replacing ? t.replaceList : t.keepList}

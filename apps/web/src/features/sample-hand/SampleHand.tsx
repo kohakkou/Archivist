@@ -18,7 +18,7 @@ import { CardDetailDialog } from '../catalog-browser/CardDetailDialog';
 import { editionImageUrl } from '../catalog-browser/format';
 import { useFormatOptions } from '../decks/formats';
 import { DrawOdds } from './DrawOdds';
-import { PlayTable } from './PlayTable';
+import { PlayTable, cryptoRng } from './PlayTable';
 import { track } from '../../usage/usage';
 
 /**
@@ -26,9 +26,6 @@ import { track } from '../../usage/usage';
  * Spirit nível 0 escolhido, compras turno a turno e as chances de compra. Só o
  * Main Deck. Nada é salvo no deck.
  */
-
-/** Aleatoriedade do navegador para embaralhar (`crypto.getRandomValues`). */
-const cryptoRng = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
 
 const MAX_MANUAL = 15;
 

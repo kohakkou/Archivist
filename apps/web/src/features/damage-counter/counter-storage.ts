@@ -5,6 +5,7 @@ import {
   normalizePlayerName,
   type CounterState,
 } from './counter-state';
+import { defaultStorage, type PrefStorage } from '../../lib/pref-storage';
 
 /**
  * Persistência local do contador de dano: `localStorage`, separado dos decks
@@ -13,21 +14,10 @@ import {
  */
 export const COUNTER_STORAGE_KEY = 'ga-damage-counter-v1';
 
-/** O que o contador precisa do armazenamento (o `localStorage` ou um dublê nos testes). */
-export type CounterStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
 interface StoredCounterV1 {
   readonly version: 1;
   readonly damage: readonly [number, number];
   readonly names: readonly [string, string];
-}
-
-function defaultStorage(): CounterStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null; // acesso bloqueado (modo privado, política do navegador)
-  }
 }
 
 function pairOf<T>(value: unknown, read: (item: unknown) => T): readonly [T, T] | null {
@@ -40,7 +30,7 @@ function pairOf<T>(value: unknown, read: (item: unknown) => T): readonly [T, T] 
  * corrompido devolve o estado inicial; campos isolados inválidos são
  * corrigidos (dano fora do limite é limitado, nome inválido vira o padrão).
  */
-export function loadCounter(storage: CounterStorage | null = defaultStorage()): CounterState {
+export function loadCounter(storage: PrefStorage | null = defaultStorage()): CounterState {
   if (!storage) return INITIAL_STATE;
   let raw: string | null;
   try {
@@ -69,7 +59,7 @@ export function loadCounter(storage: CounterStorage | null = defaultStorage()): 
 /** Grava o contador. Falha (cota, modo privado) é ignorada: o contador segue funcionando. */
 export function saveCounter(
   state: CounterState,
-  storage: CounterStorage | null = defaultStorage(),
+  storage: PrefStorage | null = defaultStorage(),
 ): boolean {
   if (!storage) return false;
   const data: StoredCounterV1 = { version: 1, damage: state.damage, names: state.names };

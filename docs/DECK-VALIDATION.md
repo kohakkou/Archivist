@@ -147,7 +147,7 @@ em 2026-11-19 (bloquear ao salvar, lista própria, sem checagem no Supabase).
   de cada conta e o compartilhamento não passa pelo servidor. Recusar nomes no banco travaria a
   sincronização de dados antigos. Se um dia houver decks públicos guardados no servidor, o filtro
   precisa ir para lá também.
-- **Lista** (`core/moderation/terms.ts`): ~140 termos selecionados da LDNOOBW (CC-BY-4.0, pacote
+- **Lista** (`core/moderation/terms.ts`): ~120 termos selecionados da LDNOOBW (CC-BY-4.0, pacote
   `naughty-words` 1.2.0, listas `en` e `pt`) com acréscimos (abreviações e insultos comuns no
   Brasil). Fora da lista, de propósito: termos de identidade (gay, lésbica, trans…) e palavras
   com sentido comum (burro, inferno, piranha, veado, pinto…). Nenhuma dependência nova.
@@ -157,7 +157,7 @@ em 2026-11-19 (bloquear ao salvar, lista própria, sem checagem no Supabase).
   dentro de outra palavra ou partido por separadores.
 - **Falsos positivos:** `WORDS` só bloqueia palavras inteiras ("Scunthorpe", "Assassin",
   "Cocktail" passam); `STEMS` (procurados dentro de palavras) são poucos e inequívocos;
-  `ALLOWED_WORDS` é a allowlist. `name-check.test.ts` percorre os nomes de **todas as cartas e
+  `name-check.test.ts` percorre os nomes de **todas as cartas e
   sets** (snapshot local ou a fixture `card-names.json`) e nomes de deck por Champion
   ("Silvie Aggro"…): nenhum pode ser bloqueado.
 - **Limitações (nenhum filtro é perfeito):** não entende contexto nem frases ofensivas feitas de

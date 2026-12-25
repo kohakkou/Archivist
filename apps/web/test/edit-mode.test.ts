@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { EDIT_MODE_KEY, initialEditMode, readEditMode, saveEditMode } from '../src/ui/edit-mode';
-
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, value),
-  };
-}
-
-const broken = {
-  getItem: () => {
-    throw new Error('SecurityError');
-  },
-  setItem: () => {
-    throw new Error('QuotaExceededError');
-  },
-};
+import { brokenStorage, memoryStorage } from './storage';
 
 describe('modo Editar / Visualizar (F01)', () => {
   it('sem preferência salva: Editar', () => {
@@ -47,8 +31,8 @@ describe('modo Editar / Visualizar (F01)', () => {
   });
 
   it('falha do armazenamento não quebra: lê Editar e gravar não lança', () => {
-    expect(readEditMode(broken)).toBe('edit');
-    expect(() => saveEditMode('view', broken)).not.toThrow();
-    expect(initialEditMode(false, broken)).toBe('edit');
+    expect(readEditMode(brokenStorage)).toBe('edit');
+    expect(() => saveEditMode('view', brokenStorage)).not.toThrow();
+    expect(initialEditMode(false, brokenStorage)).toBe('edit');
   });
 });

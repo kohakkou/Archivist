@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { createRootHandler, createWebHandler } from '../src/web';
 
 let dir: string;
-let secret: string;
 
 beforeAll(() => {
   const base = mkdtempSync(join(tmpdir(), 'ga-web-'));
@@ -14,8 +13,7 @@ beforeAll(() => {
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>App</title>');
   writeFileSync(join(dir, 'assets', 'index-abc123.js'), 'console.log("app");'.repeat(50));
   writeFileSync(join(dir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-  secret = join(base, 'segredo.txt');
-  writeFileSync(secret, 'não deve sair');
+  writeFileSync(join(base, 'segredo.txt'), 'não deve sair');
 });
 
 afterAll(() => rmSync(join(dir, '..'), { recursive: true, force: true }));
@@ -61,6 +59,8 @@ describe('frontend estático', () => {
       '/%2e%2e/segredo.txt',
       '/assets/%2e%2e/%2e%2e/segredo.txt',
       '/..%5csegredo.txt',
+      '/..%2fsegredo.txt',
+      '/assets/..%2f..%2fsegredo.txt',
       '/%00index.html',
       '/%E0%A4%A',
     ]) {

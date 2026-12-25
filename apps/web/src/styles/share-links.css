@@ -49,10 +49,6 @@
   margin-top: var(--space-3);
 }
 
-.short-link__more-body p {
-  margin: 0;
-}
-
 .short-link__more .segmented {
   align-self: flex-start;
   margin: 0;

@@ -1,7 +1,4 @@
 import {
-  DeckRepositoryError,
-  EMPTY_QUERY,
-  NameNotAllowedError,
   TIERLIST_DESCRIPTION_MAX_LENGTH,
   TIERLIST_NAME_MAX_LENGTH,
   TIERS_MAX,
@@ -23,7 +20,9 @@ import {
   type TierlistSubject,
 } from '@ga-deckbuilder/core';
 import { messages } from '../../i18n/store';
+import { describeRepositoryError } from '../../i18n/repository-errors';
 import { publishTierlistEvent } from '../../persistence/tierlist-events';
+import { copyName } from '../../lib/copy-name';
 import { newDeckId, nowIso, tierlistRepository } from '../../services';
 
 /**
@@ -55,8 +54,6 @@ export function matchSubject(
     : found;
 }
 
-export const EMPTY_FILTER: TierlistFilter = { query: EMPTY_QUERY, levels: [] };
-
 /** Cria a tierlist já com as cartas do filtro em "Sem tier" (até `BULK_ADD_LIMIT`). */
 export function createNewTierlist(
   name: string,
@@ -71,7 +68,7 @@ export function createNewTierlist(
     subject: { kind, filter },
     now: nowIso(),
   });
-  const { tierlist } = addTierItems(
+  const tierlist = addTierItems(
     created,
     matches.slice(0, BULK_ADD_LIMIT).map((card) => ({ cardId: card.id, name: card.name })),
   );
@@ -85,16 +82,11 @@ export function renameExistingTierlist(tierlist: Tierlist, name: string): Promis
   return save(touchTierlist(renamed, nowIso()), tierlist.revision);
 }
 
-export function copyTierlistName(name: string): string {
-  const suffix = messages().deckList.copySuffix;
-  return name.slice(0, TIERLIST_NAME_MAX_LENGTH - suffix.length) + suffix;
-}
-
 export function duplicateExistingTierlist(tierlist: Tierlist): Promise<Tierlist> {
   return save(
     duplicateTierlist(tierlist, {
       id: newDeckId(),
-      name: copyTierlistName(tierlist.name),
+      name: copyName(tierlist.name, TIERLIST_NAME_MAX_LENGTH),
       now: nowIso(),
     }),
     null,
@@ -116,7 +108,6 @@ export async function deleteTierlist(id: TierlistId): Promise<void> {
 /** Mensagem, no idioma atual, para um erro de operação ou gravação de tierlist. */
 export function describeTierlistError(error: unknown): string {
   const t = messages().tierlists.errors;
-  if (error instanceof NameNotAllowedError) return messages().names.notAllowed[error.field];
   if (error instanceof TierlistOperationError) {
     switch (error.code) {
       case 'invalid-name':
@@ -135,17 +126,5 @@ export function describeTierlistError(error: unknown): string {
         return t.unknownTier;
     }
   }
-  if (error instanceof DeckRepositoryError) {
-    switch (error.kind) {
-      case 'conflict':
-        return error.reason === 'deleted' ? t.deletedElsewhere : t.changedElsewhere;
-      case 'not-writable':
-        return t.notWritable;
-      case 'not-found':
-        return t.notFound;
-      case 'storage':
-        return error.message;
-    }
-  }
-  return error instanceof Error ? error.message : messages().common.unexpectedError;
+  return describeRepositoryError(error, t);
 }

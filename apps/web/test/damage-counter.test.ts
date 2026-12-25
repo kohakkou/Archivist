@@ -20,8 +20,8 @@ import {
   COUNTER_STORAGE_KEY,
   loadCounter,
   saveCounter,
-  type CounterStorage,
 } from '../src/features/damage-counter/counter-storage';
+import type { PrefStorage } from '../src/lib/pref-storage';
 
 const at = (a: number, b: number, names: [string, string] = ['', '']): CounterState => ({
   damage: [a, b],
@@ -60,10 +60,6 @@ describe('segurar: repetição de ±5', () => {
     expect(holdRepeats(HOLD_DELAY_MS + HOLD_INTERVAL_MS - 1)).toBe(1);
     expect(holdRepeats(HOLD_DELAY_MS + HOLD_INTERVAL_MS)).toBe(2);
     expect(holdRepeats(HOLD_DELAY_MS + 3 * HOLD_INTERVAL_MS)).toBe(4);
-  });
-
-  it('atraso e intervalo ajustáveis', () => {
-    expect(holdRepeats(250, 100, 50)).toBe(4);
   });
 
   it('ao soltar: toque vale ±1; depois de repetir, nada a mais', () => {
@@ -113,7 +109,7 @@ describe('nomes', () => {
 /** `localStorage` em memória, com falhas opcionais. */
 function memoryStorage(initial: Record<string, string> = {}, fail: 'get' | 'set' | null = null) {
   const data = new Map(Object.entries(initial));
-  const storage: CounterStorage = {
+  const storage: PrefStorage = {
     getItem: (key) => {
       if (fail === 'get') throw new Error('SecurityError');
       return data.get(key) ?? null;

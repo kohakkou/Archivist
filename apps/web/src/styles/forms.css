@@ -9,8 +9,6 @@
 .app-nav__link {
   color: var(--text-muted);
   text-decoration: none;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
   transition:
     color 0.135s,
     background-color 0.135s;
@@ -23,8 +21,6 @@
 
 .app-nav__link[aria-current='page'] {
   color: var(--text);
-  background: var(--accent-soft);
-  box-shadow: inset 0 -2px 0 var(--accent);
   font-weight: 600;
 }
 
@@ -111,7 +107,6 @@ button:disabled {
   border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow-3);
 }
 
 .modal::backdrop {

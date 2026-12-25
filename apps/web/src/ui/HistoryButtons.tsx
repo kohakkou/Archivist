@@ -29,11 +29,15 @@ export function useUndoShortcuts(undo: () => void, redo: () => void): void {
 }
 
 /** Botões Desfazer/Refazer do cabeçalho dos editores. */
-export function HistoryButtons(props: {
-  readonly canUndo: boolean;
-  readonly canRedo: boolean;
-  readonly onUndo: () => void;
-  readonly onRedo: () => void;
+export function HistoryButtons({
+  editor,
+}: {
+  readonly editor: {
+    readonly canUndo: boolean;
+    readonly canRedo: boolean;
+    readonly undo: () => void;
+    readonly redo: () => void;
+  };
 }) {
   const t = useI18n().m.editor;
   return (
@@ -44,8 +48,8 @@ export function HistoryButtons(props: {
         aria-label={t.undo}
         title={t.undoTitle(UNDO_KEYS)}
         aria-keyshortcuts={IS_APPLE ? 'Meta+Z' : 'Control+Z'}
-        disabled={!props.canUndo}
-        onClick={props.onUndo}
+        disabled={!editor.canUndo}
+        onClick={editor.undo}
       >
         <UndoIcon />
       </button>
@@ -55,8 +59,8 @@ export function HistoryButtons(props: {
         aria-label={t.redo}
         title={t.redoTitle(REDO_KEYS)}
         aria-keyshortcuts={IS_APPLE ? 'Shift+Meta+Z' : 'Control+Shift+Z'}
-        disabled={!props.canRedo}
-        onClick={props.onRedo}
+        disabled={!editor.canRedo}
+        onClick={editor.redo}
       >
         <RedoIcon />
       </button>

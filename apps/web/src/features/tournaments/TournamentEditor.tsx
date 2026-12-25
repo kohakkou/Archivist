@@ -3,6 +3,7 @@ import {
   TOURNAMENT_LIMITS,
   addRound,
   matchRecord,
+  setTournamentDeck,
   moveRound,
   newRound,
   normalizeRound,
@@ -40,6 +41,8 @@ import {
 } from './tournament-actions';
 import { useTournamentList } from './useTournamentList';
 import { useTournamentEditor, type TournamentEditor as Editor } from './useTournamentEditor';
+import { ErrorAlert } from '../../ui/ErrorAlert';
+import { newDeckId } from '../../services';
 
 /** Editor de torneio (`#/tournaments/:id`), com salvamento automático como o deck. */
 export function TournamentEditor({ id }: { readonly id: TournamentId }) {
@@ -49,13 +52,13 @@ export function TournamentEditor({ id }: { readonly id: TournamentId }) {
   const t = m.tournaments;
   useDocumentTitle(
     state.phase === 'ready'
-      ? state.tournament.name
+      ? state.value.name
       : state.phase === 'loading'
         ? t.loadingOne
         : t.notFound,
   );
 
-  if (state.phase === 'ready') return <EditorView tournament={state.tournament} editor={editor} />;
+  if (state.phase === 'ready') return <EditorView tournament={state.value} editor={editor} />;
 
   const texts: Record<Exclude<typeof state.phase, 'ready'>, string> = {
     loading: t.loadingOne,
@@ -197,7 +200,7 @@ function EditorView({
   const startNewRound = () =>
     setDialog({
       kind: 'round',
-      round: newRound(tournament, crypto.randomUUID?.() ?? String(Date.now())),
+      round: newRound(tournament, newDeckId()),
       isNew: true,
     });
 
@@ -227,14 +230,7 @@ function EditorView({
           </p>
         </div>
         <div className="tournament-top__actions">
-          {editable && (
-            <HistoryButtons
-              canUndo={editor.canUndo}
-              canRedo={editor.canRedo}
-              onUndo={undo}
-              onRedo={redo}
-            />
-          )}
+          {editable && <HistoryButtons editor={editor} />}
           <MoreMenu label={t.moreActions} text={m.editor.more}>
             {editable && (
               <button
@@ -250,7 +246,7 @@ function EditorView({
               className="more-menu__item"
               onClick={() => setDialog({ kind: 'export' })}
             >
-              {t.exportButton}
+              {m.editor.export}
             </button>
             <button
               type="button"
@@ -261,7 +257,7 @@ function EditorView({
                   .catch((error: unknown) => setActionError(describeTournamentError(error)))
               }
             >
-              {t.duplicate}
+              {m.deckList.duplicate}
             </button>
             {!storageReadOnly && (
               <button
@@ -287,24 +283,15 @@ function EditorView({
                   navigate({ name: 'tournaments' });
                 }}
               >
-                {t.delete}
+                {m.common.delete}
               </button>
             )}
           </MoreMenu>
         </div>
       </div>
-      <SaveIndicator
-        status={saveStatus}
-        onRetry={editor.retrySave}
-        onReload={editor.reload}
-        onOverwrite={editor.overwrite}
-      />
+      <SaveIndicator editor={editor} />
 
-      {(editor.operationError || actionError) && (
-        <p className="alert alert--error" role="alert">
-          {editor.operationError ?? actionError}
-        </p>
-      )}
+      <ErrorAlert message={editor.operationError ?? actionError} />
       <p className="visually-hidden" aria-live="polite">
         {announce}
       </p>
@@ -379,7 +366,7 @@ function EditorView({
 
       <details className="tournament-stats-details">
         <summary>
-          <h3>{t.statsShow}</h3>
+          <h3>{t.statsTitle}</h3>
         </summary>
         <TournamentStatsView rounds={tournament.rounds} />
       </details>
@@ -388,8 +375,8 @@ function EditorView({
         <button
           type="button"
           className="icon-button"
-          aria-label={t.photoButton}
-          title={t.photoButton}
+          aria-label={t.listTitle}
+          title={t.listTitle}
           onClick={() => {
             const section = document.getElementById('tournament-list-used');
             section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -422,8 +409,8 @@ function EditorView({
         <button
           type="button"
           className="icon-button"
-          aria-label={t.exportButton}
-          title={t.exportButton}
+          aria-label={m.editor.export}
+          title={m.editor.export}
           onClick={() => setDialog({ kind: 'export' })}
         >
           {svg(ICONS.share)}
@@ -681,30 +668,14 @@ function DetailsForm({
         value={tournament.deck?.name ?? ''}
         max={TOURNAMENT_LIMITS.deckName}
         placeholder={t.deckNamePlaceholder}
-        onCommit={(name) =>
-          apply((x) => ({
-            ...x,
-            deck: {
-              deckId: x.deck?.deckId ?? null,
-              champion: x.deck?.champion ?? null,
-              name: name.trim(),
-            },
-          }))
-        }
+        onCommit={(name) => apply((x) => setTournamentDeck(x, { ...(x.deck ?? NO_DECK), name }))}
       />
       <CommitInput
         label={t.deckChampionLabel}
         value={tournament.deck?.champion ?? ''}
         max={TOURNAMENT_LIMITS.championName}
         onCommit={(champion) =>
-          apply((x) => ({
-            ...x,
-            deck: {
-              deckId: x.deck?.deckId ?? null,
-              name: x.deck?.name ?? '',
-              champion: champion.trim() || null,
-            },
-          }))
+          apply((x) => setTournamentDeck(x, { ...(x.deck ?? NO_DECK), champion }))
         }
       />
       <CommitInput
@@ -725,6 +696,8 @@ function DetailsForm({
     </div>
   );
 }
+
+const NO_DECK = { deckId: null, name: '', champion: null };
 
 /** Campo que grava ao sair (ou com Enter); Esc desfaz o que foi digitado. */
 function CommitInput(props: {

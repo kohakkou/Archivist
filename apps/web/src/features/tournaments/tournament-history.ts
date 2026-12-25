@@ -1,5 +1,5 @@
 import type { Tournament } from '@ga-deckbuilder/core';
-import { createHistoryOps, type EditHistory } from '../../lib/edit-history';
+import { createHistoryOps } from '../../lib/edit-history';
 
 /**
  * Desfazer/refazer do editor de torneio (motor em `lib/edit-history.ts`): dados do evento,
@@ -28,5 +28,3 @@ export const tournamentHistory = createHistoryOps<Tournament, Edited>([
   'deck',
   'rounds',
 ]);
-
-export type TournamentHistory = EditHistory<Pick<Tournament, Edited>>;

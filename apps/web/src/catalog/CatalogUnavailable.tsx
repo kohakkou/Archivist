@@ -8,7 +8,7 @@ export function CatalogUnavailable() {
   const { m } = useI18n();
   return (
     <div className="panel" role="alert">
-      <h2>{m.catalog.unavailable}</h2>
+      <h2>{m.catalogStatus.unavailable}</h2>
       {message && <p className="muted">{message}</p>}
       <button type="button" className="button" onClick={reload}>
         {m.common.retry}

@@ -82,7 +82,7 @@ export function CatalogBrowser({ deck, want, binder, compact = false }: CatalogB
   if (!data) {
     return (
       <section className="panel" aria-busy={phase === 'loading'}>
-        <h2>{phase === 'error' ? m.catalog.unavailable : m.catalog.loading}</h2>
+        <h2>{phase === 'error' ? m.catalogStatus.unavailable : m.catalogStatus.loading}</h2>
         {phase === 'loading' && (
           // Ficha pautada se enchendo enquanto o catálogo chega (styles/catalog.css).
           <div className="ruled-loading" aria-hidden="true">

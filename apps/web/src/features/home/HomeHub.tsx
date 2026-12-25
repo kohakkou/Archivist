@@ -13,7 +13,7 @@ import {
 } from '@ga-deckbuilder/core';
 import { useAccount } from '../../account/account';
 import { callNumber, championLine } from '../decks/call-number';
-import { useCatalogContext } from '../../catalog/CatalogContext';
+import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { routeHref, type Route } from '../../routing';
 import { BannerArt } from '../../ui/BannerArt';
@@ -192,20 +192,24 @@ function HubRow(props: {
   );
 }
 
+/** Arte da primeira carta conhecida, na edição escolhida. */
+function firstCardImage(
+  entries: readonly { readonly cardId: string; readonly editionId: string | null }[],
+  data: CatalogData | null,
+): string | null {
+  for (const entry of entries) {
+    const card = data?.byId.get(entry.cardId);
+    if (!card || !data) continue;
+    const edition = card.editions.find((e) => e.id === entry.editionId) ?? getDefaultEdition(card);
+    return editionImageUrl(data.imageBaseUrl, edition);
+  }
+  return null;
+}
+
 function HubWantlist({ wantlist }: { readonly wantlist: Wantlist }) {
   const { data } = useCatalogContext();
   const { m } = useI18n();
-  const first = wantlist.entries
-    .map((e) => ({ e, card: data?.byId.get(e.cardId) }))
-    .find((x) => x.card);
-  const imageUrl =
-    first?.card && data
-      ? editionImageUrl(
-          data.imageBaseUrl,
-          first.card.editions.find((ed) => ed.id === first.e.editionId) ??
-            getDefaultEdition(first.card),
-        )
-      : null;
+  const imageUrl = firstCardImage(wantlist.entries, data);
   return (
     <HubRow
       href={routeHref({ name: 'wantlist', id: wantlist.id })}
@@ -220,17 +224,7 @@ function HubWantlist({ wantlist }: { readonly wantlist: Wantlist }) {
 function HubBinder({ binder }: { readonly binder: Binder }) {
   const { data } = useCatalogContext();
   const { m } = useI18n();
-  const first = binder.entries
-    .map((e) => ({ e, card: data?.byId.get(e.cardId) }))
-    .find((x) => x.card);
-  const imageUrl =
-    first?.card && data
-      ? editionImageUrl(
-          data.imageBaseUrl,
-          first.card.editions.find((ed) => ed.id === first.e.editionId) ??
-            getDefaultEdition(first.card),
-        )
-      : null;
+  const imageUrl = firstCardImage(binder.entries, data);
   return (
     <HubRow
       href={routeHref({ name: 'binder', id: binder.id })}

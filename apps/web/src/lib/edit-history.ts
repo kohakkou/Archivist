@@ -16,12 +16,9 @@ export interface EditHistory<C> {
 export const EMPTY_HISTORY: EditHistory<never> = { past: [], future: [] };
 
 /** Passos guardados; os mais antigos são descartados. */
-export const HISTORY_LIMIT = 100;
+const HISTORY_LIMIT = 100;
 
 export interface HistoryOps<T, C> {
-  contentOf(value: T): C;
-  /** As operações do domínio devolvem objetos novos só no que muda: basta comparar referências. */
-  contentChanged(before: T, after: T): boolean;
   /** Registra uma edição. Sem mudança de conteúdo, o histórico fica igual. */
   record(history: EditHistory<C>, before: T, after: T, limit?: number): EditHistory<C>;
   /** Volta um passo; `null` quando não há o que desfazer. */
@@ -39,10 +36,9 @@ export function createHistoryOps<T, K extends keyof T>(
     for (const key of keys) content[key] = value[key];
     return content;
   };
+  // As operações do domínio devolvem objetos novos só no que muda: basta comparar referências.
   const contentChanged = (before: T, after: T) => keys.some((key) => before[key] !== after[key]);
   return {
-    contentOf,
-    contentChanged,
     record(history, before, after, limit = HISTORY_LIMIT) {
       if (!contentChanged(before, after)) return history;
       const past = [...history.past, contentOf(before)];

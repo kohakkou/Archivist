@@ -9,18 +9,14 @@ export function callNumber(
   deck: Pick<Deck, 'id' | 'format'>,
   champion: string | undefined,
 ): string {
-  return shelfMark(deck.format.slice(0, 3).toUpperCase(), deck.id, champion);
+  return listCallNumber(deck.format.slice(0, 3).toUpperCase(), deck.id, champion);
 }
 
 /**
  * O mesmo número de chamada nas fichas de wantlist, Binder e tierlist: o código da coleção
  * (`m.deckList.callCodes`), a primeira palavra do nome e o número estável derivado do id.
  */
-export function listCallNumber(code: string, id: string, name: string): string {
-  return shelfMark(code, id, name);
-}
-
-function shelfMark(code: string, id: string, word: string | undefined): string {
+export function listCallNumber(code: string, id: string, word: string | undefined): string {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   const first = (word?.split(/[\s,]+/)[0] ?? '').toUpperCase().slice(0, 8);

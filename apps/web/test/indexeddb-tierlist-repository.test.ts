@@ -11,12 +11,8 @@ import {
 import { IndexedDbDeckRepository } from '../src/persistence/indexeddb-deck-repository';
 import { IndexedDbTierlistRepository } from '../src/persistence/indexeddb-tierlist-repository';
 import { IndexedDbWantlistRepository } from '../src/persistence/indexeddb-wantlist-repository';
-import {
-  SYNC_BASES_STORE,
-  USER_DB_NAME,
-  USER_DB_VERSION,
-  createUserDbOpener,
-} from '../src/persistence/user-db';
+import { SYNC_BASES_STORE, USER_DB_VERSION, createUserDbOpener } from '../src/persistence/user-db';
+import { USER_STORES, seedUserDb } from './seed-user-db';
 
 const NOW = '2026-11-24T00:00:00.000Z';
 // Carta real (packages/core/test/fixtures/catalog-cards.json).
@@ -31,7 +27,7 @@ const tierlist = moveTierItem(
       now: NOW,
     }),
     [SPIRIT],
-  ).tierlist,
+  ),
   SPIRIT.cardId,
   't1',
 );
@@ -74,31 +70,19 @@ describe('atualização do banco do usuário (v3 → v4)', () => {
     const wants = { ...createWantlist({ id: 'w1', name: 'Trocas', now: NOW }), revision: 5 };
     const base = { userId: 'u1', kind: 'deck', id: 'd1', version: 3, revision: 2 };
     // Banco como a versão 3 do app o deixava.
-    await new Promise<void>((resolve, reject) => {
-      const request = factory.open(USER_DB_NAME, 3);
-      request.onupgradeneeded = () => {
-        const db = request.result;
+    await seedUserDb(
+      factory,
+      3,
+      (db) => {
         db.createObjectStore('decks', { keyPath: 'id' });
         db.createObjectStore('wantlists', { keyPath: 'id' });
         db.createObjectStore(SYNC_BASES_STORE, { keyPath: ['userId', 'kind', 'id'] }).createIndex(
           'userId',
           'userId',
         );
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        const tx = db.transaction(['decks', 'wantlists', SYNC_BASES_STORE], 'readwrite');
-        tx.objectStore('decks').put(deck);
-        tx.objectStore('wantlists').put(wants);
-        tx.objectStore(SYNC_BASES_STORE).put(base);
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onerror = () => reject(tx.error);
-      };
-      request.onerror = () => reject(request.error);
-    });
+      },
+      { decks: deck, wantlists: wants, [SYNC_BASES_STORE]: base },
+    );
 
     const open = createUserDbOpener({ factory });
     expect(await new IndexedDbDeckRepository({ open }).get('d1')).toEqual({ kind: 'deck', deck });
@@ -109,15 +93,7 @@ describe('atualização do banco do usuário (v3 → v4)', () => {
     expect(await new IndexedDbTierlistRepository({ open }).list()).toEqual([]);
     const db = await open();
     expect(db.version).toBe(USER_DB_VERSION);
-    expect([...db.objectStoreNames].sort()).toEqual([
-      'binders',
-      'decks',
-      'syncBases',
-      'tierlists',
-      'tournamentPhotos',
-      'tournaments',
-      'wantlists',
-    ]);
+    expect([...db.objectStoreNames].sort()).toEqual(USER_STORES);
     const kept = await new Promise((resolve) => {
       const request = db.transaction(SYNC_BASES_STORE).objectStore(SYNC_BASES_STORE).getAll();
       request.onsuccess = () => resolve(request.result);

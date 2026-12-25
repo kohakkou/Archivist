@@ -64,7 +64,7 @@ export const CARD_RATIO = 7 / 5; // imagens oficiais 500×700
  */
 export interface Palette {
   readonly bg: string;
-  /** Aguadas do fundo: dourada no alto, lavanda embaixo (`--wash-gold`, `--wash-iris`). */
+  /** Aguadas do fundo: dourada no alto, lavanda embaixo (a dourada é a `--wash-gold` do site). */
   readonly washGold: string;
   readonly washIris: string;
   /** Filete interno das molduras e nervuras (`--ornament`). */
@@ -77,7 +77,6 @@ export interface Palette {
   readonly text: string;
   readonly muted: string;
   readonly accent: string;
-  readonly accentSoft: string;
   readonly accentLine: string;
   readonly ok: string;
   readonly okSoft: string;
@@ -102,7 +101,6 @@ export const PALETTES: Readonly<Record<ImageTheme, Palette>> = {
     text: '#ece6d6',
     muted: '#a9a293',
     accent: '#d9b867',
-    accentSoft: 'rgba(217, 184, 103, 0.14)',
     accentLine: 'rgba(217, 184, 103, 0.45)',
     ok: '#5ccb97',
     okSoft: 'rgba(92, 203, 151, 0.14)',
@@ -123,7 +121,6 @@ export const PALETTES: Readonly<Record<ImageTheme, Palette>> = {
     text: '#211e18',
     muted: '#5b5547',
     accent: '#785b0e',
-    accentSoft: 'rgba(120, 91, 14, 0.11)',
     accentLine: 'rgba(120, 91, 14, 0.4)',
     ok: '#167347',
     okSoft: 'rgba(22, 115, 71, 0.1)',
@@ -374,7 +371,7 @@ export const SECTION_TITLE_H = 49;
 
 /**
  * Título de seção como as zonas do editor: nome na serifa de leitura, contagem dourada à
- * direita e um filete embaixo, de ponta a ponta. Devolve onde o texto do título termina.
+ * direita e um filete embaixo, de ponta a ponta.
  */
 export function drawSectionTitle(
   ctx: CanvasRenderingContext2D,
@@ -382,7 +379,7 @@ export function drawSectionTitle(
   u: number,
   fonts: ImageFonts,
   colors: Palette,
-): number {
+): void {
   const midY = y + 19 * u;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'right';
@@ -397,10 +394,8 @@ export function drawSectionTitle(
   ctx.fillStyle = colors.text;
   const shown = fitText(ctx, label, w - countW, 26 * u, 400, fonts.heading, 18 * u);
   ctx.fillText(shown, x, midY);
-  const end = x + ctx.measureText(shown).width;
   ctx.fillStyle = colors.border;
   ctx.fillRect(x, y + 38 * u, w, Math.max(1, 1.25 * u));
-  return end;
 }
 
 /** Nervura de lombada: dois traços finos entre números, como nas fichas do site. */

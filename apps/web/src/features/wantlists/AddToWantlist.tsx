@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import {
   WANT_NOTE_MAX_LENGTH,
   WANT_QUANTITY_MAX,
@@ -10,15 +10,10 @@ import {
 import { useI18n } from '../../i18n/store';
 import { describeWantlistError } from '../../i18n/wantlist-errors';
 import { routeHref } from '../../routing';
+import { AddToRecordForm } from '../../ui/AddToRecordForm';
 import { addCardToWantlist } from './wantlist-actions';
-import {
-  UNPICKED,
-  WantlistPicker,
-  pickerTarget,
-  rememberWantlist,
-  useSavedWantlists,
-  type PickerValue,
-} from './WantlistPicker';
+import { WantlistPicker, useSavedWantlists } from './WantlistPicker';
+import { UNPICKED, pickerTarget, rememberPicked, type PickerValue } from '../../ui/RecordPicker';
 
 /**
  * Como o detalhe da carta adiciona à wantlist:
@@ -41,6 +36,9 @@ export type WantAddMode =
       ) => boolean;
     };
 
+/** O jogador escolhe a wantlist salva. */
+export const WANT_PICK: WantAddMode = { kind: 'pick' };
+
 interface AddToWantlistProps {
   readonly card: CatalogCard;
   /** Edição em exibição no diálogo: a "esta versão" do formulário. */
@@ -53,65 +51,44 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
   const { m } = useI18n();
   const t = m.wantAdd;
   const [specific, setSpecific] = useState(false);
-  const [quantity, setQuantity] = useState(1);
-  const [note, setNote] = useState('');
   const [picker, setPicker] = useState<PickerValue>(UNPICKED);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<
-    | { kind: 'added'; text: string; id: string | null }
-    | { kind: 'error'; text: string }
-    | { kind: 'refused' }
-    | null
-  >(null);
   const saved = useSavedWantlists();
-  const ids = { quantity: useId(), note: useId(), version: useId() };
+  const versionName = useId();
   const editionId = specific && edition ? edition.id : null;
   const versionLabel = edition ? `${edition.set.prefix} #${edition.collectorNumber}` : null;
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setResult(null);
+  const add = async (quantity: number, note: string) => {
     if (mode.kind === 'fixed') {
-      if (mode.onAdd(card, editionId, quantity, note)) {
-        setResult({ kind: 'added', text: t.added(quantity, card.name, mode.name), id: null });
-      } else setResult({ kind: 'refused' });
-      return;
+      return mode.onAdd(card, editionId, quantity, note) ? { name: mode.name, href: null } : null;
     }
-    setBusy(true);
-    try {
-      const wantlist = await addCardToWantlist(
-        pickerTarget(picker, t.defaultName),
-        { cardId: card.id, name: card.name, editionId },
-        quantity,
-        note,
-      );
-      rememberWantlist(wantlist.id);
-      setPicker({
-        id: wantlist.id,
-        newName: '',
-        label: t.option(wantlist.name, countWants(wantlist)),
-      });
-      setResult({
-        kind: 'added',
-        text: t.added(quantity, card.name, wantlist.name),
-        id: wantlist.id,
-      });
-    } catch (error) {
-      setResult({ kind: 'error', text: describeWantlistError(error) });
-    } finally {
-      setBusy(false);
-    }
+    const target = pickerTarget(picker, m.wantlists.untitled);
+    const input = { cardId: card.id, name: card.name, editionId };
+    const wantlist = await addCardToWantlist(target, input, quantity, note);
+    rememberPicked('wantlist', wantlist.id);
+    const label = t.option(wantlist.name, countWants(wantlist));
+    setPicker({ id: wantlist.id, newName: '', label });
+    return { name: wantlist.name, href: routeHref({ name: 'wantlist', id: wantlist.id }) };
   };
 
   return (
-    <form className="want-add" onSubmit={(e) => void submit(e)} aria-label={t.formLabel}>
+    <AddToRecordForm
+      className="want-add"
+      texts="wantAdd"
+      cardName={card.name}
+      fixed={mode.kind === 'fixed'}
+      maxQuantity={WANT_QUANTITY_MAX}
+      noteMaxLength={WANT_NOTE_MAX_LENGTH}
+      refusal={mode.kind === 'fixed' ? mode.error : null}
+      onAdd={add}
+      describeError={describeWantlistError}
+    >
       {mode.kind === 'pick' && (
         <WantlistPicker
           ready={saved.phase !== 'loading'}
           wantlists={saved.wantlists}
           value={picker}
           onChange={setPicker}
-          newNamePlaceholder={t.defaultName}
+          newNamePlaceholder={m.wantlists.untitled}
         />
       )}
       <fieldset className="want-add__version">
@@ -119,7 +96,7 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
         <label className="checkbox">
           <input
             type="radio"
-            name={ids.version}
+            name={versionName}
             checked={!specific}
             onChange={() => setSpecific(false)}
           />
@@ -129,7 +106,7 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
           <label className="checkbox">
             <input
               type="radio"
-              name={ids.version}
+              name={versionName}
               checked={specific}
               onChange={() => setSpecific(true)}
             />
@@ -138,68 +115,6 @@ export function AddToWantlist({ card, edition, mode }: AddToWantlistProps) {
         )}
         {card.editions.length > 1 && <p className="muted small">{t.versionHint}</p>}
       </fieldset>
-      <div className="want-add__row">
-        <div className="field want-add__qty">
-          <label className="field__label" htmlFor={ids.quantity}>
-            {t.quantity}
-          </label>
-          <input
-            id={ids.quantity}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={WANT_QUANTITY_MAX}
-            value={quantity}
-            onChange={(e) => {
-              const n = Math.trunc(Number(e.target.value));
-              setQuantity(Number.isFinite(n) ? Math.min(WANT_QUANTITY_MAX, Math.max(1, n)) : 1);
-            }}
-          />
-        </div>
-        <div className="field field--grow">
-          <label className="field__label" htmlFor={ids.note}>
-            {t.note}
-          </label>
-          <input
-            id={ids.note}
-            type="text"
-            value={note}
-            maxLength={WANT_NOTE_MAX_LENGTH}
-            placeholder={t.notePlaceholder}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </div>
-      </div>
-      <div className="want-add__actions">
-        <button type="submit" className="button" disabled={busy}>
-          {mode.kind === 'fixed' ? t.submitFixed : t.submit}
-        </button>
-        <span className="small" role="status">
-          {result?.kind === 'added' && (
-            <>
-              {result.text}{' '}
-              {result.id && (
-                <a
-                  className="button button--ghost button--compact"
-                  href={routeHref({ name: 'wantlist', id: result.id })}
-                >
-                  {t.open}
-                </a>
-              )}
-            </>
-          )}
-        </span>
-      </div>
-      {result?.kind === 'refused' && mode.kind === 'fixed' && mode.error && (
-        <p className="alert alert--error" role="alert">
-          {mode.error}
-        </p>
-      )}
-      {result?.kind === 'error' && (
-        <p className="alert alert--error small" role="alert">
-          {result.text}
-        </p>
-      )}
-    </form>
+    </AddToRecordForm>
   );
 }

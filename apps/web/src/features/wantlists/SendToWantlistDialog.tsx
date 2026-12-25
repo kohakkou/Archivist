@@ -14,14 +14,9 @@ import { routeHref } from '../../routing';
 import { Modal } from '../../ui/Modal';
 import { displayZones } from '../deck-editor/zone-targeting';
 import { sendDeckToWantlist, sendMissingToWantlist } from './wantlist-actions';
-import {
-  UNPICKED,
-  WantlistPicker,
-  pickerTarget,
-  rememberWantlist,
-  useSavedWantlists,
-  type PickerValue,
-} from './WantlistPicker';
+import { WantlistPicker, useSavedWantlists } from './WantlistPicker';
+import { UNPICKED, pickerTarget, rememberPicked, type PickerValue } from '../../ui/RecordPicker';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /** Zonas pessoais: fora da seleção inicial. */
 const PERSONAL_ZONES: readonly ZoneId[] = ['tokens', 'maybeboard'];
@@ -91,7 +86,7 @@ function SendForm({
             wantlist: r.wantlist,
             text: t.done(r.changed, r.wantlist.name),
           }));
-      rememberWantlist(wantlist.id);
+      rememberPicked('wantlist', wantlist.id);
       setPicker({
         id: wantlist.id,
         newName: '',
@@ -153,11 +148,7 @@ function SendForm({
         {t.keepEditions}
       </label>
       <p className="muted small">{collection ? t.missingNote : t.maxNote}</p>
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       {done && (
         <p className="alert small" role="status">
           {done.text}{' '}
@@ -165,7 +156,7 @@ function SendForm({
             className="button button--ghost button--compact"
             href={routeHref({ name: 'wantlist', id: done.id })}
           >
-            {t.open}
+            {m.wantAdd.open}
           </a>
         </p>
       )}

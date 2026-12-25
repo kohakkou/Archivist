@@ -2,7 +2,6 @@
 
 export interface VercelConfig {
   readonly outputDirectory: string;
-  readonly buildCommand: string;
   readonly rewrites: readonly { readonly source: string; readonly destination: string }[];
   readonly headers: readonly {
     readonly source: string;

@@ -12,14 +12,8 @@
  * consultar o Supabase a cada mensagem de uma mesma conversa.
  */
 
-export interface VerifiedToken {
-  readonly userId: string;
-  /** App conectado que recebeu o token (declaração `client_id`). */
-  readonly clientId: string;
-}
-
-/** `null` = token inválido, expirado ou não emitido para um app conectado. */
-export type TokenVerifier = (token: string) => Promise<VerifiedToken | null>;
+/** `false` = token inválido, expirado ou não emitido para um app conectado. */
+export type TokenVerifier = (token: string) => Promise<boolean>;
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -58,33 +52,32 @@ export function createSupabaseTokenVerifier(options: {
   const doFetch: Fetch = options.fetch ?? ((input, init) => fetch(input, init));
   const now = options.now ?? Date.now;
   const base = options.url.replace(/\/+$/, '');
-  const cache = new Map<string, { value: VerifiedToken; until: number }>();
+  const cache = new Map<string, number>();
 
   return async (token) => {
-    const cached = cache.get(token);
-    if (cached && cached.until > now()) return cached.value;
+    const until = cache.get(token);
+    if (until && until > now()) return true;
     cache.delete(token);
 
     const claims = jwtClaims(token);
     const clientId = claims?.['client_id'];
     const exp = claims?.['exp'];
-    if (typeof clientId !== 'string' || clientId === '') return null;
-    if (typeof exp !== 'number' || exp * 1000 <= now()) return null;
+    if (typeof clientId !== 'string' || clientId === '') return false;
+    if (typeof exp !== 'number' || exp * 1000 <= now()) return false;
 
     const response = await doFetch(`${base}/auth/v1/user`, {
       method: 'GET',
       headers: { apikey: options.publishableKey, authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(options.timeoutMs ?? 5000),
     });
-    if (response.status === 401 || response.status === 403) return null;
+    if (response.status === 401 || response.status === 403) return false;
     if (!response.ok) throw new Error(`auth/v1/user: HTTP ${response.status}`);
     const user = (await response.json()) as { id?: unknown };
-    if (typeof user.id !== 'string' || user.id !== claims?.['sub']) return null;
+    if (typeof user.id !== 'string' || user.id !== claims?.['sub']) return false;
 
-    const value: VerifiedToken = { userId: user.id, clientId };
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-    cache.set(token, { value, until: Math.min(now() + CACHE_MS, exp * 1000) });
-    return value;
+    cache.set(token, Math.min(now() + CACHE_MS, exp * 1000));
+    return true;
   };
 }
 

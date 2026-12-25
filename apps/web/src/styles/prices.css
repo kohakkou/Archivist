@@ -195,14 +195,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.want-price .price-note + .price-note {
-  margin-top: var(--space-1);
-}
-
-.want-price .price-card__foot {
-  margin-top: var(--space-2);
-}
-
 .want-entry__price-line {
   margin: 0;
 }

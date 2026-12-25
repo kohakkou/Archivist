@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../i18n/store';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** Endereço antigo do site: só nele o bloqueio aparece. */
 export const OLD_HOST = 'archivist-ga.vercel.app';
@@ -35,7 +36,7 @@ function MovedBlocker() {
     try {
       const [{ buildFullBackup }, { download: save }] = await Promise.all([
         import('../features/backup/full-backup-io'),
-        import('../features/export/export-ui'),
+        import('../features/export/download'),
       ]);
       const built = await buildFullBackup();
       save(built.blob, built.fileName);
@@ -73,7 +74,7 @@ function MovedBlocker() {
             disabled={state === 'running'}
             onClick={() => void download()}
           >
-            {state === 'running' ? t.downloading : t.download}
+            {state === 'running' ? m.backup.downloading : m.backup.download}
           </button>
           <a className="button button--secondary" href={`${NEW_ORIGIN}/#/backup`}>
             {t.open}
@@ -82,11 +83,7 @@ function MovedBlocker() {
         <div className="moved-blocker__status" role="status" aria-live="polite">
           {state === 'done' && <p>{t.downloaded}</p>}
         </div>
-        {state === 'error' && (
-          <p className="alert alert--error" role="alert">
-            {t.downloadFailed}
-          </p>
-        )}
+        <ErrorAlert message={state === 'error' && m.backup.downloadFailed} />
       </div>
     </dialog>
   );

@@ -48,6 +48,7 @@
  */
 .deck-summary {
   border: 1px solid var(--border);
+  container-type: inline-size;
   margin-bottom: var(--space-3);
 }
 
@@ -226,10 +227,6 @@
 }
 
 /* Com pouca largura (o deck ao lado da busca), a coleção desce para uma linha própria. */
-.deck-summary {
-  container-type: inline-size;
-}
-
 @container (max-width: 720px) {
   .deck-summary__bar:has(.deck-summary__item--collection) {
     flex-wrap: wrap;

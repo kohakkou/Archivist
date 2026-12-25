@@ -13,10 +13,8 @@
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-contrast);
-  border-radius: var(--radius-sm);
   padding: var(--space-1) var(--space-4);
   min-height: var(--control-h);
-  box-shadow: var(--shadow-1);
   transition:
     background-color 0.135s,
     border-color 0.135s,
@@ -52,7 +50,6 @@
   background: transparent;
   border-color: transparent;
   color: var(--text-muted);
-  box-shadow: none;
   min-height: var(--control-h-sm);
   padding: var(--space-1) var(--space-3);
   font-size: var(--control-font-sm);
@@ -110,9 +107,6 @@ input[type='search'],
 input[type='text'],
 input[type='email'],
 input[type='number'],
-input[type='url'],
-input[type='tel'],
-input[type='password'],
 input[type='date'],
 textarea,
 select {
@@ -134,9 +128,6 @@ input[type='search']:hover,
 input[type='text']:hover,
 input[type='email']:hover,
 input[type='number']:hover,
-input[type='url']:hover,
-input[type='tel']:hover,
-input[type='password']:hover,
 input[type='date']:hover,
 textarea:hover,
 select:hover {
@@ -148,9 +139,6 @@ input[type='search']:focus,
 input[type='text']:focus,
 input[type='email']:focus,
 input[type='number']:focus,
-input[type='url']:focus,
-input[type='tel']:focus,
-input[type='password']:focus,
 input[type='date']:focus,
 textarea:focus,
 select:focus {
@@ -272,9 +260,6 @@ input[type='radio'] {
   border-radius: 999px;
   padding: 4px 12px;
   min-height: var(--control-h-sm);
-  transition:
-    background-color 0.135s,
-    border-color 0.135s;
 }
 
 .chip:hover {
@@ -295,8 +280,6 @@ input[type='radio'] {
   margin-bottom: var(--space-2);
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
 }
 
 .segmented__item {
@@ -307,13 +290,11 @@ input[type='radio'] {
   font-size: var(--control-font-sm);
   cursor: pointer;
   border: none;
-  border-radius: 6px;
   background: transparent;
   color: var(--text);
   padding: 4px 12px;
   /* Trilho (3 px de respiro e 1 px de borda) + item = altura de um botão. */
   min-height: calc(var(--control-h) - 8px);
-  transition: background-color 0.135s;
 }
 
 .segmented__item[aria-checked='true'] {
@@ -322,13 +303,4 @@ input[type='radio'] {
 
 .segmented__item:hover:not(:disabled) {
   background: var(--surface-3);
-}
-
-/* Item escolhido: "pílula" elevada em vez de sublinhado. */
-.segmented .segmented__item[aria-checked='true'] {
-  background: var(--surface);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 0 0 1px var(--accent-line);
-  color: var(--text);
 }

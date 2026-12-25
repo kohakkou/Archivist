@@ -14,8 +14,8 @@ import { closeFeedback, openFeedback } from './features/feedback/feedback-store'
 import { MovedNotice } from './pwa/MovedNotice';
 import { UpdateToast } from './pwa/UpdateToast';
 import { ImportDeck } from './features/import/ImportDeck';
-import type { WantAddMode } from './features/wantlists/AddToWantlist';
-import type { BinderAddMode } from './features/binders/AddToBinder';
+import { WANT_PICK } from './features/wantlists/AddToWantlist';
+import { BINDER_PICK } from './features/binders/AddToBinder';
 import { WantlistEditor } from './features/wantlists/WantlistEditor';
 import { WantlistList } from './features/wantlists/WantlistList';
 import { parseRoute, routeHref, useHash, type Route } from './routing';
@@ -72,11 +72,6 @@ const SharedTierlist = lazyNamed(
   () => import('./features/tierlists/SharedTierlist'),
   'SharedTierlist',
 );
-
-/** No catálogo, o detalhe da carta adiciona a uma wantlist salva. */
-const WANT_PICK: WantAddMode = { kind: 'pick' };
-/** E a um binder salvo (coleção pessoal). */
-const BINDER_PICK: BinderAddMode = { kind: 'pick' };
 
 export function App() {
   const route = parseRoute(useHash());

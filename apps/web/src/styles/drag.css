@@ -1,8 +1,4 @@
 /* ---------- Arrastar e soltar no editor (card-drag.ts) ---------- */
-.deck-drag-hint {
-  margin: 0 0 var(--space-2);
-}
-
 .deck-zone[data-drop] {
   border-radius: var(--radius);
   outline: 2px dashed transparent;
@@ -45,25 +41,11 @@
   cursor: grab;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .deck-zone[data-drop] {
-    transition: none;
-  }
-}
-
 /* Botão compacto: ações dentro de textos, avisos e cabeçalhos (antes eram links sublinhados). */
 .button--compact {
   min-height: var(--control-h-sm);
   padding: var(--space-1) var(--space-3);
   font-size: var(--control-font-sm);
-}
-
-a.button--ghost {
-  color: var(--text-muted);
-}
-
-a.button--ghost:hover {
-  color: var(--text);
 }
 
 .more-menu__item--danger {

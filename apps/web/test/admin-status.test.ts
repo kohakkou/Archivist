@@ -23,14 +23,13 @@ describe('createAdminStatusStore', () => {
       calls++;
       return true;
     });
-    expect(store.get('u1')).toBe(false); // ainda sem resposta: esconde
+    expect(store.status('u1')).not.toBe('yes'); // ainda sem resposta: esconde
     store.check('u1');
     store.check('u1');
     await tick();
     store.check('u1');
     expect(calls).toBe(1);
-    expect(store.get('u1')).toBe(true);
-    expect(store.get(null)).toBe(false);
+    expect(store.status('u1')).toBe('yes');
   });
 
   it('status: pending enquanto pergunta, depois yes ou no; outra conta volta a pending', async () => {
@@ -51,7 +50,7 @@ describe('createAdminStatusStore', () => {
     const store = createAdminStatusStore(() => Promise.reject(new Error('offline')));
     store.check('u1');
     await tick();
-    expect(store.get('u1')).toBe(false);
+    expect(store.status('u1')).toBe('no');
   });
 
   it('sair esquece; outra conta pergunta de novo e não herda a resposta', async () => {
@@ -64,14 +63,14 @@ describe('createAdminStatusStore', () => {
     });
     store.check('admin');
     await tick();
-    expect(store.get('admin')).toBe(true);
+    expect(store.status('admin')).toBe('yes');
     store.clear();
-    expect(store.get('admin')).toBe(false);
+    expect(store.status('admin')).not.toBe('yes');
     next = 'comum';
     store.check('comum');
     await tick();
-    expect(store.get('comum')).toBe(false);
-    expect(store.get('admin')).toBe(false);
+    expect(store.status('comum')).not.toBe('yes');
+    expect(store.status('admin')).not.toBe('yes');
     expect(asked).toEqual(['admin', 'comum']);
   });
 
@@ -88,7 +87,7 @@ describe('createAdminStatusStore', () => {
     store.clear();
     first(true);
     await tick();
-    expect(store.get('admin')).toBe(false);
+    expect(store.status('admin')).not.toBe('yes');
   });
 
   it('avisa os ouvintes quando a resposta chega', async () => {

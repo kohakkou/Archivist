@@ -11,6 +11,7 @@ import { IndexedDbDeckRepository } from '../src/persistence/indexeddb-deck-repos
 import { IndexedDbWantlistRepository } from '../src/persistence/indexeddb-wantlist-repository';
 import { IndexedDbSyncBaseStore } from '../src/persistence/sync-base-store';
 import { createUserDbOpener, USER_DB_NAME } from '../src/persistence/user-db';
+import { USER_STORES } from './seed-user-db';
 
 const NOW = '2026-11-18T00:00:00.000Z';
 
@@ -42,15 +43,7 @@ describe('IndexedDbSyncBaseStore', () => {
     const open = createUserDbOpener({ factory });
     expect(await new IndexedDbDeckRepository({ open }).get('d1')).toEqual({ kind: 'deck', deck });
     const db = await open();
-    expect([...db.objectStoreNames].sort()).toEqual([
-      'binders',
-      'decks',
-      'syncBases',
-      'tierlists',
-      'tournamentPhotos',
-      'tournaments',
-      'wantlists',
-    ]);
+    expect([...db.objectStoreNames].sort()).toEqual(USER_STORES);
   });
 
   it('grava, lista por conta e exclui', async () => {

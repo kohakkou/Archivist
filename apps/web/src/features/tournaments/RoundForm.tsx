@@ -16,6 +16,7 @@ import {
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { ChampionTile, championsByName } from './ChampionTile';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /** Tipo escolhido na primeira etapa (spec 09 + redesign de 2026-11-28). */
 export type RoundKind = 'swiss' | 'playoff' | 'bye' | 'noShow';
@@ -261,7 +262,8 @@ function KindStep(props: {
   readonly onPick: (kind: RoundKind) => void;
   readonly onCancel: () => void;
 }) {
-  const t = useI18n().m.tournaments;
+  const { m } = useI18n();
+  const t = m.tournaments;
   return (
     <div className="round-kind">
       <p className="muted round-kind__hint">{t.roundTypeHint}</p>
@@ -292,7 +294,7 @@ function KindStep(props: {
       </div>
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={props.onCancel}>
-          {t.cancel}
+          {m.common.cancel}
         </button>
       </div>
     </div>
@@ -402,8 +404,8 @@ export function RoundForm(props: {
                     ['unknown', t.dontRemember],
                   ]
                 : [
-                    ['yes', t.startFirstOption, 'neutral'],
-                    ['no', t.startSecondOption, 'neutral'],
+                    ['yes', t.startBadge.first, 'neutral'],
+                    ['no', t.startBadge.second, 'neutral'],
                     ['unknown', t.dontRemember],
                   ]
             }
@@ -517,11 +519,7 @@ export function RoundForm(props: {
         </div>
       </details>
 
-      {props.error && (
-        <p className="alert alert--error" role="alert">
-          {props.error}
-        </p>
-      )}
+      <ErrorAlert message={props.error} />
       <div className="form-actions round-form__actions">
         {props.onDelete && (
           <button
@@ -555,7 +553,7 @@ export function RoundForm(props: {
           </>
         )}
         <button type="button" className="button button--secondary" onClick={props.onCancel}>
-          {t.cancel}
+          {m.common.cancel}
         </button>
         <button type="submit" className="button" disabled={scoreError !== null}>
           {t.saveRound}

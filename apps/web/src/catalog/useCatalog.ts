@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadCatalog, type CatalogSnapshot } from '@ga-deckbuilder/core';
+import { loadVersioned, type CatalogSnapshot } from '@ga-deckbuilder/core';
 import { catalogCache, catalogRemote } from '../services';
 import { messages } from '../i18n/store';
 import { CatalogRemoteError } from './server-remote';
@@ -50,7 +50,7 @@ export function useCatalog(): CatalogState & { reload: () => void } {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     setState((prev) => ({ ...prev, phase: 'loading' }));
 
-    loadCatalog({
+    loadVersioned({
       cache: catalogCache,
       remote: catalogRemote,
       signal: controller.signal,

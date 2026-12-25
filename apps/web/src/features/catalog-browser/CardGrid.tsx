@@ -140,10 +140,8 @@ export function CardGrid({
           </button>
         </div>
       ) : (
-        results.length > 0 && (
-          // Fim da lista: um cul-de-lampe, o ornamento de fim de capítulo (styles/catalog.css).
-          <div className="card-grid__end" aria-hidden="true" />
-        )
+        // Fim da lista: um cul-de-lampe, o ornamento de fim de capítulo (styles/catalog.css).
+        <div className="card-grid__end" aria-hidden="true" />
       )}
     </>
   );

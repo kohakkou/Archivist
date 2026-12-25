@@ -14,10 +14,7 @@ export const STATIC_CATALOG_FILES = {
 } as const;
 
 /** Grava `snapshot.json` e `meta.json` dentro de `outDir` (normalmente `apps/web/dist`). */
-export async function writeStaticCatalog(
-  snapshot: CatalogSnapshot,
-  outDir: string,
-): Promise<{ snapshotPath: string; metaPath: string }> {
+export async function writeStaticCatalog(snapshot: CatalogSnapshot, outDir: string): Promise<void> {
   if (!isCatalogSnapshot(snapshot)) {
     throw new Error('Snapshot do catálogo inválido; nada foi gravado.');
   }
@@ -26,5 +23,4 @@ export async function writeStaticCatalog(
   await mkdir(join(outDir, 'catalog'), { recursive: true });
   await Bun.write(snapshotPath, JSON.stringify(snapshot));
   await Bun.write(metaPath, JSON.stringify(toCatalogMeta(snapshot)));
-  return { snapshotPath, metaPath };
 }

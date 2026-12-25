@@ -5,23 +5,7 @@ import {
   readListOrganization,
   saveListOrganization,
 } from '../src/ui/list-organization';
-
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, value),
-  };
-}
-
-const broken = {
-  getItem: () => {
-    throw new Error('SecurityError');
-  },
-  setItem: () => {
-    throw new Error('QuotaExceededError');
-  },
-};
+import { brokenStorage, memoryStorage } from './storage';
 
 describe('agrupar e ordenar a lista (spec 05)', () => {
   it('sem preferência salva: sem agrupamento, ordem padrão', () => {
@@ -48,7 +32,9 @@ describe('agrupar e ordenar a lista (spec 05)', () => {
   });
 
   it('armazenamento com falha: padrão, sem erro', () => {
-    expect(readListOrganization(broken)).toEqual(DEFAULT_LIST_ORGANIZATION);
-    expect(() => saveListOrganization({ groupBy: 'type', sortBy: 'name' }, broken)).not.toThrow();
+    expect(readListOrganization(brokenStorage)).toEqual(DEFAULT_LIST_ORGANIZATION);
+    expect(() =>
+      saveListOrganization({ groupBy: 'type', sortBy: 'name' }, brokenStorage),
+    ).not.toThrow();
   });
 });

@@ -34,7 +34,8 @@ import { editionImageUrl } from '../catalog-browser/format';
  */
 
 const DRAG_TYPE = 'application/x-ga-table-card';
-const cryptoRng = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+/** Aleatoriedade do navegador para embaralhar (`crypto.getRandomValues`). */
+export const cryptoRng = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
 
 interface Props {
   readonly open: boolean;

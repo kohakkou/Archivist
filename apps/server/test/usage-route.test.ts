@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { createApp, type CatalogProvider } from '../src/app';
+import { createApp } from '../src/app';
 import type { UsageBatch, UsageStore } from '../src/usage/handler';
-
-const noCatalog: CatalogProvider = {
-  getMeta: () => null,
-  getEncoded: () => null,
-  status: () => ({
-    ready: false,
-    syncing: false,
-    version: null,
-    generatedAt: null,
-    cardCount: 0,
-    lastError: null,
-  }),
-};
+import { noCatalog } from './helpers';
 
 describe('rota POST /api/usage', () => {
   const post = (app: ReturnType<typeof createApp>, body: string) =>

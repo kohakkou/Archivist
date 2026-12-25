@@ -28,12 +28,6 @@
  * polegar (como as barras de abas do iOS); o cabeçalho fica numa linha só.
  */
 @media (max-width: 599px) {
-  .app-header {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas: 'brand status lang theme';
-    align-items: center;
-  }
-
   .app-nav {
     position: fixed;
     left: 50%;
@@ -55,9 +49,8 @@
     align-items: center;
     gap: 2px;
     /* Cinco abas (Decks, Catálogo, Wantlists, Torneios, Contador) cabem em 360 px. */
-    min-width: 66px;
-    padding: 6px 6px 5px;
-    font-size: 0.6875rem;
+    min-width: 64px;
+    padding: 6px 5px 5px;
     line-height: 1.2;
   }
 
@@ -91,8 +84,6 @@
      * não tem nada passando por baixo, então o blur não faria diferença.
      */
     .app-header {
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
       background: var(--header-bg);
     }
 

@@ -31,9 +31,7 @@
 
 .home__cta {
   min-height: var(--control-h-lg);
-  justify-content: center;
   padding-inline: var(--space-6);
-  text-decoration: none;
 }
 
 /* A apresentação (features/home/HomeStory.tsx) fica em home-story.css. */
@@ -513,7 +511,6 @@
 }
 
 .hub__actions {
-  margin-top: 0;
   justify-content: flex-end;
 }
 

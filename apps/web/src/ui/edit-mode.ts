@@ -1,3 +1,5 @@
+import { defaultStorage, type PrefStorage } from '../lib/pref-storage';
+
 /**
  * Modos Editar / Visualizar do editor de deck e da wantlist (F01,
  * docs/ARCHITECTURE.md §5.13). Visualizar esconde o catálogo e os controles de
@@ -9,19 +11,8 @@ export type EditMode = 'edit' | 'view';
 
 export const EDIT_MODE_KEY = 'ga-deckbuilder:edit-mode';
 
-type ModeStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-/** `localStorage`, ou `null` quando o acesso falha (navegação privada restrita, testes). */
-function defaultStorage(): ModeStorage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** Último modo usado; `edit` se não houver ou se o armazenamento falhar. */
-export function readEditMode(storage: ModeStorage | null = defaultStorage()): EditMode {
+export function readEditMode(storage: PrefStorage | null = defaultStorage()): EditMode {
   try {
     return storage?.getItem(EDIT_MODE_KEY) === 'view' ? 'view' : 'edit';
   } catch {
@@ -30,7 +21,7 @@ export function readEditMode(storage: ModeStorage | null = defaultStorage()): Ed
 }
 
 /** Guarda o modo; sem armazenamento, vale só nesta visita. */
-export function saveEditMode(mode: EditMode, storage: ModeStorage | null = defaultStorage()): void {
+export function saveEditMode(mode: EditMode, storage: PrefStorage | null = defaultStorage()): void {
   try {
     storage?.setItem(EDIT_MODE_KEY, mode);
   } catch {
@@ -41,7 +32,7 @@ export function saveEditMode(mode: EditMode, storage: ModeStorage | null = defau
 /** Modo ao abrir: deck novo (vazio) em Editar; senão, o último usado. */
 export function initialEditMode(
   isNew: boolean,
-  storage: ModeStorage | null = defaultStorage(),
+  storage: PrefStorage | null = defaultStorage(),
 ): EditMode {
   return isNew ? 'edit' : readEditMode(storage);
 }

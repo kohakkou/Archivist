@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import {
   BINDER_CONDITIONS,
   BINDER_FINISHES,
@@ -19,15 +19,10 @@ import {
 import { useI18n } from '../../i18n/store';
 import { describeBinderError } from '../../i18n/binder-errors';
 import { routeHref } from '../../routing';
+import { AddToRecordForm } from '../../ui/AddToRecordForm';
 import { addCardToBinder } from './binder-actions';
-import {
-  BinderPicker,
-  UNPICKED,
-  pickerTarget,
-  rememberBinder,
-  useSavedBinders,
-  type PickerValue,
-} from './BinderPicker';
+import { BinderPicker, useSavedBinders } from './BinderPicker';
+import { UNPICKED, pickerTarget, rememberPicked, type PickerValue } from '../../ui/RecordPicker';
 
 /**
  * Como o detalhe da carta adiciona ao binder:
@@ -43,6 +38,9 @@ export type BinderAddMode =
       readonly error: string | null;
       readonly onAdd: (card: BinderCardInput, quantity: number, note: string) => boolean;
     };
+
+/** O jogador escolhe o binder salvo. */
+export const BINDER_PICK: BinderAddMode = { kind: 'pick' };
 
 /** Cópias desta carta em todos os binders legíveis ("No Binder: N"). */
 export function useBinderCount(cardId: string): number | null {
@@ -74,71 +72,50 @@ export function AddToBinder({
   const [editionId, setEditionId] = useState(fallback?.id ?? '');
   const [finish, setFinish] = useState<BinderFinish>(DEFAULT_BINDER_FINISH);
   const [condition, setCondition] = useState<BinderCondition>(DEFAULT_BINDER_CONDITION);
-  const maxQuantity = received?.quantity ?? BINDER_QUANTITY_MAX;
-  const [quantity, setQuantity] = useState(received?.quantity ?? 1);
-  const [note, setNote] = useState('');
   const [picker, setPicker] = useState<PickerValue>(UNPICKED);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<
-    | { kind: 'added'; text: string; id: string | null }
-    | { kind: 'error'; text: string }
-    | { kind: 'refused' }
-    | null
-  >(null);
   const saved = useSavedBinders();
-  const ids = {
-    edition: useId(),
-    finish: useId(),
-    condition: useId(),
-    quantity: useId(),
-    note: useId(),
-  };
+  const ids = { edition: useId(), finish: useId(), condition: useId() };
   // Sem edição no catálogo não há como guardar a carta (a edição é obrigatória).
   if (!fallback) return <p className="muted small">{t.noEdition}</p>;
 
   const input: BinderCardInput = { cardId: card.id, editionId, name: card.name, finish, condition };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setResult(null);
+  const add = async (quantity: number, note: string) => {
     if (mode.kind === 'fixed') {
-      if (mode.onAdd(input, quantity, note)) {
-        setResult({ kind: 'added', text: t.added(quantity, card.name, mode.name), id: null });
-      } else setResult({ kind: 'refused' });
-      return;
+      return mode.onAdd(input, quantity, note) ? { name: mode.name, href: null } : null;
     }
-    setBusy(true);
-    try {
-      const binder = await addCardToBinder(
-        pickerTarget(picker, t.defaultName),
-        input,
-        quantity,
-        note,
-      );
-      rememberBinder(binder.id);
-      if (received) return received.onAdded(binder, input, quantity);
-      setPicker({
-        id: binder.id,
-        newName: '',
-        label: t.option(binder.name, countBinderCards(binder)),
-      });
-      setResult({ kind: 'added', text: t.added(quantity, card.name, binder.name), id: binder.id });
-    } catch (error) {
-      setResult({ kind: 'error', text: describeBinderError(error) });
-    } finally {
-      setBusy(false);
+    const target = pickerTarget(picker, m.binders.untitled);
+    const binder = await addCardToBinder(target, input, quantity, note);
+    rememberPicked('binder', binder.id);
+    if (received) {
+      received.onAdded(binder, input, quantity);
+      return null;
     }
+    const label = t.option(binder.name, countBinderCards(binder));
+    setPicker({ id: binder.id, newName: '', label });
+    return { name: binder.name, href: routeHref({ name: 'binder', id: binder.id }) };
   };
 
   return (
-    <form className="binder-add" onSubmit={(e) => void submit(e)} aria-label={t.formLabel}>
+    <AddToRecordForm
+      className="binder-add"
+      texts="binderAdd"
+      cardName={card.name}
+      fixed={mode.kind === 'fixed'}
+      initialQuantity={received?.quantity ?? 1}
+      maxQuantity={received?.quantity ?? BINDER_QUANTITY_MAX}
+      noteMaxLength={BINDER_NOTE_MAX_LENGTH}
+      refusal={mode.kind === 'fixed' ? mode.error : null}
+      onAdd={add}
+      describeError={describeBinderError}
+    >
       {mode.kind === 'pick' && (
         <BinderPicker
           ready={saved.phase !== 'loading'}
           binders={saved.binders}
           value={picker}
           onChange={setPicker}
-          newNamePlaceholder={t.defaultName}
+          newNamePlaceholder={m.binders.untitled}
         />
       )}
       <div className="field">
@@ -187,68 +164,6 @@ export function AddToBinder({
           </select>
         </div>
       </div>
-      <div className="want-add__row">
-        <div className="field want-add__qty">
-          <label className="field__label" htmlFor={ids.quantity}>
-            {t.quantity}
-          </label>
-          <input
-            id={ids.quantity}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={maxQuantity}
-            value={quantity}
-            onChange={(e) => {
-              const n = Math.trunc(Number(e.target.value));
-              setQuantity(Number.isFinite(n) ? Math.min(maxQuantity, Math.max(1, n)) : 1);
-            }}
-          />
-        </div>
-        <div className="field field--grow">
-          <label className="field__label" htmlFor={ids.note}>
-            {t.note}
-          </label>
-          <input
-            id={ids.note}
-            type="text"
-            value={note}
-            maxLength={BINDER_NOTE_MAX_LENGTH}
-            placeholder={t.notePlaceholder}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </div>
-      </div>
-      <div className="want-add__actions">
-        <button type="submit" className="button" disabled={busy}>
-          {mode.kind === 'fixed' ? t.submitFixed : t.submit}
-        </button>
-        <span className="small" role="status">
-          {result?.kind === 'added' && (
-            <>
-              {result.text}{' '}
-              {result.id && (
-                <a
-                  className="button button--ghost button--compact"
-                  href={routeHref({ name: 'binder', id: result.id })}
-                >
-                  {t.open}
-                </a>
-              )}
-            </>
-          )}
-        </span>
-      </div>
-      {result?.kind === 'refused' && mode.kind === 'fixed' && mode.error && (
-        <p className="alert alert--error" role="alert">
-          {mode.error}
-        </p>
-      )}
-      {result?.kind === 'error' && (
-        <p className="alert alert--error small" role="alert">
-          {result.text}
-        </p>
-      )}
-    </form>
+    </AddToRecordForm>
   );
 }

@@ -4,6 +4,7 @@ import { PRICE_SNAPSHOT_SCHEMA_VERSION, type PriceSnapshot } from '@ga-deckbuild
 import { CURRENCY_KEY, readCurrency, saveCurrency } from '../src/prices/currency-pref';
 import { IndexedDbPriceCache, PRICES_DB_NAME } from '../src/prices/indexeddb-cache';
 import { formatDay, parseTcgcsvDate } from '../src/prices/date';
+import { brokenStorage, memoryStorage } from './storage';
 
 // Preço real: Break Apart, HVN #035 (TCGCSV, 2026-11-23).
 const snapshot: PriceSnapshot = {
@@ -42,23 +43,6 @@ describe('IndexedDbPriceCache', () => {
   });
 });
 
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, value),
-  };
-}
-
-const broken = {
-  getItem: () => {
-    throw new Error('SecurityError');
-  },
-  setItem: () => {
-    throw new Error('QuotaExceededError');
-  },
-};
-
 describe('preferência de moeda', () => {
   it('sem escolha: a moeda da região do idioma do navegador', () => {
     expect(readCurrency(memoryStorage(), ['pt-BR', 'en'])).toBe('BRL');
@@ -76,8 +60,8 @@ describe('preferência de moeda', () => {
     const storage = memoryStorage();
     storage.setItem(CURRENCY_KEY, '<script>');
     expect(readCurrency(storage, ['pt-BR'])).toBe('BRL');
-    expect(readCurrency(broken, ['pt-BR'])).toBe('BRL');
-    expect(() => saveCurrency('BRL', broken)).not.toThrow();
+    expect(readCurrency(brokenStorage, ['pt-BR'])).toBe('BRL');
+    expect(() => saveCurrency('BRL', brokenStorage)).not.toThrow();
     expect(readCurrency(null, [])).toBe('USD');
   });
 });

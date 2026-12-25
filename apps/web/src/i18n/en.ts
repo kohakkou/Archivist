@@ -62,10 +62,7 @@ export const en = {
     withAccount: 'With an account: just sign in at archivist.moe. Everything synced is there.',
     withoutAccount:
       'Without an account: download the full backup (decks, wantlists, binders, tierlists and tournaments), open archivist.moe and restore the file in Backup.',
-    download: 'Download full backup',
-    downloading: 'Preparing backup…',
     downloaded: 'Backup downloaded. Now restore it at archivist.moe.',
-    downloadFailed: 'The backup could not be created. Try again.',
     open: 'Go to archivist.moe and restore',
   },
 
@@ -406,18 +403,14 @@ export const en = {
     syncing: (attempt: number, max: number) =>
       'The catalog is being prepared for the first time. ' +
       `Retrying automatically in a moment (${attempt}/${max}).`,
-    invalidMeta: 'The catalog could not be loaded right now.',
-    invalidCatalog: 'The catalog could not be loaded right now.',
+    invalid: 'The catalog could not be loaded right now.',
     timeout: 'Loading the catalog took too long.',
     network: 'Could not load the catalog. Check your connection.',
     notReady: 'The catalog is still being updated. Try again in a moment.',
     http: (status: number) => `The catalog could not be loaded (error ${status}).`,
-    invalidJson: 'The catalog could not be loaded right now.',
   },
 
   catalog: {
-    unavailable: 'Catalog unavailable',
-    loading: 'Loading catalog…',
     searchLabel: 'Search cards',
     searchPlaceholder: 'Name, type, class…',
     searchShortcut: 'Press / to search; Esc clears',
@@ -495,8 +488,6 @@ export const en = {
     limitedShort: (n: number) => `Max. ${plural(n, 'copy', 'copies')}`,
     legalitySource: 'Source: official Grand Archive data.',
     rulings: 'Rulings',
-    addTo: (zone: string) => `Add to ${zone}`,
-    countIn: (n: number, zone: string) => `${n} in ${zone}`,
     addToMenu: 'Add to…',
     addToMenuLabel: 'Other destinations',
     addToWantlist: 'Add to a wantlist',
@@ -545,7 +536,6 @@ export const en = {
     corrupted: 'The saved data is corrupted or in an unknown format.',
     noChampion: 'No Champion in the Material Deck',
     folderLabel: 'Folder: ',
-    folderTitle: 'Folder',
     changed: (date: string) => `changed ${date}`,
     favoriteLabel: (name: string) => `Favorite: ${name}`,
     favoriteRemove: 'Remove from favorites',
@@ -553,7 +543,6 @@ export const en = {
     rename: 'Rename',
     organize: 'Folder & tags',
     duplicate: 'Duplicate',
-    delete: 'Delete',
     renameTitle: 'Rename deck',
     organizeTitle: 'Deck folder & tags',
     deletedNotice: (name: string) => `Deck “${name}” deleted.`,
@@ -564,7 +553,7 @@ export const en = {
       'Pantheon decks have the Pantheon zone (Boons). This format cannot be changed later.',
     formatNote:
       'You can switch between formats later, except to Pantheon, which is set at creation.',
-    status: { valid: 'valid', invalid: 'invalid', incomplete: 'validation incomplete' },
+    status: { invalid: 'invalid', incomplete: 'validation incomplete' },
     errorCount: (n: number) => ` (${plural(n, 'error', 'errors')})`,
     copySuffix: ' (copy)',
   },
@@ -601,7 +590,6 @@ export const en = {
     changedElsewhere: 'The deck was changed in another tab or window after it was opened here.',
     notWritable:
       'This deck was saved by a newer version of the app or is unreadable: it was not overwritten.',
-    notFound: 'Deck not found.',
   },
 
   storage: {
@@ -612,7 +600,6 @@ export const en = {
     unconfirmed: 'Save not confirmed.',
     save: 'Could not save the deck.',
     remove: 'Could not delete the deck.',
-    unknownSave: 'Unknown error while saving the deck.',
     idbFailed: 'Could not access the data saved in this browser.',
     idbTransaction: 'Could not save the data in this browser.',
     idbAborted: 'Saving the data in this browser was interrupted.',
@@ -622,16 +609,14 @@ export const en = {
   },
 
   editor: {
+    unreadable: 'Unreadable deck',
     backToDecks: 'Back to decks',
     opening: 'Opening deck…',
     notFound: 'Deck not found',
     notFoundDetail: 'It may have been deleted, or the address is wrong.',
     deleted: 'Deck deleted',
     deletedDetail: 'This deck was deleted in another tab or window.',
-    unreadable: 'Unreadable deck',
     openError: 'Could not open the deck',
-    openErrorDetail: 'Error opening the deck.',
-    myDecks: 'My decks',
     format: 'Format',
     formatOption: (label: string) => `Format: ${label}`,
     import: 'Import',
@@ -752,7 +737,6 @@ export const en = {
     addByClass: 'Add by class',
     addByCost: 'Add cost up to',
     choose: 'Choose…',
-    clear: 'Clear',
   },
 
   playTable: {
@@ -791,7 +775,6 @@ export const en = {
     drew: (names: string) => `Drew ${names}.`,
     shuffled: 'Deck shuffled.',
     deckedOut: 'The deck is empty: drawing from an empty deck loses the game.',
-    dropHere: (zone: string) => `Drop on ${zone}`,
     dragHint: 'Drag cards between zones, or tap a card for its actions.',
   },
 
@@ -851,7 +834,6 @@ export const en = {
       'Your personal log of tournaments and rounds, saved in this browser and in your account.',
     privateNote: 'Only you can see it.',
     newTournament: 'New tournament',
-    createTitle: 'New tournament',
     create: 'Create tournament',
     nameLabel: 'Tournament name',
     namePlaceholder: 'e.g. Store championship',
@@ -878,7 +860,6 @@ export const en = {
     searchLabel: 'Search tournaments',
     searchPlaceholder: 'Tournament name',
     noResults: 'No tournament matches.',
-    rounds: (n: number) => `${n} ${n === 1 ? 'round' : 'rounds'}`,
     record: (w: number, l: number, d: number, byes: number, noShows = 0) => {
       const extra = [
         byes ? `${byes} ${byes === 1 ? 'bye' : 'byes'}` : '',
@@ -888,9 +869,7 @@ export const en = {
     },
     recordLabel: 'Record (wins-losses-draws)',
     noDeck: 'Deck not set',
-    duplicate: 'Duplicate',
     copyName: (name: string) => `${name} (copy)`,
-    delete: 'Delete',
     deletedNotice: (name: string) => `Tournament “${name}” deleted.`,
     back: 'Tournaments',
     eventSection: 'Event',
@@ -901,8 +880,6 @@ export const en = {
     anyFormat: 'All formats',
     filterDeck: 'Deck used',
     anyDeck: 'All decks',
-    clearFilters: 'Clear filters',
-    matches: (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`,
     pct: (value: number | null, n: number) =>
       value === null ? '—' : `${Math.round(value * 100)}% · ${n} ${n === 1 ? 'match' : 'matches'}`,
     winRateTitle: 'Win rate',
@@ -939,7 +916,6 @@ export const en = {
     results: { win: 'Win', loss: 'Loss', draw: 'Draw', bye: 'Bye', noShow: 'No show' },
     drawHelp: 'An intentional draw is logged as a draw.',
     byeHelp: 'A bye counts as a win. Only the comment is kept.',
-    stageLabel: 'Stage',
     stages: { swiss: 'Normal', playoff: 'Playoff' },
     matchTypeLabel: 'Match type',
     matchTypes: { bo1: 'Bo1', bo3: 'Bo3' },
@@ -962,42 +938,23 @@ export const en = {
     diceHelp: 'Whoever wins the roll starts game 1. In the next games, whoever lost chooses.',
     startQuestion: 'Who started game 1?',
     startHelp: 'In the playoff, the better-placed player chooses.',
-    yes: 'Yes',
-    no: 'No',
-    me: 'Me',
-    opponent: 'Opponent',
     dontRemember: 'Don’t remember',
     championLabel: 'Opponent Champion',
-    championPlaceholder: 'Search a Champion',
     championTyped: (name: string) => `Use “${name}” (typed)`,
-    championRecent: 'Logged before',
-    championClear: 'Clear the Champion',
     opponentNameLabel: 'Opponent name (optional)',
     opponentDeckLabel: 'Opponent deck (optional)',
     opponentDeckPlaceholder: 'e.g. Slimes, Arthur aggro',
     commentLabel: 'Comment (optional)',
     saveRound: 'Save round',
-    cancel: 'Cancel',
     roundSaved: (label: string) => `${label} saved.`,
-    editRound: 'Edit',
     deleteRound: 'Delete round',
     roundDeleted: (label: string) => `${label} deleted.`,
     moveUp: (label: string) => `Move ${label} up`,
     moveDown: (label: string) => `Move ${label} down`,
-    byeConfirm: 'Changing to a bye clears the opponent, Champion, score and who started.',
-    byeCleared: 'Changed to a bye: opponent, Champion, score and who started were cleared.',
-    startedLabels: {
-      diceWon: 'won the die roll',
-      diceLost: 'lost the die roll',
-      started: 'started',
-      notStarted: 'did not start',
-    },
-    vs: (name: string) => `vs ${name}`,
     listTitle: 'List used',
     listEmpty: 'Optional: keep the list you played that day.',
     chooseDecklist: 'Choose a saved decklist',
     uploadPhoto: 'Upload a photo of the list',
-    decklistPickerTitle: 'Choose a saved decklist',
     pickDeck: 'Deck',
     pickVersion: 'Version',
     currentVersion: 'Current list',
@@ -1036,7 +993,6 @@ export const en = {
     },
     changePhoto: 'Change photo',
     removePhoto: 'Remove photo',
-    exportButton: 'Export',
     exportTitle: 'Export tournaments',
     exportOne: (name: string) => `Export “${name}”`,
     exportCsv: 'CSV (spreadsheet)',
@@ -1044,7 +1000,6 @@ export const en = {
     includeOpponents: 'Include opponents’ names',
     includeOpponentsHelp: 'They are other people’s names; off by default.',
     includeListCode: 'Include the decklist code',
-    downloadCsv: 'Download CSV',
     exportTabsLabel: 'Export as',
     tabImage: 'Image',
     tabData: 'Text and CSV',
@@ -1057,7 +1012,6 @@ export const en = {
     imageVs: 'VS',
     imageTitle: (name: string) => `Image of “${name}”`,
     imageSize: (size: string) => `${size} px, PNG. The height follows the number of rounds.`,
-    copyText: 'Copy text',
     csv: {
       tournament: 'Tournament',
       date: 'Date',
@@ -1081,8 +1035,6 @@ export const en = {
     csvStarted: { me: 'me', opponent: 'opponent' },
     csvDecidedBy: { random: 'die roll', standing: 'standing' },
     csvList: { decklist: 'decklist', photo: 'photo' },
-    placementText: (value: string) => value,
-    roundTypeTitle: 'Round type',
     roundTypeHint: 'Choose the type of round you played.',
     roundTypes: {
       swiss: { title: 'Normal', hint: 'Regular tournament round' },
@@ -1115,17 +1067,11 @@ export const en = {
     noChampionMatch: 'No Champion found. The name you type is used as is.',
     diceWonOption: 'Won',
     diceLostOption: 'Lost',
-    startFirstOption: '1st',
-    startSecondOption: '2nd',
-    roundDetails: 'Opponent and note',
-    photoButton: 'List used',
-    statsShow: 'Statistics',
     errors: {
       changedElsewhere: 'This tournament was changed in another tab or device.',
       deletedElsewhere: 'This tournament was deleted in another tab or device.',
       notWritable:
         'This tournament can’t be changed here (it is unreadable or from a newer version).',
-      notFound: 'Tournament not found.',
       'invalid-name': 'Give the tournament a name.',
       'invalid-date': 'Invalid date.',
       'too-long': 'Text too long.',
@@ -1137,6 +1083,7 @@ export const en = {
   },
 
   tierlists: {
+    deletedDetail: 'This tierlist was deleted in another tab or device.',
     title: 'Tierlists',
     intro: 'Rank Grand Archive cards in tiers. Tierlists are saved in this browser.',
     introSynced:
@@ -1162,9 +1109,6 @@ export const en = {
     subjectCardsHint:
       'Cards that match the filter start in “Unranked”. You can add more cards later.',
     levels: 'Level',
-    types: 'Type',
-    elements: 'Element',
-    classes: 'Class',
     search: 'Name or text',
     matches: (n: number) => `${plural(n, 'card matches', 'cards match')} the filter.`,
     tooMany: (n: number, max: number) =>
@@ -1175,7 +1119,6 @@ export const en = {
     notFound: 'Tierlist not found',
     notFoundDetail: 'It may have been deleted.',
     deleted: 'Tierlist deleted',
-    deletedDetail: 'This tierlist was deleted in another tab or device.',
     openError: 'Could not open the tierlist',
     back: '← My tierlists',
     name: 'Tierlist name',
@@ -1233,7 +1176,6 @@ export const en = {
     codeLabel: 'Tierlist code',
     sharedLabel: 'Shared tierlist',
     saveCopy: 'Save a copy',
-    saving: 'Saving…',
     invalidTitle: 'Invalid tierlist link',
     invalidText: 'This link is broken or incomplete. Ask for the link again.',
     unknownCards: (n: number) =>
@@ -1250,7 +1192,6 @@ export const en = {
       deletedElsewhere: 'This tierlist was deleted in another tab or device.',
       notWritable:
         'This tierlist can’t be changed here (it is unreadable or from a newer version).',
-      notFound: 'Tierlist not found.',
     },
   },
 
@@ -1261,7 +1202,6 @@ export const en = {
     loadFailed: 'Could not check whether this deck already has a link.',
     signInFirst: 'Sign in for a short link with a preview of the deck in chat apps.',
     longLink: 'Link without an account (long)',
-    loading: 'Loading…',
     create: 'Create short link',
     creating: 'Creating link…',
     created: 'Link created.',
@@ -1445,7 +1385,6 @@ export const en = {
     rarityNote: 'By the edition chosen for each card (or the default one).',
     copiesPerCard: 'Copies per card',
     copiesNote: 'How many distinct cards have each number of copies; % of distinct cards.',
-    copies: (n: number) => plural(n, 'copy', 'copies'),
   },
 
   prices: {
@@ -1744,7 +1683,6 @@ export const en = {
     option: (name: string, n: number) => `${name} (${n})`,
     newOption: '+ New wantlist…',
     newName: 'Name of the new wantlist',
-    defaultName: 'My wants',
     version: 'Version',
     anyVersion: 'Any version',
     thisVersion: (label: string) => `Only this version (${label})`,
@@ -1780,10 +1718,10 @@ export const en = {
       n === 0
         ? `“${wantlist}” already had every card in these quantities.`
         : `“${wantlist}” updated: ${plural(n, 'entry', 'entries')} added or increased.`,
-    open: 'Open wantlist',
   },
 
   wantlistEditor: {
+    unreadable: 'Unreadable wantlist',
     sectionsHelp:
       'Material Deck and Main Deck follow the official Standard rules, like in the deck editor.',
     sectionDoubt: {
@@ -1796,7 +1734,6 @@ export const en = {
     notFoundDetail: 'It may have been deleted, or the address is wrong.',
     deleted: 'Wantlist deleted',
     deletedDetail: 'This wantlist was deleted in another tab or window.',
-    unreadable: 'Unreadable wantlist',
     openError: 'Could not open the wantlist',
     back: 'Back to wantlists',
     myWantlists: '← Wantlists',
@@ -1813,7 +1750,6 @@ export const en = {
     versionHelp: '“Any version” accepts any printing; choose an edition to ask for that one only.',
     notes: 'Notes',
     notesPlaceholder: 'e.g. how to contact you, what you have for trade',
-    details: (name: string) => `View details of ${name}`,
     versionOf: (name: string) => `Version of ${name}`,
     anyVersion: 'Any version',
     editionOption: (set: string, prefix: string, number: string, rarity: string) =>
@@ -1890,7 +1826,6 @@ export const en = {
     option: (name: string, n: number) => `${name} (${n})`,
     newOption: '+ New binder…',
     newName: 'Name of the new binder',
-    defaultName: 'My collection',
     noEdition: 'This card has no edition in the catalog, so it cannot be added to a binder.',
     edition: 'Edition',
     editionOption: (set: string, prefix: string, number: string) => `${set} (${prefix}) #${number}`,
@@ -1907,19 +1842,18 @@ export const en = {
   },
 
   binderEditor: {
+    unreadable: 'Unreadable binder',
     opening: 'Opening binder…',
     notFound: 'Binder not found',
     notFoundDetail: 'It may have been deleted, or the address is wrong.',
     deleted: 'Binder deleted',
     deletedDetail: 'This binder was deleted in another tab or window.',
-    unreadable: 'Unreadable binder',
     unreadableKept: 'It stays saved as it is and is not overwritten.',
     openError: 'Could not open the binder',
     back: 'Back to binders',
     myBinders: '← Binders',
     name: 'Binder name',
     exportImport: 'Export / import',
-    copies: (n: number) => plural(n, 'copy', 'copies'),
     unique: (n: number) => plural(n, 'different card', 'different cards'),
     entriesOf: (n: string, max: string) => `${n} / ${max} entries`,
     fullHint: (max: string) =>
@@ -1942,7 +1876,6 @@ export const en = {
       cost: 'Cost',
       quantity: 'Quantity',
     },
-    clearFilters: 'Clear filters',
     owned: 'Cards',
     showing: (shown: number, total: number) => `Showing ${shown} of ${total} entries.`,
     emptyTitle: 'This binder is empty',
@@ -1953,25 +1886,17 @@ export const en = {
     noMatches: 'No card in this binder matches the filters.',
     notes: 'Notes',
     notesPlaceholder: 'e.g. where the cards are stored',
-    details: (name: string) => `View details of ${name}`,
     editionOf: (name: string) => `Edition of ${name}`,
     finishOf: (name: string) => `Finish of ${name}`,
     conditionOf: (name: string) => `Condition of ${name}`,
-    noteOf: (name: string) => `Note for ${name}`,
     unknownEdition: 'Edition not in the current catalog',
-    editionOption: (set: string, prefix: string, number: string, rarity: string) =>
-      `${set} (${prefix}) #${number} · ${rarity}`,
     notePlaceholder: 'Note (e.g. Japanese)',
-    removeOne: (name: string) => `Remove one copy of ${name}`,
-    addOne: (name: string) => `Add one copy of ${name}`,
     remove: (name: string) => `Remove ${name} from the binder`,
   },
 
   binderValue: {
     label: 'Reference value',
     noValue: 'no price yet',
-    loading: 'Loading prices…',
-    unavailable: 'Prices unavailable right now.',
     basis:
       'TCGplayer market price of each entry’s edition and finish (lowest listing when there is no market price). Condition does not change the value. It is not a sale price.',
     unpriced: (n: number) => `${plural(n, 'copy', 'copies')} without price`,
@@ -2021,13 +1946,11 @@ export const en = {
     destination: 'Import into',
     destinationThis: (name: string) => `This binder (${name})`,
     destinationNew: 'A new binder',
-    newName: 'Name of the new binder',
     defaultName: 'Imported collection',
     mergeNote: (max: string) =>
       `Cards already in the binder have their quantities added together. Limit: ${max} different entries per binder.`,
     confirm: (n: number) => `Import ${plural(n, 'copy', 'copies')}`,
     created: (name: string) => `Binder “${name}” created.`,
-    openCreated: 'Open binder',
     line: (n: number) => `Line ${n}:`,
     invalid: {
       format: 'Not understood. Expected: quantity, name, [set #number], [finish, condition].',
@@ -2050,14 +1973,11 @@ export const en = {
 
   share: {
     label: 'Shared deck',
-    loading: 'Loading the card catalog…',
     invalidTitle: 'This link doesn’t contain a valid deck',
     invalidText:
       'It may have been cut off when it was copied. Ask for the link again, or paste the deck code in Import.',
     goImport: 'Open Import',
     save: 'Save a copy to my decks',
-    saving: 'Saving…',
-    copyLink: 'Copy link',
     notesNote: 'Shared links don’t include the deck’s notes.',
     skipped: (n: number) =>
       `${plural(n, 'card from this deck isn’t', 'cards from this deck aren’t')} in the catalog and ${n === 1 ? 'was' : 'were'} left out.`,
@@ -2109,7 +2029,6 @@ export const en = {
 
   shortcuts: {
     open: 'Keyboard shortcuts',
-    title: 'Keyboard shortcuts',
     search: 'Go to the card search (catalog and editors)',
     setCopies: 'In the deck editor, with the mouse over a card: set how many copies',
     stepCopies: 'In the deck editor, with the mouse over a card: add or remove a copy',
@@ -2184,8 +2103,6 @@ export const en = {
     textNoCatalog: 'Without the catalog loaded, specific versions cannot be named.',
     textLabel: 'Wantlist',
     empty: 'Empty wantlist',
-    counts: (total: number, distinct: number) =>
-      `${plural(total, 'card', 'cards')} · ${plural(distinct, 'entry', 'entries')}`,
     badge: 'Wantlist',
     section: 'Wanted',
     imageNote:
@@ -2326,7 +2243,6 @@ export const en = {
     audMode: 'How it was opened',
     audVersion: 'Site version',
 
-    accTotal: 'Accounts',
     accActive7: 'Active, 7 days',
     accActive30: 'Active, 30 days',
     accWithData: 'With synced data',
@@ -2338,7 +2254,6 @@ export const en = {
     healthCatalog: 'Card catalog updated',
     healthPrices: 'Prices updated',
     healthUnavailable: 'Not available',
-    errorsTitle: 'Browser errors',
     otherScreen: 'Other',
     feedbackWhere:
       'Messages are read in Supabase (Table Editor → feedback); only counts are shown here.',
@@ -2385,12 +2300,6 @@ export const en = {
       tierlist: 'Tierlists',
       tournament: 'Tournaments',
       binder: 'Binders',
-    },
-    feedbackKinds: {
-      bug: 'Bug',
-      suggestion: 'Suggestion',
-      other: 'Other',
-      security: 'Security',
     },
   },
 };

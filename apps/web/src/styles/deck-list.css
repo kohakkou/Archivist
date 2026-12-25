@@ -13,12 +13,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
   overflow: hidden;
   min-width: 0;
-  box-shadow: var(--shadow-1);
   transition:
     border-color 0.135s,
     box-shadow 0.135s,
@@ -28,7 +25,6 @@
 .deck-card:hover,
 .deck-card:focus-within {
   border-color: var(--accent-line);
-  box-shadow: var(--shadow-2);
 }
 
 .deck-card:hover {
@@ -231,9 +227,6 @@ a.deck-card__name:focus-visible {
 }
 
 .deck-card__actions .button--ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 0.875rem;
   padding: var(--space-1) var(--space-2);
 }
@@ -332,39 +325,16 @@ a.deck-card__name:focus-visible {
 
 .card-tile__add {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 2px solid var(--accent-contrast);
-  background: var(--accent);
-  color: var(--accent-contrast);
   font: inherit;
   font-size: 1.5rem;
   line-height: 1;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow-float);
-}
-
-.card-tile__add:hover {
-  filter: brightness(1.1);
 }
 
 .card-tile__count {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--accent);
   font-weight: 700;
-  font-size: 0.875rem;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -17,6 +17,7 @@ import { CopyButton } from '../export/copy-button';
 import { TierBoard } from './TierBoard';
 import { TierlistExportDialog, tierlistShareUrl } from './TierlistExportDialog';
 import { describeTierlistError, saveTierlistCopy } from './tierlist-actions';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type Shared =
   | { readonly kind: 'ok'; readonly tierlist: Tierlist; readonly unknown: number }
@@ -109,7 +110,7 @@ function SharedView({
         </div>
         <div className="shared-deck__actions">
           <button type="button" className="button" disabled={saving} onClick={() => void save()}>
-            {saving ? t.saving : t.saveCopy}
+            {saving ? m.save.saving : t.saveCopy}
           </button>
           <button
             type="button"
@@ -121,11 +122,7 @@ function SharedView({
           <CopyButton text={tierlistShareUrl(tierlist)} label={m.exporter.copyLink} secondary />
         </div>
       </header>
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       {unknown > 0 && (
         <p className="alert alert--warning small" role="status">
           {t.unknownCards(unknown)}

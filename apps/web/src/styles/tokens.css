@@ -61,10 +61,7 @@
    */
   --iris: #b3b8f2;
   --wash-gold: rgba(217, 184, 103, 0.15);
-  --wash-iris: rgba(132, 144, 234, 0.15);
   --ornament: #434b63;
-  --ornament-active: rgba(235, 205, 130, 0.7);
-  --star: rgba(236, 230, 214, 0.5);
   --grain-opacity: 0;
   /* Filetes das fichas de catálogo: margem em vermelho de rubrica e pautas apagadas. */
   --rubric: #e88b7d;
@@ -161,10 +158,7 @@
   --ambient-b: rgba(120, 150, 220, 0.1);
   --iris: #4b519e;
   --wash-gold: rgba(160, 120, 30, 0.12);
-  --wash-iris: rgba(90, 100, 200, 0.1);
   --ornament: #c2b597;
-  --ornament-active: rgba(120, 91, 14, 0.65);
-  --star: rgba(120, 91, 14, 0.35);
   --grain-opacity: 0.05;
   --rubric: #a63a2d;
   --shadow-1: 0 1px 2px rgba(60, 45, 15, 0.08);
@@ -214,10 +208,7 @@
     --ambient-b: rgba(120, 150, 220, 0.1);
     --iris: #4b519e;
     --wash-gold: rgba(160, 120, 30, 0.12);
-    --wash-iris: rgba(90, 100, 200, 0.1);
     --ornament: #c2b597;
-    --ornament-active: rgba(120, 91, 14, 0.65);
-    --star: rgba(120, 91, 14, 0.35);
     --grain-opacity: 0.05;
     --rubric: #a63a2d;
     --shadow-1: 0 1px 2px rgba(60, 45, 15, 0.08);

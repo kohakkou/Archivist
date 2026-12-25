@@ -39,7 +39,7 @@ export async function sendFeedback(
   } catch {
     return { status: 'network' };
   }
-  if (response.status === 201 || response.ok) return { status: 'sent' };
+  if (response.ok) return { status: 'sent' };
   if (response.status === 429) return { status: 'rate-limited' };
   if (response.status === 400) {
     try {

@@ -244,7 +244,8 @@ function GroupShortcuts({
   readonly onAdd: (match: (card: CatalogCard) => boolean) => void;
   readonly onClear: () => void;
 }) {
-  const t = useI18n().m.sampleHand;
+  const { m } = useI18n();
+  const t = m.sampleHand;
   const cards = rows.flatMap((r) => (r.card ? [r.card] : []));
   const present = (pick: (card: CatalogCard) => readonly string[]) => [
     ...new Set(cards.flatMap(pick)),
@@ -284,7 +285,7 @@ function GroupShortcuts({
         (v) => (c) => typeof c.cost?.value === 'number' && c.cost.value <= Number(v),
       )}
       <button type="button" className="button button--secondary" onClick={onClear}>
-        {t.clear}
+        {m.common.clear}
       </button>
     </div>
   );

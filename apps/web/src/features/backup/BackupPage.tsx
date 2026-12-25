@@ -21,6 +21,7 @@ import {
   restoreFullBackup,
   type RestoreResult,
 } from './full-backup-io';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /** Maior arquivo aceito: 200 fotos de até 1 MB em base64 cabem com folga. */
 const MAX_BACKUP_BYTES = 400 * 1024 * 1024;
@@ -76,7 +77,7 @@ function DownloadPanel() {
         setState({ phase: 'empty' });
         return;
       }
-      const { download } = await import('../export/export-ui');
+      const { download } = await import('../export/download');
       download(built.blob, built.fileName);
       setState({
         phase: 'done',
@@ -114,11 +115,7 @@ function DownloadPanel() {
           </>
         )}
       </div>
-      {state.phase === 'error' && (
-        <p className="alert alert--error" role="alert">
-          {t.downloadFailed}
-        </p>
-      )}
+      <ErrorAlert message={state.phase === 'error' && t.downloadFailed} />
     </div>
   );
 }
@@ -240,16 +237,16 @@ function RestorePanel() {
           </>
         )}
       </div>
-      {state.phase === 'done' && state.result.failed > 0 && (
-        <p className="alert alert--error" role="alert">
-          {t.failed(state.result.failed)}
-        </p>
-      )}
-      {state.phase === 'done' && state.result.failedPhotos > 0 && (
-        <p className="alert alert--error" role="alert">
-          {t.failedPhotos(state.result.failedPhotos)}
-        </p>
-      )}
+      <ErrorAlert
+        message={state.phase === 'done' && state.result.failed > 0 && t.failed(state.result.failed)}
+      />
+      <ErrorAlert
+        message={
+          state.phase === 'done' &&
+          state.result.failedPhotos > 0 &&
+          t.failedPhotos(state.result.failedPhotos)
+        }
+      />
       {state.phase === 'problem' && (
         <div className="alert alert--error" role="alert">
           <p>{state.message}</p>

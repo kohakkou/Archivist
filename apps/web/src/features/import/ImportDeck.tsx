@@ -25,7 +25,6 @@ import {
   type ImportCandidate,
   type ImportPreview,
   type Locale,
-  type ZoneId,
 } from '@ga-deckbuilder/core';
 import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
@@ -36,21 +35,14 @@ import { newDeckId, nowIso } from '../../services';
 import { formatList } from '../catalog-browser/format';
 import { describeDeckError, replaceDeckWithImport, saveNewDeck } from '../decks/deck-actions';
 import { track } from '../../usage/usage';
+import { DISPLAY_ORDER } from '../deck-editor/zone-targeting';
 import { useFormatOptions } from '../decks/formats';
 import { useDeckList } from '../decks/useDeckList';
 import { Modal } from '../../ui/Modal';
 import { NameProblem, useNameProblem } from '../../ui/NameProblem';
 import { Bump } from '../../ui/Bump';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
-const DISPLAY_ORDER: readonly ZoneId[] = [
-  'material',
-  'main',
-  'pantheon',
-  'sideboard',
-  'song',
-  'tokens',
-  'maybeboard',
-];
 const MAX_FILE_BYTES = 200_000;
 
 const EXAMPLE = `# Material Deck
@@ -281,7 +273,6 @@ function Importer({
     missingZones.length === 0 &&
     !saving &&
     (!replacing || (target !== null && !formatBlocked));
-  const finalName = (fallback: string) => name.trim() || fallback;
   // Nome trazido pela lista (código do deck): se o filtro recusar, o deck não é descartado;
   // o nome padrão entra no lugar e a pessoa pode digitar outro.
   const importedNameBlocked = !target && !!preview?.deckName && !checkName(preview.deckName).ok;
@@ -321,7 +312,7 @@ function Importer({
         preview,
         choices,
         id: target?.id ?? newDeckId(),
-        name: finalName(suggestedName),
+        name: name.trim() || suggestedName,
         format,
         now: nowIso(),
       });
@@ -373,16 +364,8 @@ function Importer({
             </button>
           )}
         </div>
-        {fileError && (
-          <p className="alert alert--error" role="alert">
-            {fileError}
-          </p>
-        )}
-        {tooLong && (
-          <p className="alert alert--error" role="alert">
-            {t.textTooLarge}
-          </p>
-        )}
+        <ErrorAlert message={fileError} />
+        <ErrorAlert message={tooLong && t.textTooLarge} />
         {isBackup && (
           <BackupImport key={deferredText} codes={backupCodes} lookup={lookup} locale={locale} />
         )}
@@ -402,11 +385,7 @@ function Importer({
                 </>
               )}
             </p>
-            {saveError && (
-              <p className="alert alert--error" role="alert">
-                {saveError}
-              </p>
-            )}
+            <ErrorAlert message={saveError} />
             <button
               type="button"
               className="button"
@@ -488,11 +467,7 @@ function Importer({
                   </select>
                 </label>
               )}
-              {targetMissing && (
-                <p className="alert alert--error" role="alert">
-                  {t.targetMissing}
-                </p>
-              )}
+              <ErrorAlert message={targetMissing && t.targetMissing} />
               {target && <p className="muted small">{t.replaceNote(target.name)}</p>}
               <label className="field">
                 <span className="field__label">{t.deckName}</span>
@@ -538,11 +513,13 @@ function Importer({
                   )}
                 </p>
               )}
-              {formatBlocked && target && (
-                <p className="alert alert--error" role="alert">
-                  {t.formatBlocked(target.name, labelOf(target.format), labelOf(format))}
-                </p>
-              )}
+              <ErrorAlert
+                message={
+                  formatBlocked &&
+                  target &&
+                  t.formatBlocked(target.name, labelOf(target.format), labelOf(format))
+                }
+              />
             </div>
 
             {lineErrors.length > 0 && (

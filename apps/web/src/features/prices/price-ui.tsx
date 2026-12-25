@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import type { deckPrice } from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
 import { formatDay, parseTcgcsvDate, useMoney, usePrices } from '../../prices/PricesContext';
 
@@ -66,4 +67,47 @@ export function usePriceDate({ short = false } = {}): string | null {
     new Date(snapshot.generatedAt);
   if (!short) return date(when);
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' }).format(when);
+}
+
+/** Rodapé dos painéis de preço: aproximações, cópias sem preço, base, data e moeda. */
+export function PriceNotes({
+  total,
+  basis,
+  noteClass = 'price-note',
+}: {
+  readonly total: ReturnType<typeof deckPrice>['total'];
+  readonly basis: string;
+  readonly noteClass?: string;
+}) {
+  const t = useI18n().m.prices;
+  const updated = usePriceDate();
+  return (
+    <>
+      {total.foilFallbackCopies > 0 && (
+        <p className={noteClass}>{t.foilFallback(total.foilFallbackCopies)}</p>
+      )}
+      {total.lowFallbackCopies > 0 && (
+        <p className={noteClass}>{t.lowFallback(total.lowFallbackCopies)}</p>
+      )}
+      {total.missing.length > 0 && (
+        <details className="small price-missing-list">
+          <summary>{t.missing(total.missingCopies)}</summary>
+          <ul>
+            {total.missing.map((entry, i) => (
+              <li key={`${entry.cardId}:${i}`}>
+                {entry.quantity}× {entry.name}{' '}
+                <span className="muted">— {t.missingReason[entry.reason]}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <ConversionNote />
+      <p className="price-note">{basis}</p>
+      <div className="price-card__foot">
+        <span className="price-card__date">{updated && t.updated(updated)}</span>
+        <CurrencySelect />
+      </div>
+    </>
+  );
 }

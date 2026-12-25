@@ -183,10 +183,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tier-unranked__body[hidden] {
-  display: none;
-}
-
 @media (max-width: 599px) {
   .tier-board {
     --tier-card-w: 54px;
@@ -290,9 +286,4 @@
 
 .tier-help {
   position: static;
-}
-
-.tier-help .points-tip__bubble {
-  right: auto;
-  left: 0;
 }

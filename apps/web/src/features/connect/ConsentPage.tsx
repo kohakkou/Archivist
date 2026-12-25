@@ -9,6 +9,7 @@ import {
   pendingConsentRequest,
   redirectHost,
 } from './consent-request';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /**
  * Tela de consentimento (`#/connect`; `docs/MCP.md` §3): a pessoa permite ou recusa que um app
@@ -192,11 +193,7 @@ function ConsentRequest({ id }: { readonly id: string }) {
       </ul>
       <p>{t.cannot}</p>
       <p className="muted small">{t.returnTo(redirectHost(redirectUri))}</p>
-      {!trusted && (
-        <p className="alert alert--error" role="alert">
-          {t.untrusted}
-        </p>
-      )}
+      <ErrorAlert message={!trusted && t.untrusted} />
       <div className="connect__actions">
         {trusted && (
           <button

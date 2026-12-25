@@ -1,6 +1,6 @@
 import { routePattern } from '../features/feedback/feedback-context';
 import { parseRoute } from '../routing';
-import { isUsagePage, track } from '../usage/usage';
+import { isUsagePage, postBeacon, track } from '../usage/usage';
 import { appRelease } from '../version';
 
 /**
@@ -72,20 +72,7 @@ export function installErrorReporting(): void {
     // Conta por tela no painel de administração (sem a mensagem do erro).
     const screen = parseRoute(location.hash).name;
     track('client_error', isUsagePage(screen) ? screen : 'other');
-    const body = JSON.stringify(report);
-    try {
-      // `sendBeacon` não atrasa a página nem a saída dela.
-      if (!navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: 'application/json' }))) {
-        void fetch(ENDPOINT, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body,
-          keepalive: true,
-        }).catch(() => undefined);
-      }
-    } catch {
-      // Relatar erro nunca pode causar outro.
-    }
+    postBeacon(ENDPOINT, report);
   };
   window.addEventListener('error', (event) => {
     send({

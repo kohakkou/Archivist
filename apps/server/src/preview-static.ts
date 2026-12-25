@@ -10,7 +10,8 @@
  * configurado pelas mesmas variáveis de ambiente.
  *
  * Só entende os padrões usados no `vercel.json` deste projeto (caminhos fixos
- * e o sufixo `(.*)`); não é uma reimplementação da Vercel.
+ * e o sufixo `(.*)`); não é uma reimplementação da Vercel. Os links curtos (`/s/:id`) e o
+ * conector (`/mcp`) não funcionam aqui.
  */
 import { resolve, sep } from 'node:path';
 import { loadFeedbackDeps } from './feedback/config';

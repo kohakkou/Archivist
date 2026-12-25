@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   compareCardsInZone,
   createCardLookup,
@@ -14,8 +14,9 @@ import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContex
 import { useI18n } from '../../i18n/store';
 import { currentTheme } from '../../ui/theme';
 import { editionImageUrl } from '../catalog-browser/format';
-import { download, fileBase } from '../export/export-ui';
-import { IMAGE_SCALE, currentImageFonts, showCanvas } from '../export/image-kit';
+import { CanvasActions, CanvasAlerts, useCanvasExport } from '../export/canvas-export';
+import { fileBase } from '../export/download';
+import { IMAGE_SCALE, type ImageFonts } from '../export/image-kit';
 import { useFormatOptions } from '../decks/formats';
 import { elementColor } from '../stats/element-colors';
 import { cardArtUrl, championsByName, resolveChampion, type ChampionRef } from './ChampionTile';
@@ -97,13 +98,6 @@ export function TournamentImageExport({ tournament }: { readonly tournament: Tou
     comments: true,
     opponents: false,
   });
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [state, setState] = useState<
-    | { phase: 'rendering' }
-    | { phase: 'ready'; missing: readonly string[]; height: number }
-    | { phase: 'error'; message: string }
-  >({ phase: 'rendering' });
-  const [actionError, setActionError] = useState<string | null>(null);
   const byName = useMemo(() => championsByName(data), [data]);
   // `labelOf` muda a cada render: a prévia depende só do texto do formato.
   const formatLabel = labelOf(tournament.format);
@@ -169,52 +163,13 @@ export function TournamentImageExport({ tournament }: { readonly tournament: Tou
     };
   }, [tournament, options, data, byName, locale, formatLabel, t, x, m]);
 
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    let cancelled = false;
-    setState({ phase: 'rendering' });
-    // Cada geração desenha no próprio canvas: uma já cancelada não pinta por cima da nova.
-    const draft = document.createElement('canvas');
-    const fonts = currentImageFonts();
-    const theme = currentTheme() === 'light' ? 'light' : 'dark';
-    document.fonts.ready
-      .then(() => renderTournamentImage(draft, input, fonts, theme))
-      .then(
-        (result) => {
-          if (cancelled) return;
-          showCanvas(draft, element);
-          setState({ phase: 'ready', missing: result.missingImages, height: result.height });
-        },
-        (error: unknown) => {
-          if (!cancelled)
-            setState({
-              phase: 'error',
-              message: error instanceof Error ? error.message : x.imageError,
-            });
-        },
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [input, x]);
-
-  const toBlob = () =>
-    new Promise<Blob>((resolve, reject) => {
-      const element = canvas.current;
-      if (!element) return reject(new Error(x.imageUnavailable));
-      element.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error(x.pngFailed))),
-        'image/png',
-      );
-    });
-  const fileName = `${fileBase(tournament.name, 'tournament')}.png`;
-  const canShare =
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
-  const ready = state.phase === 'ready';
+  const draw = useCallback(
+    (element: HTMLCanvasElement, fonts: ImageFonts) =>
+      renderTournamentImage(element, input, fonts, currentTheme() === 'light' ? 'light' : 'dark'),
+    [input],
+  );
+  const { canvas, state, result } = useCanvasExport(draw);
   const width = TOURNAMENT_IMAGE_WIDTH * IMAGE_SCALE;
-  const height = ready ? state.height * IMAGE_SCALE : 0;
   const set = (key: keyof Options) => (value: boolean) =>
     setOptions((current) => ({ ...current, [key]: value }));
 
@@ -260,61 +215,17 @@ export function TournamentImageExport({ tournament }: { readonly tournament: Tou
             onChange={set('opponents')}
           />
         </fieldset>
-        {!data && <p className="alert small">{x.noCatalog}</p>}
-        {state.phase === 'error' && (
-          <p className="alert alert--error" role="alert">
-            {state.message}
-          </p>
+        <CanvasAlerts state={state} catalogLoaded={data !== null} />
+        <CanvasActions
+          canvas={canvas}
+          ready={result !== null}
+          name={tournament.name}
+          fileName={`${fileBase(tournament.name, 'tournament')}.png`}
+          shareFirst
+        />
+        {result && (
+          <p className="muted small">{t.imageSize(`${width}×${result.height * IMAGE_SCALE}`)}</p>
         )}
-        {ready && state.missing.length > 0 && (
-          <p className="alert small" role="status">
-            {x.missingImages(state.missing)}
-          </p>
-        )}
-        <div className="export-actions">
-          {canShare && (
-            <button
-              type="button"
-              className="button"
-              disabled={!ready}
-              onClick={() => {
-                setActionError(null);
-                void toBlob()
-                  .then((blob) =>
-                    navigator.share({
-                      files: [new File([blob], fileName, { type: 'image/png' })],
-                      title: tournament.name,
-                    }),
-                  )
-                  .catch((error: unknown) => {
-                    if (!(error instanceof DOMException && error.name === 'AbortError'))
-                      setActionError(x.shareFailed);
-                  });
-              }}
-            >
-              {x.share}
-            </button>
-          )}
-          <button
-            type="button"
-            className={canShare ? 'button button--secondary' : 'button'}
-            disabled={!ready}
-            onClick={() => {
-              setActionError(null);
-              void toBlob().then(
-                (blob) => download(blob, fileName),
-                (error: unknown) => {
-                  console.error(error);
-                  setActionError(x.downloadFailed);
-                },
-              );
-            }}
-          >
-            {x.downloadImage}
-          </button>
-        </div>
-        {actionError && <p className="alert small">{actionError}</p>}
-        {ready && <p className="muted small">{t.imageSize(`${width}×${height}`)}</p>}
       </div>
     </div>
   );

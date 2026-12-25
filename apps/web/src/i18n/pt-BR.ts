@@ -58,10 +58,7 @@ export const ptBR: Messages = {
     withAccount: 'Com conta: é só entrar em archivist.moe. Tudo o que foi sincronizado está lá.',
     withoutAccount:
       'Sem conta: baixe o backup completo (decks, wantlists, binders, tierlists e torneios), abra archivist.moe e restaure o arquivo em Backup.',
-    download: 'Baixar backup completo',
-    downloading: 'Preparando o backup…',
     downloaded: 'Backup baixado. Agora restaure em archivist.moe.',
-    downloadFailed: 'Não foi possível gerar o backup. Tente de novo.',
     open: 'Ir para archivist.moe e restaurar',
   },
 
@@ -140,10 +137,6 @@ export const ptBR: Messages = {
     createBinder: 'Criar um binder',
     noTierlists: 'Nenhuma tierlist ainda.',
     createTierlist: 'Criar uma tierlist',
-    /**
-     * A história da página inicial: um deck, do catálogo à mesa. `who` é o nome curto do
-     * Champion sorteado na visita (nulo até o catálogo chegar).
-     */
     story: {
       opening: 'Todo deck começa com uma carta.',
       hint: 'Role para virar a primeira',
@@ -188,7 +181,6 @@ export const ptBR: Messages = {
         title: 'A próxima carta é sua.',
         text: 'Escolha o formato, encontre quem vai no centro e comece a história do seu deck.',
       },
-      /** Notas do palco (ilustração, fora do leitor de tela). */
       stage: {
         caption: (name: string) => `Sorteio de hoje: ${name}`,
         deckLine: '12 Material · 60 Main',
@@ -402,18 +394,14 @@ export const ptBR: Messages = {
     syncing: (attempt, max) =>
       'O catálogo está sendo preparado pela primeira vez. ' +
       `Nova tentativa automática em instantes (${attempt}/${max}).`,
-    invalidMeta: 'Não foi possível carregar o catálogo agora.',
-    invalidCatalog: 'Não foi possível carregar o catálogo agora.',
+    invalid: 'Não foi possível carregar o catálogo agora.',
     timeout: 'O catálogo demorou demais para carregar.',
     network: 'Não foi possível carregar o catálogo. Confira sua conexão.',
     notReady: 'O catálogo ainda está sendo atualizado. Tente de novo em instantes.',
     http: (status) => `Não foi possível carregar o catálogo (erro ${status}).`,
-    invalidJson: 'Não foi possível carregar o catálogo agora.',
   },
 
   catalog: {
-    unavailable: 'Catálogo indisponível',
-    loading: 'Carregando catálogo…',
     searchLabel: 'Buscar cartas',
     searchPlaceholder: 'Nome, tipo, classe…',
     searchShortcut: 'Tecle / para buscar; Esc limpa',
@@ -491,8 +479,6 @@ export const ptBR: Messages = {
     limitedShort: (n) => `Máx. ${n} cópia(s)`,
     legalitySource: 'Fonte: dados oficiais de Grand Archive.',
     rulings: 'Rulings',
-    addTo: (zone) => `Adicionar em ${zone}`,
-    countIn: (n, zone) => `${n} em ${zone}`,
     addToMenu: 'Adicionar em…',
     addToMenuLabel: 'Outros destinos',
     addToWantlist: 'Adicionar a uma wantlist',
@@ -503,7 +489,6 @@ export const ptBR: Messages = {
   },
 
   deckList: {
-    /** Código da coleção no número de chamada das fichas (decorativo, oculto do leitor de tela). */
     callCodes: { wantlist: 'WNT', binder: 'BND', tierlist: 'TRL' },
     title: 'Meus decks',
     importButton: 'Importar decklist',
@@ -541,7 +526,6 @@ export const ptBR: Messages = {
     corrupted: 'Os dados salvos estão corrompidos ou em formato desconhecido.',
     noChampion: 'Sem Champion no Material Deck',
     folderLabel: 'Pasta: ',
-    folderTitle: 'Pasta',
     changed: (date) => `alterado em ${date}`,
     favoriteLabel: (name) => `Favorito: ${name}`,
     favoriteRemove: 'Remover dos favoritos',
@@ -549,7 +533,6 @@ export const ptBR: Messages = {
     rename: 'Renomear',
     organize: 'Pasta e tags',
     duplicate: 'Duplicar',
-    delete: 'Excluir',
     renameTitle: 'Renomear deck',
     organizeTitle: 'Pasta e tags do deck',
     deletedNotice: (name) => `Deck “${name}” excluído.`,
@@ -560,7 +543,7 @@ export const ptBR: Messages = {
       'Decks Pantheon têm a zona Pantheon (Boons). Esse formato não pode ser trocado depois.',
     formatNote:
       'Você pode trocar entre os formatos depois, exceto para Pantheon, que é definido na criação.',
-    status: { valid: 'válido', invalid: 'inválido', incomplete: 'validação incompleta' },
+    status: { invalid: 'inválido', incomplete: 'validação incompleta' },
     errorCount: (n) => ` (${plural(n, 'erro', 'erros')})`,
     copySuffix: ' (cópia)',
   },
@@ -597,7 +580,6 @@ export const ptBR: Messages = {
     changedElsewhere: 'O deck foi alterado em outra aba ou janela depois de aberto aqui.',
     notWritable:
       'Este deck foi salvo por uma versão mais nova do app ou está ilegível: ele não foi sobrescrito.',
-    notFound: 'Deck não encontrado.',
   },
 
   storage: {
@@ -608,7 +590,6 @@ export const ptBR: Messages = {
     unconfirmed: 'Gravação não confirmada.',
     save: 'Não foi possível salvar o deck.',
     remove: 'Não foi possível excluir o deck.',
-    unknownSave: 'Falha desconhecida ao salvar o deck.',
     idbFailed: 'Não foi possível acessar os dados salvos neste navegador.',
     idbTransaction: 'Não foi possível gravar os dados neste navegador.',
     idbAborted: 'A gravação dos dados neste navegador foi interrompida.',
@@ -619,16 +600,14 @@ export const ptBR: Messages = {
   },
 
   editor: {
+    unreadable: 'Deck ilegível',
     backToDecks: 'Voltar para os decks',
     opening: 'Abrindo deck…',
     notFound: 'Deck não encontrado',
     notFoundDetail: 'Ele pode ter sido excluído ou o endereço está errado.',
     deleted: 'Deck excluído',
     deletedDetail: 'Este deck foi excluído em outra aba ou janela.',
-    unreadable: 'Deck ilegível',
     openError: 'Não foi possível abrir o deck',
-    openErrorDetail: 'Erro ao abrir o deck.',
-    myDecks: 'Meus decks',
     format: 'Formato',
     formatOption: (label) => `Formato: ${label}`,
     import: 'Importar',
@@ -749,7 +728,6 @@ export const ptBR: Messages = {
     addByClass: 'Acrescentar por classe',
     addByCost: 'Acrescentar custo até',
     choose: 'Escolher…',
-    clear: 'Limpar',
   },
 
   playTable: {
@@ -788,7 +766,6 @@ export const ptBR: Messages = {
     drew: (names) => `Comprou ${names}.`,
     shuffled: 'Deck embaralhado.',
     deckedOut: 'O deck acabou: comprar de um deck vazio faz perder a partida.',
-    dropHere: (zone) => `Soltar em ${zone}`,
     dragHint: 'Arraste as cartas entre as zonas ou toque numa carta para ver as ações.',
   },
 
@@ -847,7 +824,6 @@ export const ptBR: Messages = {
     introSynced: 'Seu diário de torneios e rodadas, salvo neste navegador e na sua conta.',
     privateNote: 'Só você vê.',
     newTournament: 'Novo torneio',
-    createTitle: 'Novo torneio',
     create: 'Criar torneio',
     nameLabel: 'Nome do torneio',
     namePlaceholder: 'ex.: Campeonato da loja',
@@ -873,7 +849,6 @@ export const ptBR: Messages = {
     searchLabel: 'Buscar torneios',
     searchPlaceholder: 'Nome do torneio',
     noResults: 'Nenhum torneio encontrado.',
-    rounds: (n) => `${n} ${n === 1 ? 'rodada' : 'rodadas'}`,
     record: (w, l, d, byes, noShows = 0) => {
       const extra = [
         byes ? `${byes} bye${byes === 1 ? '' : 's'}` : '',
@@ -883,9 +858,7 @@ export const ptBR: Messages = {
     },
     recordLabel: 'Retrospecto (vitórias-derrotas-empates)',
     noDeck: 'Deck não informado',
-    duplicate: 'Duplicar',
     copyName: (name) => `${name} (cópia)`,
-    delete: 'Excluir',
     deletedNotice: (name) => `Torneio “${name}” excluído.`,
     back: 'Torneios',
     eventSection: 'Evento',
@@ -896,8 +869,6 @@ export const ptBR: Messages = {
     anyFormat: 'Todos os formatos',
     filterDeck: 'Deck usado',
     anyDeck: 'Todos os decks',
-    clearFilters: 'Limpar filtros',
-    matches: (n) => `${n} ${n === 1 ? 'partida' : 'partidas'}`,
     pct: (value, n) =>
       value === null
         ? '—'
@@ -935,7 +906,6 @@ export const ptBR: Messages = {
     results: { win: 'Vitória', loss: 'Derrota', draw: 'Empate', bye: 'Bye', noShow: 'No show' },
     drawHelp: 'Empate intencional entra como empate.',
     byeHelp: 'O bye conta como vitória. Só o comentário fica.',
-    stageLabel: 'Fase',
     stages: { swiss: 'Normal', playoff: 'Playoff' },
     matchTypeLabel: 'Tipo de partida',
     matchTypes: { bo1: 'Bo1', bo3: 'Bo3' },
@@ -958,42 +928,23 @@ export const ptBR: Messages = {
     diceHelp: 'Quem ganha o sorteio começa o jogo 1. Nos jogos seguintes, quem perdeu escolhe.',
     startQuestion: 'Quem começou o jogo 1?',
     startHelp: 'No playoff, quem está mais bem colocado escolhe.',
-    yes: 'Sim',
-    no: 'Não',
-    me: 'Eu',
-    opponent: 'Oponente',
     dontRemember: 'Não lembro',
     championLabel: 'Champion do oponente',
-    championPlaceholder: 'Buscar um Champion',
     championTyped: (name) => `Usar “${name}” (digitado)`,
-    championRecent: 'Já registrados',
-    championClear: 'Limpar o Champion',
     opponentNameLabel: 'Nome do oponente (opcional)',
     opponentDeckLabel: 'Deck do oponente (opcional)',
     opponentDeckPlaceholder: 'ex.: Slimes, Arthur aggro',
     commentLabel: 'Comentário (opcional)',
     saveRound: 'Salvar rodada',
-    cancel: 'Cancelar',
     roundSaved: (label) => `${label} salva.`,
-    editRound: 'Editar',
     deleteRound: 'Excluir rodada',
     roundDeleted: (label) => `${label} excluída.`,
     moveUp: (label) => `Subir ${label}`,
     moveDown: (label) => `Descer ${label}`,
-    byeConfirm: 'Mudar para bye apaga o oponente, o Champion, o placar e quem começou.',
-    byeCleared: 'Mudou para bye: oponente, Champion, placar e quem começou foram apagados.',
-    startedLabels: {
-      diceWon: 'ganhou o dado',
-      diceLost: 'perdeu o dado',
-      started: 'começou',
-      notStarted: 'não começou',
-    },
-    vs: (name) => `vs ${name}`,
     listTitle: 'Lista usada',
     listEmpty: 'Opcional: guarde a lista que você jogou nesse dia.',
     chooseDecklist: 'Escolher decklist salva',
     uploadPhoto: 'Enviar foto da lista',
-    decklistPickerTitle: 'Escolher decklist salva',
     pickDeck: 'Deck',
     pickVersion: 'Versão',
     currentVersion: 'Lista atual',
@@ -1032,7 +983,6 @@ export const ptBR: Messages = {
     },
     changePhoto: 'Trocar foto',
     removePhoto: 'Remover foto',
-    exportButton: 'Exportar',
     exportTitle: 'Exportar torneios',
     exportOne: (name) => `Exportar “${name}”`,
     exportCsv: 'CSV (planilha)',
@@ -1040,7 +990,6 @@ export const ptBR: Messages = {
     includeOpponents: 'Incluir nomes dos oponentes',
     includeOpponentsHelp: 'São nomes de outras pessoas; vem desmarcado.',
     includeListCode: 'Incluir o código da decklist',
-    downloadCsv: 'Baixar CSV',
     exportTabsLabel: 'Exportar como',
     tabImage: 'Imagem',
     tabData: 'Texto e CSV',
@@ -1053,7 +1002,6 @@ export const ptBR: Messages = {
     imageVs: 'VS',
     imageTitle: (name: string) => `Imagem de “${name}”`,
     imageSize: (size: string) => `${size} px, PNG. A altura acompanha o número de rodadas.`,
-    copyText: 'Copiar texto',
     csv: {
       tournament: 'Torneio',
       date: 'Data',
@@ -1077,8 +1025,6 @@ export const ptBR: Messages = {
     csvStarted: { me: 'eu', opponent: 'oponente' },
     csvDecidedBy: { random: 'dado', standing: 'colocação' },
     csvList: { decklist: 'decklist', photo: 'foto' },
-    placementText: (value) => value,
-    roundTypeTitle: 'Tipo de rodada',
     roundTypeHint: 'Escolha o tipo de rodada que você jogou.',
     roundTypes: {
       swiss: { title: 'Normal', hint: 'Rodada normal do torneio' },
@@ -1110,17 +1056,11 @@ export const ptBR: Messages = {
     noChampionMatch: 'Nenhum Champion encontrado. O nome digitado é usado como está.',
     diceWonOption: 'Ganhei',
     diceLostOption: 'Perdi',
-    startFirstOption: '1º',
-    startSecondOption: '2º',
-    roundDetails: 'Oponente e anotação',
-    photoButton: 'Lista usada',
-    statsShow: 'Estatísticas',
     errors: {
       changedElsewhere: 'Este torneio foi alterado em outra aba ou aparelho.',
       deletedElsewhere: 'Este torneio foi excluído em outra aba ou aparelho.',
       notWritable:
         'Este torneio não pode ser alterado aqui (está ilegível ou é de uma versão mais nova).',
-      notFound: 'Torneio não encontrado.',
       'invalid-name': 'Dê um nome ao torneio.',
       'invalid-date': 'Data inválida.',
       'too-long': 'Texto longo demais.',
@@ -1132,6 +1072,7 @@ export const ptBR: Messages = {
   },
 
   tierlists: {
+    deletedDetail: 'Esta tierlist foi excluída em outra aba ou aparelho.',
     title: 'Tierlists',
     intro:
       'Classifique cartas de Grand Archive em tiers. As tierlists ficam salvas neste navegador.',
@@ -1158,9 +1099,6 @@ export const ptBR: Messages = {
     subjectCardsHint:
       'As cartas do filtro começam em “Sem tier”. Dá para acrescentar outras depois.',
     levels: 'Nível',
-    types: 'Tipo',
-    elements: 'Elemento',
-    classes: 'Classe',
     search: 'Nome ou texto',
     matches: (n) => `${plural(n, 'carta atende', 'cartas atendem')} ao filtro.`,
     tooMany: (n, max) =>
@@ -1171,7 +1109,6 @@ export const ptBR: Messages = {
     notFound: 'Tierlist não encontrada',
     notFoundDetail: 'Ela pode ter sido excluída.',
     deleted: 'Tierlist excluída',
-    deletedDetail: 'Esta tierlist foi excluída em outra aba ou aparelho.',
     openError: 'Não foi possível abrir a tierlist',
     back: '← Minhas tierlists',
     name: 'Nome da tierlist',
@@ -1228,7 +1165,6 @@ export const ptBR: Messages = {
     codeLabel: 'Código da tierlist',
     sharedLabel: 'Tierlist compartilhada',
     saveCopy: 'Salvar uma cópia',
-    saving: 'Salvando…',
     invalidTitle: 'Link de tierlist inválido',
     invalidText: 'Este link está quebrado ou incompleto. Peça o link de novo.',
     unknownCards: (n) =>
@@ -1245,7 +1181,6 @@ export const ptBR: Messages = {
       deletedElsewhere: 'Esta tierlist foi excluída em outra aba ou aparelho.',
       notWritable:
         'Esta tierlist não pode ser alterada aqui (está ilegível ou é de uma versão mais nova).',
-      notFound: 'Tierlist não encontrada.',
     },
   },
 
@@ -1257,7 +1192,6 @@ export const ptBR: Messages = {
     signInFirst:
       'Entre na sua conta para ter um link curto, com prévia do deck nos apps de mensagem.',
     longLink: 'Link sem conta (longo)',
-    loading: 'Carregando…',
     create: 'Criar link curto',
     creating: 'Criando o link…',
     created: 'Link criado.',
@@ -1441,7 +1375,6 @@ export const ptBR: Messages = {
     rarityNote: 'Pela edição escolhida de cada carta (ou a padrão).',
     copiesPerCard: 'Cópias por carta',
     copiesNote: 'Quantas cartas diferentes têm cada número de cópias; % das cartas diferentes.',
-    copies: (n) => plural(n, 'cópia', 'cópias'),
   },
 
   prices: {
@@ -1738,7 +1671,6 @@ export const ptBR: Messages = {
     option: (name, n) => `${name} (${n})`,
     newOption: '+ Nova wantlist…',
     newName: 'Nome da nova wantlist',
-    defaultName: 'Minhas wants',
     version: 'Versão',
     anyVersion: 'Qualquer versão',
     thisVersion: (label) => `Só esta versão (${label})`,
@@ -1772,10 +1704,10 @@ export const ptBR: Messages = {
       n === 0
         ? `“${wantlist}” já tinha todas as cartas nessas quantidades.`
         : `“${wantlist}” atualizada: ${plural(n, 'item adicionado ou aumentado', 'itens adicionados ou aumentados')}.`,
-    open: 'Abrir wantlist',
   },
 
   wantlistEditor: {
+    unreadable: 'Wantlist ilegível',
     sectionsHelp:
       'Material Deck e Main Deck seguem as regras oficiais do Standard, como no editor de deck.',
     sectionDoubt: {
@@ -1788,7 +1720,6 @@ export const ptBR: Messages = {
     notFoundDetail: 'Ela pode ter sido excluída, ou o endereço está errado.',
     deleted: 'Wantlist excluída',
     deletedDetail: 'Esta wantlist foi excluída em outra aba ou janela.',
-    unreadable: 'Wantlist ilegível',
     openError: 'Não foi possível abrir a wantlist',
     back: 'Voltar às wantlists',
     myWantlists: '← Wantlists',
@@ -1806,7 +1737,6 @@ export const ptBR: Messages = {
       '“Qualquer versão” aceita qualquer impressão; escolha uma edição para pedir só aquela.',
     notes: 'Notas',
     notesPlaceholder: 'ex.: como falar com você, o que você tem para troca',
-    details: (name) => `Ver detalhes de ${name}`,
     versionOf: (name) => `Versão de ${name}`,
     anyVersion: 'Qualquer versão',
     editionOption: (set, prefix, number, rarity) => `${set} (${prefix}) #${number} · ${rarity}`,
@@ -1882,7 +1812,6 @@ export const ptBR: Messages = {
     option: (name, n) => `${name} (${n})`,
     newOption: '+ Novo binder…',
     newName: 'Nome do novo binder',
-    defaultName: 'Minha coleção',
     noEdition: 'Esta carta não tem edição no catálogo, então não pode entrar num binder.',
     edition: 'Edição',
     editionOption: (set, prefix, number) => `${set} (${prefix}) #${number}`,
@@ -1898,19 +1827,18 @@ export const ptBR: Messages = {
   },
 
   binderEditor: {
+    unreadable: 'Binder ilegível',
     opening: 'Abrindo binder…',
     notFound: 'Binder não encontrado',
     notFoundDetail: 'Ele pode ter sido excluído, ou o endereço está errado.',
     deleted: 'Binder excluído',
     deletedDetail: 'Este binder foi excluído em outra aba ou janela.',
-    unreadable: 'Binder ilegível',
     unreadableKept: 'Ele continua salvo como está e não é sobrescrito.',
     openError: 'Não foi possível abrir o binder',
     back: 'Voltar aos binders',
     myBinders: '← Binders',
     name: 'Nome do binder',
     exportImport: 'Exportar / importar',
-    copies: (n) => plural(n, 'cópia', 'cópias'),
     unique: (n) => plural(n, 'carta diferente', 'cartas diferentes'),
     entriesOf: (n, max) => `${n} / ${max} entradas`,
     fullHint: (max) =>
@@ -1933,7 +1861,6 @@ export const ptBR: Messages = {
       cost: 'Custo',
       quantity: 'Quantidade',
     },
-    clearFilters: 'Limpar filtros',
     owned: 'Cartas',
     showing: (shown, total) => `Mostrando ${shown} de ${total} entradas.`,
     emptyTitle: 'Este binder está vazio',
@@ -1944,24 +1871,17 @@ export const ptBR: Messages = {
     noMatches: 'Nenhuma carta deste binder atende aos filtros.',
     notes: 'Notas',
     notesPlaceholder: 'ex.: onde as cartas estão guardadas',
-    details: (name) => `Ver detalhes de ${name}`,
     editionOf: (name) => `Edição de ${name}`,
     finishOf: (name) => `Acabamento de ${name}`,
     conditionOf: (name) => `Condição de ${name}`,
-    noteOf: (name) => `Observação de ${name}`,
     unknownEdition: 'Edição fora do catálogo atual',
-    editionOption: (set, prefix, number, rarity) => `${set} (${prefix}) #${number} · ${rarity}`,
     notePlaceholder: 'Observação (ex.: japonesa)',
-    removeOne: (name) => `Remover uma cópia de ${name}`,
-    addOne: (name) => `Adicionar uma cópia de ${name}`,
     remove: (name) => `Remover ${name} do binder`,
   },
 
   binderValue: {
     label: 'Valor de referência',
     noValue: 'sem preço ainda',
-    loading: 'Carregando preços…',
-    unavailable: 'Preços indisponíveis no momento.',
     basis:
       'Preço de mercado do TCGplayer da edição e do acabamento de cada entrada (menor anúncio quando não há preço de mercado). A condição não altera o valor. Não é preço de venda.',
     unpriced: (n) => `${plural(n, 'cópia', 'cópias')} sem preço`,
@@ -2013,13 +1933,11 @@ export const ptBR: Messages = {
     destination: 'Importar para',
     destinationThis: (name) => `Este binder (${name})`,
     destinationNew: 'Um binder novo',
-    newName: 'Nome do novo binder',
     defaultName: 'Coleção importada',
     mergeNote: (max) =>
       `Cartas que já estão no binder têm as quantidades somadas. Limite: ${max} entradas diferentes por binder.`,
     confirm: (n) => `Importar ${plural(n, 'cópia', 'cópias')}`,
     created: (name) => `Binder “${name}” criado.`,
-    openCreated: 'Abrir binder',
     line: (n) => `Linha ${n}:`,
     invalid: {
       format:
@@ -2042,14 +1960,11 @@ export const ptBR: Messages = {
 
   share: {
     label: 'Deck compartilhado',
-    loading: 'Carregando o catálogo de cartas…',
     invalidTitle: 'Este link não contém um deck válido',
     invalidText:
       'Ele pode ter sido cortado ao ser copiado. Peça o link de novo ou cole o código do deck em Importar.',
     goImport: 'Abrir Importar',
     save: 'Salvar uma cópia nos meus decks',
-    saving: 'Salvando…',
-    copyLink: 'Copiar link',
     notesNote: 'Links compartilhados não incluem as notas do deck.',
     skipped: (n: number) =>
       `${plural(n, 'carta deste deck não está', 'cartas deste deck não estão')} no catálogo e ${n === 1 ? 'ficou' : 'ficaram'} de fora.`,
@@ -2099,7 +2014,6 @@ export const ptBR: Messages = {
 
   shortcuts: {
     open: 'Atalhos de teclado',
-    title: 'Atalhos de teclado',
     search: 'Ir para a busca de cartas (catálogo e editores)',
     setCopies: 'No editor de deck, com o mouse numa carta: definir quantas cópias',
     stepCopies: 'No editor de deck, com o mouse numa carta: somar ou tirar uma cópia',
@@ -2174,8 +2088,6 @@ export const ptBR: Messages = {
     textNoCatalog: 'Sem o catálogo carregado, as versões específicas não podem ser nomeadas.',
     textLabel: 'Wantlist',
     empty: 'Wantlist vazia',
-    counts: (total, distinct) =>
-      `${plural(total, 'carta', 'cartas')} · ${plural(distinct, 'item', 'itens')}`,
     badge: 'Wantlist',
     section: 'Procurando',
     imageNote:
@@ -2317,7 +2229,6 @@ export const ptBR: Messages = {
     audMode: 'Como foi aberto',
     audVersion: 'Versão do site',
 
-    accTotal: 'Contas',
     accActive7: 'Ativas, 7 dias',
     accActive30: 'Ativas, 30 dias',
     accWithData: 'Com dados sincronizados',
@@ -2329,7 +2240,6 @@ export const ptBR: Messages = {
     healthCatalog: 'Catálogo de cartas atualizado',
     healthPrices: 'Preços atualizados',
     healthUnavailable: 'Indisponível',
-    errorsTitle: 'Erros no navegador',
     otherScreen: 'Outra',
     feedbackWhere:
       'As mensagens são lidas no Supabase (Table Editor → feedback); aqui aparecem só as contagens.',
@@ -2376,12 +2286,6 @@ export const ptBR: Messages = {
       tierlist: 'Tierlists',
       tournament: 'Torneios',
       binder: 'Binders',
-    },
-    feedbackKinds: {
-      bug: 'Erro',
-      suggestion: 'Sugestão',
-      other: 'Outro',
-      security: 'Segurança',
     },
   },
 };

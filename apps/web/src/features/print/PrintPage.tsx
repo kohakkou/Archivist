@@ -157,7 +157,7 @@ function PrintView({
   const { m, locale } = useI18n();
   const t = m.print;
   useDocumentTitle(t.title(deck.name));
-  const available = displayZones(deck);
+  const available = useMemo(() => displayZones(deck), [deck]);
   const [zones, setZones] = useState<readonly ZoneId[]>(() =>
     available.filter((z) => DEFAULT_ZONES.includes(z)),
   );

@@ -14,9 +14,9 @@ import {
   type BinderId,
   type BinderKey,
 } from '@ga-deckbuilder/core';
-import { describeBinderError } from '../../i18n/binder-errors';
 import { messages } from '../../i18n/store';
 import { publishBinderEvent } from '../../persistence/binder-events';
+import { copyName } from '../../lib/copy-name';
 import { binderRepository, newDeckId, nowIso } from '../../services';
 
 /**
@@ -43,15 +43,10 @@ export function renameExistingBinder(binder: Binder, name: string): Promise<Bind
   return save(touchBinder(renamed, nowIso()), binder.revision);
 }
 
-export function copyBinderName(name: string): string {
-  const suffix = messages().deckList.copySuffix;
-  return name.slice(0, BINDER_NAME_MAX_LENGTH - suffix.length) + suffix;
-}
-
 export function duplicateExistingBinder(binder: Binder): Promise<Binder> {
   const copy = duplicateBinder(binder, {
     id: newDeckId(),
-    name: copyBinderName(binder.name),
+    name: copyName(binder.name, BINDER_NAME_MAX_LENGTH),
     now: nowIso(),
   });
   return save(copy, null);
@@ -109,5 +104,3 @@ export function addEntriesToBinder(
 ): Promise<Binder> {
   return update(target, (b) => mergeBinderEntries(b, entries));
 }
-
-export { describeBinderError };

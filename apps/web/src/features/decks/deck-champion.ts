@@ -1,4 +1,4 @@
-import { getDefaultEdition, type CatalogCard, type Deck } from '@ga-deckbuilder/core';
+import { featuredChampion, getDefaultEdition, type Deck } from '@ga-deckbuilder/core';
 import type { CatalogData } from '../../catalog/CatalogContext';
 import { editionImageUrl, formatList } from '../catalog-browser/format';
 
@@ -19,16 +19,9 @@ export interface DeckChampion {
  */
 export function deckChampion(deck: Deck, data: CatalogData | null): DeckChampion | null {
   if (!data) return null;
-  let best: { card: CatalogCard; editionId: string | null } | null = null;
-  for (const entry of deck.zones.material) {
-    const card = data.byId.get(entry.cardId);
-    if (!card?.types.includes('CHAMPION')) continue;
-    if (!best || (card.level ?? 0) > (best.card.level ?? 0)) {
-      best = { card, editionId: entry.editionId };
-    }
-  }
-  if (!best) return null;
-  const { card, editionId } = best;
+  const card = featuredChampion(deck, (id) => data.byId.get(id));
+  if (!card) return null;
+  const editionId = deck.zones.material.find((e) => e.cardId === card.id)?.editionId;
   const edition = card.editions.find((e) => e.id === editionId) ?? getDefaultEdition(card);
   return {
     name: card.name,

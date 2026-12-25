@@ -29,26 +29,24 @@ export function FilterPanel({ id, query, facets, onChange }: FilterPanelProps) {
   // Memory/Reserve são termos do jogo (inglês nos dois idiomas).
   const kindLabel = (kind: CostKindFilter) =>
     kind === 'any' ? t.any : kind === 'memory' ? 'Memory' : 'Reserve';
-  const toChips = (options: CatalogFacets['types']): ChipOption<string>[] =>
-    options.map((o) => ({ value: o.value, label: o.label }));
 
   return (
     <div id={id} className="filter-panel">
       <ChipGroup
         legend={t.type}
-        options={toChips(facets.types)}
+        options={facets.types}
         selected={query.types}
         onChange={(types) => onChange({ types })}
       />
       <ChipGroup
         legend={t.element}
-        options={toChips(facets.elements)}
+        options={facets.elements}
         selected={query.elements}
         onChange={(elements) => onChange({ elements })}
       />
       <ChipGroup
         legend={t.class}
-        options={toChips(facets.classes)}
+        options={facets.classes}
         selected={query.classes}
         onChange={(classes) => onChange({ classes })}
       />

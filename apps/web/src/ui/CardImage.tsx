@@ -17,20 +17,20 @@ interface CardImageProps {
  */
 const NEAR_MARGIN = '400px 0px';
 
-type Listener = (near: boolean) => void;
+type Listener = () => void;
 let observer: IntersectionObserver | null = null;
 const listeners = new Map<Element, Listener>();
 
 /** Um único observador para todas as imagens (barato com centenas de cartas). */
 function observe(element: Element, listener: Listener): () => void {
   if (typeof IntersectionObserver === 'undefined') {
-    listener(true);
+    listener();
     return () => undefined;
   }
   observer ??= new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) listeners.get(entry.target)?.(true);
+        if (entry.isIntersecting) listeners.get(entry.target)?.();
       }
     },
     { rootMargin: NEAR_MARGIN },
@@ -59,9 +59,7 @@ export function CardImage({ src, alt, loading = 'lazy', className = '' }: CardIm
   useEffect(() => {
     const element = placeholder.current;
     if (near || !element) return;
-    return observe(element, (isNear) => {
-      if (isNear) setNear(true);
-    });
+    return observe(element, () => setNear(true));
   }, [near, src]);
 
   if (!src || failedSrc === src) {
