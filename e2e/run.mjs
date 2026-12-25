@@ -5,7 +5,8 @@
 //   bun run e2e --workers 1              em série
 //
 // Uma falha não interrompe as demais. A saída completa de cada suíte fica em
-// `e2e/screenshots/logs/<suíte>.log`; a das que falham também é impressa no fim.
+// `e2e/screenshots/logs/<suíte>.log`; a das que falham também é impressa no fim. Com uma suíte só,
+// a saída aparece enquanto ela roda.
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -93,6 +94,10 @@ function run(name) {
     running.add(child);
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
+    if (suites.length === 1) {
+      child.stdout.pipe(process.stdout, { end: false });
+      child.stderr.pipe(process.stderr, { end: false });
+    }
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -140,7 +145,8 @@ const results = [
 ];
 
 const failed = results.filter(({ status }) => status === 'FALHA' || status === 'TEMPO');
-for (const { name, status, output } of failed) console.log(`\n--- ${name} (${status})\n${output}`);
+for (const { name, status, output } of suites.length > 1 ? failed : [])
+  console.log(`\n--- ${name} (${status})\n${output}`);
 const skipped = results.filter(({ status }) => status === 'PULOU').length;
 console.log(
   `\n${results.length - failed.length - skipped} ok, ${failed.length} com falha, ${skipped} puladas, ` +

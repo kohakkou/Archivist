@@ -2,7 +2,7 @@
 // restaurar em outro (prévia, nada sobrescrito, restaurar duas vezes não muda nada), os
 // arquivos que não são backup e o bloqueio no endereço antigo (archivist-ga.vercel.app),
 // servido pelo servidor local por interceptação de rede (o app vê o hostname real).
-// Requer `bun run dev` em execução. Uso: bun run e2e:backup
+// Requer `bun run dev` em execução. Uso: bun run e2e backup
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';

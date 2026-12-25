@@ -3,7 +3,7 @@
 // configuração de conta fictícia e responde como o Supabase pela rede do navegador. Os dados
 // (decks, wantlist, torneio, binder) já estão na "nuvem" simulada, montados pelas funções do
 // próprio core com cartas reais das fixtures, e chegam ao app pela sincronização.
-// Requer `bun run dev` (catálogo em /api). Uso: bun run e2e:metagame
+// Requer `bun run dev` (catálogo em /api). Uso: bun run e2e metagame
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

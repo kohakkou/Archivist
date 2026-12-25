@@ -1,6 +1,6 @@
 // Ajustes a partir de feedbacks de usuários (ROADMAP Fase 16): F05 (Sideboard em pontos),
 // F06 (menu "Adicionar em…"), F01 (modos Editar/Visualizar) e F04 (wantlist em Material/Main).
-// Requer `bun run dev` em execução. Uso: bun run e2e:ajustes
+// Requer `bun run dev` em execução. Uso: bun run e2e ajustes
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {

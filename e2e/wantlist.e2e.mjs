@@ -1,6 +1,6 @@
 // Verificação ponta a ponta da seção Wantlist: criar, adicionar pelo editor, pelo
 // catálogo e a partir de um deck, versões e observações, exportação (imagem e
-// texto), persistência e gerenciamento. Requer `bun run dev`. Uso: bun run e2e:wantlist
+// texto), persistência e gerenciamento. Requer `bun run dev`. Uso: bun run e2e wantlist
 import {
   BASE,
   SHOTS,

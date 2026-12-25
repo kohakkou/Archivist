@@ -2,7 +2,7 @@
 // antes do envio, falha com o texto mantido, nova tentativa, sucesso, anexo opcional
 // do deck, teclado (Esc), celular e acessibilidade (axe). O destino é SIMULADO
 // (page.route): nada é gravado no Supabase nem enviado por e-mail.
-// Requer o app em execução. Uso: bun run e2e:feedback
+// Requer o app em execução. Uso: bun run e2e feedback
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {

@@ -1,7 +1,7 @@
 // Verificação ponta a ponta do Song Deck (2026-12-05): a zona aparece com a
 // Casella, Volant Songstress (Lv.1) no Material Deck, recebe as Songs pelo
 // "Adicionar ao deck", fica gravada (esquema 6) e a validação acusa Songs sem a
-// Casella. Requer `bun run dev` em execução. Uso: bun run e2e:song-deck
+// Casella. Requer `bun run dev` em execução. Uso: bun run e2e song-deck
 import { BASE, collectErrors, createReport, launchBrowser, waitFor, zoneCount } from './lib.mjs';
 
 const report = createReport();

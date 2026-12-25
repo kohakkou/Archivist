@@ -49,7 +49,7 @@ contato e links curtos precisam de um projeto Supabase próprio
 | `bun run build:static` | Build estático com catálogo e preços embutidos (usado na Vercel) |
 | `bun run check` | Type-check, lint, formatação, testes unitários e build; **deve passar antes de qualquer mudança** |
 | `bun test` | Testes unitários |
-| `bun run e2e` | Testes ponta a ponta no Edge ou Chrome headless (requer `bun run dev` rodando) |
+| `bun run e2e` | Testes ponta a ponta no Edge ou Chrome headless (requer `bun run dev` rodando). Só algumas suítes: `bun run e2e decks import` |
 
 ## Estrutura
 

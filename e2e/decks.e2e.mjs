@@ -1,7 +1,7 @@
 // Verificação ponta a ponta dos decks (Fase 3): criar, editar, mover, salvar,
 // reabrir, duplicar, renomear, excluir, Pantheon, uso sem catálogo, falha de
 // gravação, edição em duas abas e layout no celular.
-// Requer `bun run dev` em execução. Uso: bun run e2e:decks
+// Requer `bun run dev` em execução. Uso: bun run e2e decks
 import {
   BASE,
   collectErrors,

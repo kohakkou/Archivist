@@ -2,7 +2,7 @@
 // da carta, mudar quantidade/edição/acabamento/condição, persistir, valor de referência,
 // exportar texto/CSV, importar com prévia, catálogo, lista (renomear, duplicar, excluir com
 // desfazer), axe nos três temas e larguras de 360/390/768 e 760–1099 px.
-// Requer `bun run dev` (com /api/prices, para o valor). Uso: bun run e2e:binders
+// Requer `bun run dev` (com /api/prices, para o valor). Uso: bun run e2e binders
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {

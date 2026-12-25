@@ -1,5 +1,5 @@
 // Verificação ponta a ponta da importação de decklists no formato do Omnidex.
-// Requer `bun run dev` em execução. Uso: bun run e2e:import
+// Requer `bun run dev` em execução. Uso: bun run e2e import
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {

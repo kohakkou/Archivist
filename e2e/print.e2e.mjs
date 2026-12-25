@@ -1,7 +1,7 @@
 // Print & Play (spec 06): página de impressão do deck da fixture Silvie, contagem de cartas e
 // páginas, opções, mídia de impressão com a carta medida em mm, PDF gerado pelo navegador,
 // deck compartilhado, celular e axe.
-// Requer `bun run dev` em execução. Uso: bun run e2e:print
+// Requer `bun run dev` em execução. Uso: bun run e2e print
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

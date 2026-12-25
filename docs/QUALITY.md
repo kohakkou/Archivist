@@ -8,8 +8,8 @@
 | Comando | O que cobre | Resultado (2026-11-14) |
 | --- | --- | --- |
 | `bun run check` | Type-check, lint, formatação, testes unitários (`bun test`) e build | 262 testes passando |
-| `bun run e2e` | Catálogo, decks, importação, exportação, estatísticas, organização e acessibilidade (em português) idiomas (`e2e:i18n`: inglês padrão, sem português sobrando, axe em inglês, troca de idioma) e conforto de uso (`e2e:comfort`: desfazer/refazer, aviso, celular enxuto, atalhos, título da aba, primeiros passos) e wantlist (`e2e:wantlist`: criar, adicionar pelo editor, pelo catálogo e por um deck, versões e observações, imagem e texto, celular) | 44 + 79 + 31 + 22 + 13 + 21 + 38 + 27 + 90 + 28 verificações, todas passando no `bun run dev` e no build estático de produção com CSP (2026-11-16) |
-| `bun run e2e:responsive` | Sem rolagem horizontal em 360, 768, 1024 e 1366 px | 30/30 |
+| `bun run e2e` | Catálogo, decks, importação, exportação, estatísticas, organização e acessibilidade (em português) idiomas (`e2e i18n`: inglês padrão, sem português sobrando, axe em inglês, troca de idioma) e conforto de uso (`e2e comfort`: desfazer/refazer, aviso, celular enxuto, atalhos, título da aba, primeiros passos) e wantlist (`e2e wantlist`: criar, adicionar pelo editor, pelo catálogo e por um deck, versões e observações, imagem e texto, celular) | 44 + 79 + 31 + 22 + 13 + 21 + 38 + 27 + 90 + 28 verificações, todas passando no `bun run dev` e no build estático de produção com CSP (2026-11-16) |
+| `bun run e2e responsive` | Sem rolagem horizontal em 360, 768, 1024 e 1366 px | 30/30 |
 | `bun run perf` | Carregamento (ver §2) | — |
 
 Os testes ponta a ponta rodam contra o servidor de desenvolvimento (padrão) ou contra o build de
@@ -22,7 +22,8 @@ as falhas de uma vez. TypeScript, ESLint e Prettier guardam cache em `node_modul
 numa pasta que muda com o `bun.lock`. Para conferir do zero, apague essa pasta.
 
 `bun run e2e` (`e2e/run.mjs`, desde 2026-12-24) roda as suítes em paralelo, até quatro por vez, cada
-uma no seu processo e navegador. Aceita nomes (`bun run e2e decks import`) e `--workers N`. Uma falha
+uma no seu processo e navegador. Aceita nomes (`bun run e2e decks import`) e `--workers N`; não há
+mais um script por suíte (`e2e:decks`), que levava a rodá-las em série. Uma falha
 não interrompe as outras, e uma suíte travada é encerrada após 4 minutos. As que medem gestos
 (`sample-hand`, `counter`, `dragdrop`) rodam sozinhas no fim. A saída fica em
 `e2e/screenshots/logs/`. Suítes que sobem o próprio Vite precisam de portas diferentes entre si.
@@ -56,12 +57,12 @@ suíte completa continua local.
 - Fonte dos títulos (Cinzel, tema de 2026-11-14): +26 KB (woff2, só o subconjunto latino),
   com cache de 1 ano como os demais arquivos com hash.
 - Falhas da API/servidor: com o catálogo em cache o app segue em "modo offline"; sem cache,
-  mostra erro com "Tentar novamente" (`e2e:catalog`). Não há service worker: abrir o site sem
+  mostra erro com "Tentar novamente" (`e2e catalog`). Não há service worker: abrir o site sem
   rede depende do cache HTTP do navegador para `index.html` — um possível passo após a publicação.
 - Importação: 11.000 linhas coladas são lidas e exibidas na prévia em ~250 ms; acima de 200 KB
   (arquivo ou texto colado) a importação é recusada com aviso.
 
-## 3. Acessibilidade (`bun run e2e:a11y`)
+## 3. Acessibilidade (`bun run e2e a11y`)
 
 - **axe-core** (devDependency; motor de regras WCAG usado também pelo Lighthouse; não entra no
   app publicado) com as regras WCAG 2.1 A e AA em: importação com prévia, editor (imagens, lista,
@@ -71,7 +72,7 @@ suíte completa continua local.
 - Corrigido na revisão: contraste do tema claro (`--accent`, `--ok`, `--warn` agora ≥ 4,5:1 em
   todas as superfícies) e o link "Pular para o conteúdo", que trocava a rota (rotas por hash).
 - Teclado: o primeiro Tab mostra "Pular para o conteúdo"; foco visível (`outline` 2 px);
-  nos diálogos o foco vai para o diálogo e Esc fecha (testado em `e2e:catalog`).
+  nos diálogos o foco vai para o diálogo e Esc fecha (testado em `e2e catalog`).
 - Limites: a auditoria automática não substitui teste com leitor de tela; não houve teste com
   NVDA/VoiceOver.
 

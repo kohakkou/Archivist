@@ -3,7 +3,7 @@
 // pedido já permitido, pedido expirado, retorno não reconhecido, sem conta e sem pedido. Mesmo
 // modelo do e2e da tela Metagame: sobe o Vite com uma configuração de conta fictícia e responde
 // como o Supabase (inclusive os endpoints do servidor OAuth) pela rede do navegador.
-// Requer `bun run dev` (catálogo em /api). Uso: bun run e2e:connect
+// Requer `bun run dev` (catálogo em /api). Uso: bun run e2e connect
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

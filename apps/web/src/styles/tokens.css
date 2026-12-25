@@ -7,7 +7,7 @@
  * Mantenha cores apenas aqui para facilitar ajustes de identidade visual (exceções
  * documentadas: brilho foil e folha do Print & Play). Também aqui: escala de controles
  * (`--control-*`) e sombras sobre a arte das cartas.
- * Contraste conferido (≥ 4,5:1, WCAG AA) com `bun run e2e:a11y` nos dois temas.
+ * Contraste conferido (≥ 4,5:1, WCAG AA) com `bun run e2e a11y` nos dois temas.
  */
 :root {
   --bg: #10131b;
@@ -231,7 +231,7 @@
 /*
  * Tema Nightframe: fundo preto puro (#000000) para telas OLED/AMOLED, onde pixel preto fica
  * apagado e gasta menos bateria. Superfícies quase pretas, sem os brilhos ambientes; texto,
- * destaque e estados iguais ao escuro (contraste conferido pelo `e2e:a11y`).
+ * destaque e estados iguais ao escuro (contraste conferido pelo `e2e a11y`).
  * Escolhido no botão, OU padrão no celular com o sistema escuro e sem escolha salva
  * (toque como ponteiro principal e o menor lado da tela < 600 px: vale em pé e deitado,
  * tablets ficam no escuro). Os dois blocos têm os mesmos valores (um teste confere).

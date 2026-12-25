@@ -42,7 +42,7 @@ publica `manifest.webmanifest` com os ícones (`icon-192.png`, `icon-512.png`,
   (a pessoa pode estar editando).
 - **Instalar:** Chrome/Edge/Android mostram o botão "Instalar app" na página inicial; no iOS, pelo
   menu Compartilhar → "Adicionar à Tela de Início".
-- Sem service worker no `bun run dev`. Testes: `bun run e2e:pwa` contra um build de produção
+- Sem service worker no `bun run dev`. Testes: `bun run e2e pwa` contra um build de produção
   (`bun run build:static`, `PORT=4173 bun run preview:static`,
   `E2E_BASE_URL=http://localhost:4173/`).
 
