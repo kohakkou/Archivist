@@ -22,6 +22,7 @@
     "build:static": "bun run build && bun apps/server/src/build-static-catalog.ts apps/web/dist && bun apps/server/src/build-static-prices.ts apps/web/dist",
     "preview:static": "bun apps/server/src/preview-static.ts",
     "preview": "bun run --filter @ga-deckbuilder/web preview",
+    "shot": "bun e2e/shot.mjs",
     "test": "bun test",
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "eslint .",
