@@ -4,12 +4,9 @@
 // e o mínimo de `user_records` para a sincronização). A página /s/:id (função da
 // Vercel) tem testes próprios em apps/server/test/share-page.test.ts.
 // Requer `bun run dev` (servidor da API). Uso: bun run e2e sharelinks
-import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { collectErrors, createReport, launchBrowser } from './lib.mjs';
+import { writeFileSync } from 'node:fs';
+import { seedSession, startVite, supabaseRoute } from './account-server.mjs';
+import { SILVIE, audit, collectErrors, createReport, importDeck, launchBrowser } from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
@@ -17,15 +14,6 @@ if (process.env.E2E_BASE_URL) {
   console.log('SKIP  links curtos: usa um servidor próprio do Vite (sem E2E_BASE_URL)');
   process.exit(report.finish());
 }
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
 
 const PORT = 5185;
 const APP = `http://localhost:${PORT}/`;
@@ -39,45 +27,6 @@ const USER = {
   user_metadata: { full_name: 'Bia Teste' },
   created_at: '2026-11-24T00:00:00Z',
 };
-
-// ---------------------------------------------------------------- servidor
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const webDir = join(root, 'apps', 'web');
-const viteBin = join(
-  dirname(createRequire(join(webDir, 'package.json')).resolve('vite/package.json')),
-  'bin',
-  'vite.js',
-);
-const vite = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort'], {
-  cwd: webDir,
-  env: {
-    ...process.env,
-    VITE_SUPABASE_URL: SUPABASE,
-    VITE_SUPABASE_PUBLISHABLE_KEY: 'e2e-publishable-key',
-  },
-  stdio: 'ignore',
-});
-const stopVite = () => {
-  try {
-    vite.kill();
-  } catch {
-    // já encerrado
-  }
-};
-process.on('exit', stopVite);
-
-async function waitForServer(url, timeout = 30000) {
-  const end = Date.now() + timeout;
-  while (Date.now() < end) {
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {
-      // ainda subindo
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  throw new Error(`Vite não respondeu em ${url}`);
-}
 
 // ---------------------------------------------------------- Supabase falso
 const links = new Map();
@@ -112,26 +61,7 @@ const COLUMNS = [
 const pick = (row) => Object.fromEntries(COLUMNS.map((c) => [c, row[c]]));
 const stamp = () => new Date(Date.now() + nextId).toISOString();
 
-async function fakeSupabase(route) {
-  const request = route.request();
-  const url = new URL(request.url());
-  const method = request.method();
-  const json = (status, body) =>
-    route.fulfill({
-      status,
-      headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
-      body: body === undefined ? '' : JSON.stringify(body),
-    });
-  if (method === 'OPTIONS') {
-    return route.fulfill({
-      status: 204,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': '*',
-        'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
-      },
-    });
-  }
+async function fakeSupabase({ request, url, method, json }) {
   const single = (request.headers()['accept'] ?? '').includes('vnd.pgrst.object');
   const path = url.pathname;
 
@@ -145,7 +75,6 @@ async function fakeSupabase(route) {
   if (path === '/rest/v1/user_profiles') {
     return single ? json(406, { code: 'PGRST116', message: 'no rows' }) : json(200, []);
   }
-  if (path === '/auth/v1/logout') return json(204);
 
   // Menu da conta (spec 13): "esta conta é admin?". Conta de teste comum.
   if (path === '/rest/v1/rpc/am_i_admin' && method === 'POST') return json(200, false);
@@ -236,58 +165,15 @@ async function fakeSupabase(route) {
       prefixes.map((name) => ({ name })),
     );
   }
-  if (path === '/storage/v1/object/list/share-previews' && method === 'POST') {
-    const { prefix: folder } = request.postDataJSON();
-    return json(
-      200,
-      [...files.keys()]
-        .filter((name) => name.startsWith(`${folder}/`))
-        .map((name) => ({ name: name.slice(folder.length + 1) })),
-    );
-  }
   unexpected.push(`${method} ${path}`);
   return json(404, { message: 'not found' });
 }
 
-function sessionJson() {
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated', aud: 'authenticated' })}.e2e`;
-  return JSON.stringify({
-    access_token: jwt,
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: exp,
-    refresh_token: 'e2e-refresh',
-    user: USER,
-  });
-}
-
 async function newDevice(browser, { signedIn }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('ga-locale')) localStorage.setItem('ga-locale', 'pt-BR');
-  });
-  await context.route(`${SUPABASE}/**`, fakeSupabase);
-  if (signedIn) {
-    await context.addInitScript((session) => {
-      if (!localStorage.getItem('e2e-seeded')) {
-        localStorage.setItem('archivist-auth', session);
-        localStorage.setItem('e2e-seeded', '1');
-      }
-    }, sessionJson());
-  }
+  await context.route(`${SUPABASE}/**`, supabaseRoute(fakeSupabase));
+  if (signedIn) await seedSession(context, USER);
   return { context, page: await context.newPage() };
-}
-
-async function importSilvie(page) {
-  await page.goto(`${APP}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(SILVIE);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill('Silvie <links>');
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
 }
 
 async function openLinkTab(page) {
@@ -297,26 +183,14 @@ async function openLinkTab(page) {
   return dialog;
 }
 
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const target = document.querySelector(sel);
-    if (!target) return [`elemento não encontrado: ${sel}`];
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
-
 // ------------------------------------------------------------------- testes
-await waitForServer(APP);
+const stopVite = await startVite(PORT, SUPABASE);
 const browser = await launchBrowser();
 try {
   // Sem conta: a seção explica e oferece o login, sem botão de criar.
   {
     const { context, page } = await newDevice(browser, { signedIn: false });
-    await importSilvie(page);
+    await importDeck(page, SILVIE, 'Silvie <links>', APP);
     const dialog = await openLinkTab(page);
     ok(
       'sem conta: pede para entrar',
@@ -336,7 +210,7 @@ try {
 
   const { context, page } = await newDevice(browser, { signedIn: true });
   const errors = collectErrors(page, 'links');
-  await importSilvie(page);
+  await importDeck(page, SILVIE, 'Silvie <links>', APP);
   let dialog = await openLinkTab(page);
   await dialog.getByRole('button', { name: 'Criar link curto' }).click();
   const url = dialog.locator('.short-link__url');

@@ -1,10 +1,17 @@
 // Utilitários compartilhados pelos testes ponta a ponta (navegador headless).
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 export const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:5173/';
 export const SHOTS = fileURLToPath(new URL('./screenshots/', import.meta.url));
+
+/** Deck real da fixture do Omnidex, com o nome de uma carta corrigido (veja `import.e2e.mjs`). */
+export const SILVIE = readFileSync(
+  new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
+  'utf8',
+).replace('Reduce to Ashes', 'Reduce to Ash');
 
 /** Navegadores Chromium comuns; sobrescreva com E2E_BROWSER_PATH. */
 const CANDIDATES = [
@@ -126,6 +133,136 @@ export function collectErrors(page, label) {
   return errors;
 }
 
+/** Importa uma lista em texto e espera o editor do deck criado. */
+export async function importDeck(page, text, name, base = BASE) {
+  await page.goto(`${base}#/import`);
+  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
+  await page.locator('.import-textarea').fill(text);
+  await page.locator('.import-summary').waitFor();
+  if (name) await page.getByLabel('Nome do deck').fill(name);
+  await page.getByRole('button', { name: 'Criar deck' }).click();
+  await page.locator('.deck-editor').waitFor();
+}
+
+/** Item da grade do catálogo cuja carta tem exatamente este nome. */
+export const gridItem = (page, name) =>
+  page
+    .locator('.card-grid__item')
+    .filter({ has: page.locator('.card-tile__name', { hasText: new RegExp(`^${name}$`) }) });
+
+export async function searchCard(page, name) {
+  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill(name);
+  await gridItem(page, name).first().waitFor({ timeout: 30000 });
+}
+
+/** Busca a carta e abre o detalhe. */
+export async function openCard(page, name) {
+  await searchCard(page, name);
+  await gridItem(page, name).first().locator('.card-tile').click();
+  const dialog = page.locator('dialog.card-dialog[open]');
+  await dialog.waitFor();
+  return dialog;
+}
+
+export async function closeDialog(page) {
+  await page.keyboard.press('Escape');
+  await waitFor(page, () => !document.querySelector('dialog[open]'));
+}
+
+/** Lê um registro direto do IndexedDB do app (o que de fato foi gravado). */
+export const readStored = (page, store, id) =>
+  page.evaluate(
+    ([name, key]) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('ga-deckbuilder-user');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const get = open.result.transaction(name).objectStore(name).get(key);
+          get.onsuccess = () => {
+            open.result.close();
+            resolve(get.result ?? null);
+          };
+        };
+      }),
+    [store, id],
+  );
+
+export const storedDeck = (page, id) => readStored(page, 'decks', id);
+
+/** Grava um registro direto no IndexedDB, sem passar pelo app (dados de versões antigas). */
+export const writeStored = (page, store, record) =>
+  page.evaluate(
+    ([name, value]) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('ga-deckbuilder-user');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(name, 'readwrite');
+          tx.objectStore(name).put(value);
+          tx.onerror = () => reject(tx.error);
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+        };
+      }),
+    [store, record],
+  );
+
+/** Espera até o deck gravado satisfazer `predicate` (salvamento automático). */
+export async function waitStored(page, id, predicate, timeout = 5000) {
+  const start = Date.now();
+  let deck = null;
+  while (Date.now() - start < timeout) {
+    deck = await storedDeck(page, id);
+    if (deck && predicate(deck)) return deck;
+    await page.waitForTimeout(100);
+  }
+  return deck;
+}
+
+export const deckIdOf = (page) => decodeURIComponent(new URL(page.url()).hash.split('/')[2] ?? '');
+
+export async function createDeck(page, name, formatLabel) {
+  await page.goto(`${BASE}#/decks`);
+  await page.getByRole('button', { name: 'Novo deck' }).first().click();
+  const modal = page.locator('dialog.modal[open]');
+  await modal.getByLabel('Nome').fill(name);
+  await modal.getByRole('radio', { name: formatLabel }).check();
+  await modal.getByRole('button', { name: 'Criar deck' }).click();
+  await page.locator('.deck-editor').waitFor();
+  return deckIdOf(page);
+}
+
+export async function searchInEditor(page, text) {
+  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill(text);
+  await waitFor(page, () => !document.querySelector('.catalog-results[aria-busy="true"]'));
+}
+
+export const addButton = (page, card, zoneLabel) =>
+  page.getByRole('button', { name: `Adicionar ${card} em ${zoneLabel}`, exact: true }).first();
+
+/** Arrasta com o mouse em passos, para poder inspecionar a zona antes de soltar. */
+export async function dragTo(page, source, target, { beforeDrop, shift = false } = {}) {
+  await source.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(100);
+  const from = await source.boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 3);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 3 + 10, { steps: 4 });
+
+  const to = await target.boundingBox();
+  const x = to.x + to.width / 2;
+  const y = to.y + Math.min(to.height / 2, 40);
+  await page.mouse.move(x, y, { steps: 8 });
+  await page.mouse.move(x + 2, y + 2);
+  const seen = beforeDrop ? await beforeDrop() : null;
+  if (shift) await page.keyboard.down('Shift');
+  await page.mouse.up();
+  if (shift) await page.keyboard.up('Shift');
+  return seen;
+}
+
 /**
  * Clica numa ação do cabeçalho do editor (Importar, Versões, Exportar, Duplicar…).
  * Se ela não estiver à vista (celular; ou Duplicar/Excluir, sempre no menu), abre
@@ -146,6 +283,49 @@ export async function editorAction(page, name, role = 'button') {
   await page.getByRole(role, { name }).click();
 }
 
+/**
+ * Violações WCAG 2.1 A/AA (axe-core) em `selector`, uma por texto, com os primeiros elementos.
+ * Antes, espera as animações de abertura: no meio do fade a opacidade parcial faz o axe medir um
+ * contraste menor que o real. O limite é para as transições dentro de um <details> fechado, que não
+ * rodam e nunca terminam; as guiadas pela rolagem (cabeçalho, planisfério) também não.
+ */
+export async function audit(page, selector = 'html') {
+  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) {
+    const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+    // `page.evaluate` não é bloqueado pela CSP do build de produção.
+    await page.evaluate(readFileSync(axe, 'utf8'));
+  }
+  return page.evaluate(async (sel) => {
+    const opening = document.getAnimations().filter((a) => {
+      const endless = a.effect?.getComputedTiming().iterations === Infinity;
+      return a.timeline instanceof DocumentTimeline && !endless;
+    });
+    await Promise.race([
+      Promise.allSettled(opening.map((a) => a.finished)),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]);
+    const target = document.querySelector(sel);
+    // Sem o elemento, o axe lançaria um erro e derrubaria a suíte: vira uma falha com nome.
+    if (!target) return [`elemento não encontrado: ${sel}`];
+    const { violations } = await window.axe.run(target, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+    });
+    return violations.map(({ id, impact, help, nodes }) => {
+      const where = nodes
+        .slice(0, 4)
+        .map((n) => `\n      ${n.target.join(' ')} — ${n.failureSummary?.split('\n')[1] ?? ''}`);
+      return `\n    [${impact}] ${id} (${nodes.length}): ${help}${where.join('')}`;
+    });
+  }, selector);
+}
+
+/** Opções de `newContext` de um celular com tela de toque. */
+export const phone = (width, height) => ({
+  viewport: { width, height },
+  isMobile: true,
+  hasTouch: true,
+});
+
 /** Largura do documento e elementos que ultrapassam a viewport. */
 export function horizontalOverflow(page) {
   return page.evaluate(() => {
@@ -161,6 +341,26 @@ export function horizontalOverflow(page) {
       .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
     return { scrollWidth: document.documentElement.scrollWidth, width, offenders };
   });
+}
+
+/** Verifica que nem a página nem o diálogo aberto (que rola por conta própria) passam da largura. */
+export async function noOverflow(ok, page, name) {
+  const { scrollWidth, width, offenders } = await horizontalOverflow(page);
+  const dialogFits = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog[open]');
+    if (!dialog) return true;
+    const { left, right } = dialog.getBoundingClientRect();
+    return (
+      dialog.scrollWidth <= dialog.clientWidth + 1 &&
+      left >= -1 &&
+      right <= document.documentElement.clientWidth + 1
+    );
+  });
+  ok(
+    name,
+    scrollWidth <= width && dialogFits,
+    `${scrollWidth}/${width} ${offenders.join(', ')}${dialogFits ? '' : ' (diálogo)'}`,
+  );
 }
 
 /**

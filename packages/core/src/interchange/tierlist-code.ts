@@ -50,10 +50,6 @@ export function encodeTierlistCode(tierlist: Tierlist): string {
   return parts.join(';');
 }
 
-export function isTierlistCode(input: string): boolean {
-  return /^GATL\d+;/.test(input.trim());
-}
-
 export interface DecodedTierlist {
   readonly name: string;
   readonly subjectKind: TierlistSubject['kind'];

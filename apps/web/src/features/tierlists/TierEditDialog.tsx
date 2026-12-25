@@ -13,6 +13,7 @@ import {
 } from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
 import { Modal } from '../../ui/Modal';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /**
  * Editar tiers (spec 04): rótulo, cor livre (seletor do navegador e campo
@@ -52,11 +53,7 @@ export function TierEditDialog({
               />
             ))}
           </ol>
-          {error && (
-            <p className="alert alert--error" role="alert">
-              {error}
-            </p>
-          )}
+          <ErrorAlert message={error} />
           <div className="form-actions">
             <button
               type="button"

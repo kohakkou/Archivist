@@ -41,11 +41,6 @@ export interface Crop {
   readonly h: number;
 }
 
-function smooth(ctx: CanvasRenderingContext2D) {
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-}
-
 /**
  * Desenha `source` (ou o recorte) em `dstW`×`dstH` pixels, seguindo
  * `planDownscale` com canvases intermediários e suavização alta.
@@ -65,7 +60,8 @@ export function resample(
     next.height = step.h;
     const ctx = next.getContext('2d');
     if (!ctx) break;
-    smooth(ctx);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(current, from.x, from.y, from.w, from.h, 0, 0, step.w, step.h);
     current = next;
     from = { x: 0, y: 0, w: step.w, h: step.h };

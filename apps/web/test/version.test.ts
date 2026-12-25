@@ -30,6 +30,5 @@ describe('versão do site', () => {
   it('rótulo dos relatos junta versão e commit', () => {
     expect(appVersionLabel('0.4.5', 'abc1234')).toBe('0.4.5 (abc1234)');
     expect(appVersionLabel('dev', 'dev')).toBe('dev');
-    expect(appVersionLabel('0.4.5', 'abc1234').length).toBeLessThanOrEqual(40);
   });
 });

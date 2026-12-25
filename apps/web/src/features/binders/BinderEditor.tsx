@@ -43,16 +43,15 @@ import {
 } from '@ga-deckbuilder/core';
 import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
-import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { routeHref } from '../../routing';
 import { CardImage } from '../../ui/CardImage';
-import { EditorNameInput } from '../../ui/EditorNameInput';
 import { EntryNoteInput } from '../../ui/EntryNoteInput';
+import { EditorStatePanel } from '../deck-editor/EditorStatePanel';
+import { EditorNameInput } from '../../ui/EditorNameInput';
 import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
-import { CatalogPane } from '../../ui/CatalogPane';
-import { useCatalogCollapsed } from '../../ui/catalog-pane';
+import { EditorPanes, useEditorPanes } from '../../ui/EditorPanes';
 import { ViewModeToggle, type DeckViewMode } from '../../ui/ViewModeToggle';
 import { CardDetailDialog } from '../catalog-browser/CardDetailDialog';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
@@ -60,10 +59,10 @@ import { editionImageUrl, rarityLabel } from '../catalog-browser/format';
 import { SaveIndicator } from '../deck-editor/SaveIndicator';
 import { lazyNamed, useOpenedOnce } from '../../ui/lazy';
 import { EditModeToggle } from '../../ui/EditModeToggle';
-import { initialEditMode, saveEditMode, type EditMode } from '../../ui/edit-mode';
 import { BinderValueSummary, BinderPriceTag } from '../prices/BinderValue';
 import type { BinderAddMode } from './AddToBinder';
 import { useBinderEditor, type BinderEditor as Editor } from './useBinderEditor';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 const BinderExportDialog = lazyNamed(() => import('./BinderExportDialog'), 'BinderExportDialog');
 
@@ -86,63 +85,34 @@ export function BinderEditor({ id }: { readonly id: BinderId }) {
   const { m } = useI18n();
   const t = m.binderEditor;
   useDocumentTitle(
-    state.phase === 'ready'
-      ? state.binder.name
-      : state.phase === 'loading'
-        ? t.opening
-        : t.notFound,
+    state.phase === 'ready' ? state.value.name : state.phase === 'loading' ? t.opening : t.notFound,
   );
 
-  if (state.phase === 'ready') return <EditorView binder={state.binder} editor={editor} />;
+  if (state.phase === 'ready') return <EditorView binder={state.value} editor={editor} />;
 
-  const texts: Record<Exclude<typeof state.phase, 'ready'>, [string, string | null]> = {
-    loading: [t.opening, null],
-    'not-found': [t.notFound, t.notFoundDetail],
-    deleted: [t.deleted, t.deletedDetail],
-    unreadable: [t.unreadable, 'message' in state ? state.message : null],
-    error: [t.openError, 'message' in state ? state.message : null],
-  };
-  const [title, detail] = texts[state.phase];
   return (
-    <section className="panel" aria-busy={state.phase === 'loading'}>
-      <h2>{title}</h2>
-      {detail && <p className="muted">{detail}</p>}
+    <EditorStatePanel
+      state={state}
+      texts={t}
+      backHref={routeHref({ name: 'binders' })}
+      onRetry={editor.reload}
+    >
       {state.phase === 'unreadable' && <p className="muted small">{t.unreadableKept}</p>}
-      {state.phase === 'error' && (
-        <button type="button" className="button" onClick={editor.reload}>
-          {m.common.retry}
-        </button>
-      )}
-      {(state.phase === 'error' || state.phase === 'unreadable') && <ReportProblemButton />}
-      {state.phase !== 'loading' && (
-        <a className="button button--secondary" href={routeHref({ name: 'binders' })}>
-          {t.back}
-        </a>
-      )}
-    </section>
+    </EditorStatePanel>
   );
 }
 
 function EditorView({ binder, editor }: { readonly binder: Binder; readonly editor: Editor }) {
   const { data } = useCatalogContext();
   const { apply, saveStatus, undo, redo } = editor;
-  const [pane, setPane] = useState<'search' | 'list'>('search');
-  const [catalogCollapsed, setCatalogCollapsed] = useCatalogCollapsed();
   const [exporting, setExporting] = useState(false);
   const exportReady = useOpenedOnce(exporting);
   const [selected, setSelected] = useState<CatalogCard | null>(null);
   const [filter, setFilter] = useState<BinderFilter>(EMPTY_BINDER_FILTER);
   const [sort, setSort] = useState<BinderSortKey>('name');
   const [view, setView] = useState<DeckViewMode>(initialView);
-  const [editMode, setEditMode] = useState<EditMode>(() =>
-    initialEditMode(binder.entries.length === 0),
-  );
-  const viewing = editMode === 'view';
-  const changeEditMode = (next: EditMode) => {
-    setEditMode(next);
-    saveEditMode(next);
-    if (next === 'view') setPane('list');
-  };
+  const panes = useEditorPanes(binder.entries.length === 0);
+  const { setPane, editMode, changeEditMode, viewing } = panes;
   const changeView = (next: DeckViewMode) => {
     setView(next);
     try {
@@ -227,14 +197,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
             })
           }
         />
-        {!readOnly && (
-          <HistoryButtons
-            canUndo={editor.canUndo}
-            canRedo={editor.canRedo}
-            onUndo={undo}
-            onRedo={redo}
-          />
-        )}
+        {!readOnly && <HistoryButtons editor={editor} />}
         <button
           type="button"
           className="button button--secondary"
@@ -242,12 +205,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
         >
           {t.exportImport}
         </button>
-        <SaveIndicator
-          status={saveStatus}
-          onRetry={editor.retrySave}
-          onReload={editor.reload}
-          onOverwrite={editor.overwrite}
-        />
+        <SaveIndicator editor={editor} />
       </div>
 
       <div className="binder-summary">
@@ -255,7 +213,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
           {/* Vazio: quem diz isso é o convite da lista, uma vez só. */}
           {entries > 0 && (
             <>
-              <span>{t.copies(total)}</span>
+              <span>{m.deckView.copies(total)}</span>
               <span>{t.unique(unique)}</span>
             </>
           )}
@@ -286,48 +244,15 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
         </Suspense>
       )}
 
-      {editor.operationError && (
-        <p className="alert alert--error" role="alert">
-          {editor.operationError}
-        </p>
-      )}
+      <ErrorAlert message={editor.operationError} />
 
-      <div className="editor-tabs" role="tablist" aria-label={m.editor.sections} hidden={viewing}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'search'}
-          className="editor-tab"
-          onClick={() => setPane('search')}
-        >
-          {m.editor.searchTab}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'list'}
-          className="editor-tab"
-          onClick={() => setPane('list')}
-        >
-          {t.listTab(total)}
-        </button>
-      </div>
-
-      <div
-        className="editor-layout"
-        data-pane={pane === 'list' || viewing ? 'deck' : 'search'}
-        data-mode={editMode}
-        data-catalog={catalogCollapsed ? 'collapsed' : 'open'}
+      <EditorPanes
+        panes={panes}
+        searchTab={m.editor.searchTab}
+        listTab={t.listTab(total)}
+        noCatalog={t.noCatalog}
+        catalog={<CatalogBrowser deck={quickAdd} binder={binderMode} compact />}
       >
-        <CatalogPane
-          label={m.editor.searchTab}
-          collapsed={catalogCollapsed}
-          onCollapsedChange={setCatalogCollapsed}
-          hidden={viewing}
-        >
-          {!data && <p className="muted small">{t.noCatalog}</p>}
-          <CatalogBrowser deck={quickAdd} binder={binderMode} compact />
-        </CatalogPane>
         <section className="editor-deck" aria-label={t.region(binder.name)}>
           <div className="deck-toolbar">
             <EditModeToggle mode={editMode} onChange={changeEditMode} />
@@ -431,7 +356,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
                   className="button button--ghost button--compact"
                   onClick={() => setFilter(EMPTY_BINDER_FILTER)}
                 >
-                  {t.clearFilters}
+                  {m.deckList.clearFilters}
                 </button>
               )}
             </div>
@@ -515,7 +440,7 @@ function EditorView({ binder, editor }: { readonly binder: Binder; readonly edit
             </label>
           )}
         </section>
-      </div>
+      </EditorPanes>
 
       {data && (
         <CardDetailDialog
@@ -539,7 +464,7 @@ function EntryImage({
   readonly data: CatalogData | null;
   readonly onOpen: (card: CatalogCard) => void;
 }) {
-  const t = useI18n().m.binderEditor;
+  const { m } = useI18n();
   const { card, edition, name, entry } = line;
   const imageUrl = data
     ? editionImageUrl(data.imageBaseUrl, edition ?? (card ? getDefaultEdition(card) : null))
@@ -548,7 +473,7 @@ function EntryImage({
     entry.finish === 'curio-foil' ? 'collector' : entry.finish === 'foil' ? 'super' : 'base';
   const image = (
     <span className="foil" data-foil={tier} data-finish={entry.finish}>
-      <CardImage src={imageUrl} alt={card ? t.details(name) : name} />
+      <CardImage src={imageUrl} alt={card ? m.deckView.details(name) : name} />
     </span>
   );
   return card ? (
@@ -595,7 +520,7 @@ function QuantityControls({
       <button
         type="button"
         className="qty-button"
-        aria-label={t.removeOne(name)}
+        aria-label={m.wantlistEditor.removeOne(name)}
         disabled={readOnly}
         onClick={() => editor.apply((b) => changeBinderQuantity(b, key, -1))}
       >
@@ -607,7 +532,7 @@ function QuantityControls({
       <button
         type="button"
         className="qty-button"
-        aria-label={t.addOne(name)}
+        aria-label={m.wantlistEditor.addOne(name)}
         disabled={readOnly}
         onClick={() => editor.apply((b) => changeBinderQuantity(b, key, 1))}
       >
@@ -720,7 +645,7 @@ function BinderRow({
                 {!line.edition && <option value={entry.editionId}>{t.unknownEdition}</option>}
                 {card?.editions.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {t.editionOption(
+                    {m.wantlistEditor.editionOption(
                       e.set.name,
                       e.set.prefix,
                       e.collectorNumber,
@@ -767,7 +692,7 @@ function BinderRow({
             <EntryNoteInput
               key={entry.note}
               note={entry.note}
-              label={t.noteOf(name)}
+              label={m.wantlistEditor.noteOf(name)}
               placeholder={t.notePlaceholder}
               maxLength={BINDER_NOTE_MAX_LENGTH}
               disabled={readOnly}

@@ -259,18 +259,11 @@ export function allTierItems(tierlist: Tierlist): TierItem[] {
   ];
 }
 
-export interface AddItemsResult {
-  readonly tierlist: Tierlist;
-  readonly added: number;
-  /** Já estavam na tierlist (não duplica). */
-  readonly skipped: number;
-}
-
 /** Acrescenta cartas em "Sem tier", sem duplicar as que já estão em qualquer lugar. */
 export function addTierItems(
   tierlist: Tierlist,
   cards: readonly { readonly cardId: CardId; readonly name: string }[],
-): AddItemsResult {
+): Tierlist {
   const present = new Set(allTierItems(tierlist).map((i) => i.cardId));
   const fresh: TierItem[] = [];
   for (const card of cards) {
@@ -278,12 +271,7 @@ export function addTierItems(
     present.add(card.cardId);
     fresh.push({ cardId: card.cardId, nameSnapshot: card.name, editionId: null });
   }
-  return {
-    tierlist:
-      fresh.length > 0 ? { ...tierlist, unranked: [...tierlist.unranked, ...fresh] } : tierlist,
-    added: fresh.length,
-    skipped: cards.length - fresh.length,
-  };
+  return fresh.length > 0 ? { ...tierlist, unranked: [...tierlist.unranked, ...fresh] } : tierlist;
 }
 
 function listOf(tierlist: Tierlist, where: TierId | typeof UNRANKED): readonly TierItem[] {

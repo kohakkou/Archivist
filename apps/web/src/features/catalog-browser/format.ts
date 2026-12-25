@@ -47,17 +47,10 @@ export function editionImageUrl(baseUrl: string, edition: CardEdition | null): s
   return edition ? resolveImageUrl(baseUrl, edition.imagePath) : null;
 }
 
-const dateFormats = new Map<string, Intl.DateTimeFormat>();
-
 /** Datas da API sem fuso (ex.: `2024-05-17` ou `2024-05-17T00:00:00`), no formato do idioma. */
 export function formatDate(value: string | null, locale: string): string | null {
   if (!value) return null;
   const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : `${value.slice(0, 19)}Z`);
   if (Number.isNaN(date.getTime())) return null;
-  let format = dateFormats.get(locale);
-  if (!format) {
-    format = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' });
-    dateFormats.set(locale, format);
-  }
-  return format.format(date);
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' }).format(date);
 }

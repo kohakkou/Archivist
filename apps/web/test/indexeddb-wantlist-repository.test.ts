@@ -11,7 +11,8 @@ import {
 import { IndexedDbDeckRepository } from '../src/persistence/indexeddb-deck-repository';
 import { IndexedDbWantlistRepository } from '../src/persistence/indexeddb-wantlist-repository';
 import { RecordSaver } from '../src/persistence/deck-saver';
-import { createUserDbOpener, USER_DB_NAME, USER_DB_VERSION } from '../src/persistence/user-db';
+import { createUserDbOpener, USER_DB_VERSION } from '../src/persistence/user-db';
+import { USER_STORES, seedUserDb } from './seed-user-db';
 
 const NOW = '2026-11-16T00:00:00.000Z';
 // Cartas reais (packages/core/test/fixtures/catalog-cards.json).
@@ -73,19 +74,8 @@ describe('atualização do banco do usuário (v1 → atual)', () => {
       SLIME,
       4,
     );
-    await new Promise<void>((resolve, reject) => {
-      const request = factory.open(USER_DB_NAME, 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('decks', { keyPath: 'id' });
-      request.onsuccess = () => {
-        const tx = request.result.transaction('decks', 'readwrite');
-        tx.objectStore('decks').put({ ...deck, revision: 3 });
-        tx.oncomplete = () => {
-          request.result.close();
-          resolve();
-        };
-        tx.onerror = () => reject(tx.error);
-      };
-      request.onerror = () => reject(request.error);
+    await seedUserDb(factory, 1, (db) => db.createObjectStore('decks', { keyPath: 'id' }), {
+      decks: { ...deck, revision: 3 },
     });
 
     const open = createUserDbOpener({ factory });
@@ -95,15 +85,7 @@ describe('atualização do banco do usuário (v1 → atual)', () => {
     expect(await wants.list()).toEqual([]);
     const db = await open();
     expect(db.version).toBe(USER_DB_VERSION);
-    expect([...db.objectStoreNames].sort()).toEqual([
-      'binders',
-      'decks',
-      'syncBases',
-      'tierlists',
-      'tournamentPhotos',
-      'tournaments',
-      'wantlists',
-    ]);
+    expect([...db.objectStoreNames].sort()).toEqual(USER_STORES);
   });
 });
 

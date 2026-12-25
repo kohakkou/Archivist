@@ -16,7 +16,8 @@ let downloader: ((photoId: string) => Promise<boolean>) | null = null;
 /** Quem baixa uma foto da conta (`null` sem conta). */
 export const photoDownloader = () => downloader;
 
-function emit() {
+/** Algo mudou no store de fotos (envio concluído, download, remoção). */
+export function notifyPhotosChanged(): void {
   version += 1;
   for (const l of listeners) l();
 }
@@ -30,15 +31,10 @@ export function subscribePhotoStatus(listener: () => void) {
 export function setPhotoTransient(photoId: string, state: PhotoTransient | null): void {
   if (state) transient.set(photoId, state);
   else transient.delete(photoId);
-  emit();
-}
-
-/** Algo mudou no store de fotos (envio concluído, download, remoção). */
-export function notifyPhotosChanged(): void {
-  emit();
+  notifyPhotosChanged();
 }
 
 export function setPhotoDownloader(fn: ((photoId: string) => Promise<boolean>) | null): void {
   downloader = fn;
-  emit();
+  notifyPhotosChanged();
 }

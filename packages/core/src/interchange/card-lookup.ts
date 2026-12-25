@@ -1,3 +1,4 @@
+import { editDistance } from '../catalog/search';
 import type { CatalogCard } from '../domain/card';
 import type { CardLookup } from './types';
 
@@ -12,29 +13,6 @@ export function normalizeCardName(name: string): string {
     .replace(/\s+/g, ' ')
     .replace(/[’‘`´]/g, "'")
     .toLowerCase();
-}
-
-/** Distância de edição (Levenshtein), com corte antecipado acima de `max`. */
-function editDistance(a: string, b: string, max: number): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    let rowMin = i;
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      const value = Math.min(
-        (previous[j] ?? 0) + 1,
-        (current[j - 1] ?? 0) + 1,
-        (previous[j - 1] ?? 0) + cost,
-      );
-      current.push(value);
-      rowMin = Math.min(rowMin, value);
-    }
-    if (rowMin > max) return max + 1;
-    previous = current;
-  }
-  return previous[b.length] ?? max + 1;
 }
 
 /** Busca de cartas em memória para importação (por id, nome exato e nomes parecidos). */

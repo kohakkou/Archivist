@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useI18n } from '../../i18n/store';
+import { useDismiss } from '../../ui/use-dismiss';
 
 /** Destino do menu "Adicionar em…"; `reason` preenchido = opção desativada (motivo visível). */
 export interface AddToOption {
@@ -33,14 +34,7 @@ export function AddToMenu({
     if (open) items.current[active]?.focus();
   }, [open, active]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  useDismiss(open, setOpen, root);
 
   const close = (focusToggle: boolean) => {
     setOpen(false);

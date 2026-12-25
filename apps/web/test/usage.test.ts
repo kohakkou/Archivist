@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test';
-import { isUsagePage, track, usageAllowed } from '../src/usage/usage';
+import { describe, expect, it, mock } from 'bun:test';
+import { flushUsage, isUsagePage, track, usageAllowed } from '../src/usage/usage';
 
 describe('medição de uso no navegador', () => {
   it('só mede em produção e quando a pessoa não pediu privacidade', () => {
@@ -18,7 +18,12 @@ describe('medição de uso no navegador', () => {
     expect(isUsagePage('feedback')).toBe(false);
   });
 
-  it('sem `startUsage` (desligada) `track` não faz nada nem lança erro', () => {
-    expect(() => track('page_view', 'home')).not.toThrow();
+  it('sem `startUsage` (desligada) `track` não envia nada', () => {
+    const sendBeacon = mock(() => true);
+    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
+    track('page_view', 'home');
+    flushUsage();
+    expect(sendBeacon).not.toHaveBeenCalled();
+    Reflect.deleteProperty(navigator, 'sendBeacon');
   });
 });

@@ -3,20 +3,16 @@
 // do deck, teclado (Esc), celular e acessibilidade (axe). O destino é SIMULADO
 // (page.route): nada é gravado no Supabase nem enviado por e-mail.
 // Requer o app em execução. Uso: bun run e2e feedback
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import {
   BASE,
   SHOTS,
+  audit,
   collectErrors,
   createReport,
-  horizontalOverflow,
   launchBrowser,
   waitFor,
+  noOverflow,
 } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const report = createReport();
 const { ok } = report;
@@ -42,23 +38,13 @@ const dialog = page.locator('dialog.modal[open]');
 const footerButton = () =>
   page.locator('.app-footer').getByRole('button', { name: 'Reportar um problema ou sugerir algo' });
 
-async function audit(selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const result = await window.axe.run(document.querySelector(sel), {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
-
 // ---------- #/feedback (link das páginas de privacidade e termos) ----------
 await page.goto(`${BASE}#/feedback`);
 await dialog.getByRole('heading', { name: 'Contato' }).waitFor({ timeout: 30000 });
 ok('#/feedback abre o formulário', await dialog.isVisible());
 ok('#/feedback volta para #/ (Voltar não reabre)', new URL(page.url()).hash === '#/');
 ok('tipo "Erro" marcado por padrão', await dialog.getByRole('radio', { name: 'Erro' }).isChecked());
-const violations = await audit('dialog.modal[open]');
+const violations = await audit(page, 'dialog.modal[open]');
 ok('diálogo sem violações WCAG A/AA', violations.length === 0, violations.join(' | '));
 await page.keyboard.press('Escape');
 await dialog.waitFor({ state: 'detached' }).catch(() => undefined);
@@ -219,12 +205,7 @@ await page.setViewportSize({ width: 360, height: 740 });
 await footerButton().scrollIntoViewIfNeeded();
 await footerButton().click();
 await dialog.getByText('Ver o que será enviado').click();
-const overflow = await horizontalOverflow(page);
-ok(
-  'celular (360 px): formulário sem rolagem horizontal',
-  overflow.scrollWidth <= overflow.width,
-  overflow.offenders.join(', '),
-);
+await noOverflow(ok, page, 'celular (360 px): formulário sem rolagem horizontal');
 await page.screenshot({ path: `${SHOTS}feedback-mobile.png` });
 
 // Os 503 e 429 simulados acima aparecem no console do navegador: são esperados.

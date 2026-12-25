@@ -22,16 +22,12 @@
  * bloqueado.
  */
 
-/** Comparados com cada palavra inteira do nome (após a normalização). */
+/**
+ * Comparados com cada palavra inteira do nome (após a normalização). Formas que contêm um
+ * termo de `STEMS` já são pegas por ele e não entram aqui.
+ */
 export const WORDS: readonly string[] = [
   // inglês: palavrões
-  'fuck',
-  'fucks',
-  'fucked',
-  'fucker',
-  'fuckers',
-  'fucking',
-  'fuckin',
   'shit',
   'shits',
   'shitty',
@@ -78,12 +74,6 @@ export const WORDS: readonly string[] = [
   'pedophile',
   'paedophile',
   // inglês: ofensas a grupos
-  'nigger',
-  'niggers',
-  'nigga',
-  'niggas',
-  'faggot',
-  'faggots',
   'fag',
   'fags',
   'kike',
@@ -106,8 +96,6 @@ export const WORDS: readonly string[] = [
   'coons',
   // português: palavrões
   'porra',
-  'caralho',
-  'caralhos',
   'merda',
   'merdas',
   'bosta',
@@ -122,19 +110,14 @@ export const WORDS: readonly string[] = [
   'puta',
   'putas',
   'putaria',
-  'buceta',
-  'bucetas',
   'boceta',
   'xoxota',
   'xota',
   'chochota',
   'cu',
-  'cuzao',
   'cuzinho',
   'arrombado',
   'arrombada',
-  'punheta',
-  'punheteiro',
   'piroca',
   'corno',
   'cornos',
@@ -184,9 +167,3 @@ export const STEMS: readonly string[] = [
   'punhet',
   'cuzao',
 ];
-
-/**
- * Palavras legítimas que contêm um termo de `STEMS` e não devem ser
- * bloqueadas. Comparadas com a palavra normalizada inteira.
- */
-export const ALLOWED_WORDS: readonly string[] = [];

@@ -1,5 +1,5 @@
 import { sum } from '@ga-deckbuilder/core';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/store';
 
 /*
@@ -8,7 +8,7 @@ import { useI18n } from '../../i18n/store';
  * valores exatos, e distingue as séries por traço (cheio × tracejado), não só por cor.
  */
 
-/** Maior valor "redondo" (1, 2, 5 × 10ⁿ) que cobre `value`. */
+/** Menor valor "redondo" (1, 2, 5 × 10ⁿ) que cobre `value`. */
 export function niceMax(value: number): number {
   if (value <= 1) return 1;
   const magnitude = 10 ** Math.floor(Math.log10(value));
@@ -61,7 +61,6 @@ export function TrendChart({
 }) {
   const { locale, number, m } = useI18n();
   const t = m.admin;
-  const tableId = useId();
   const [frame, W] = useWidth<HTMLDivElement>(640);
   const H = height;
   const max = niceMax(Math.max(1, ...series.flatMap((s) => s.values)));
@@ -188,7 +187,7 @@ export function TrendChart({
       )}
       <details className="admin-chart__data">
         <summary>{t.showData}</summary>
-        <table id={tableId}>
+        <table>
           <caption className="visually-hidden">{label}</caption>
           <thead>
             <tr>

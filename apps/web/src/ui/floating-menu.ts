@@ -30,13 +30,10 @@ const VIEWPORT_MARGIN = 8;
  * são restaurados logo depois: se o resultado for igual ao anterior, o React não
  * reescreve o estilo, e o menu ficaria preso em 0,0.
  */
-export function menuPosition(
+function menuPosition(
   anchor: DOMRect,
   menu: HTMLElement,
-  limits: { readonly top: number; readonly bottom: number } = {
-    top: 0,
-    bottom: window.innerHeight,
-  },
+  limits: { readonly top: number; readonly bottom: number },
 ): CSSProperties {
   const previous = { left: menu.style.left, top: menu.style.top };
   menu.style.left = '0px';

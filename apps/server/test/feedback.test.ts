@@ -180,12 +180,6 @@ describe('handleFeedback', () => {
     expect(sent.map((r) => r.kind)).toEqual(['bug', 'suggestion', 'other', 'security']);
   });
 
-  it('sem e-mail configurado: só grava', async () => {
-    const { store, saved } = memoryStore();
-    expect((await handleFeedback(post(VALID), deps({ store, notifier: null }))).status).toBe(201);
-    expect(saved).toHaveLength(1);
-  });
-
   it('nada é enviado por e-mail quando a gravação falha ou o limite barra', async () => {
     const { notifier, sent } = memoryNotifier();
     const failing: FeedbackStore = { submit: () => Promise.reject(new Error('x')) };

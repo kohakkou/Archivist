@@ -1,6 +1,7 @@
 import type { Binder, BinderEntry, BinderFinish } from '../domain/binder';
 import type { CardId, CatalogCard } from '../domain/card';
-import type { PriceRow, PriceSnapshot } from './types';
+import { rowUnit } from './deck-price';
+import type { PriceSnapshot } from './types';
 
 /**
  * Valor de referência de um binder (spec 12 §7.1; docs/PRICES.md §5). Por entrada, o
@@ -34,22 +35,13 @@ export type BinderEntryPrice =
   | { readonly kind: 'priced'; readonly unit: BinderUnitPrice; readonly productId: number }
   | { readonly kind: 'missing'; readonly reason: BinderMissingReason };
 
-const toCents = (usd: number) => Math.round(usd * 100);
-
-function rowUnit(row: PriceRow | undefined): BinderUnitPrice | null {
-  if (!row) return null;
-  if (row.market !== null) return { cents: toCents(row.market), basis: 'market' };
-  if (row.low !== null) return { cents: toCents(row.low), basis: 'low' };
-  return null;
-}
-
 export function binderEntryPrice(
   entry: Pick<BinderEntry, 'editionId' | 'finish'>,
   card: CatalogCard | undefined,
   prices: PriceSnapshot,
 ): BinderEntryPrice {
   if (!card) return { kind: 'missing', reason: 'unknown-card' };
-  const { editionId } = entry;
+  const { editionId, finish } = entry;
   const price = Object.hasOwn(prices.editions, editionId) ? prices.editions[editionId] : undefined;
   if (!price) {
     return {
@@ -57,7 +49,6 @@ export function binderEntryPrice(
       reason: Object.hasOwn(prices.unmatched, editionId) ? 'not-found' : 'not-checked',
     };
   }
-  const finish: BinderFinish = entry.finish;
   if (finish === 'curio-foil') {
     if (!price.curio) return { kind: 'missing', reason: 'no-curio' };
     const unit = rowUnit(price.curio.row);

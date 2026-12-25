@@ -3,6 +3,7 @@ import {
   buildClaudePack,
   createCardLookup,
   featuredChampion,
+  normalizeText,
   type Binder,
   type ClaudePackOptions,
   type Deck,
@@ -20,8 +21,10 @@ import { useFormatOptions } from '../decks/formats';
 import { useDeckList } from '../decks/useDeckList';
 import { CopyButton } from '../export/copy-button';
 import { exportLabels } from '../tournaments/TournamentExportDialog';
+import { todayLocal } from '../tournaments/tournament-actions';
 import { useTournamentList } from '../tournaments/useTournamentList';
 import { useWantlistList } from '../wantlists/useWantlistList';
+import { download } from '../export/download';
 
 type ListKey = 'wantlists' | 'tournaments' | 'binders';
 
@@ -47,23 +50,6 @@ const copies = (entries: readonly { readonly quantity: number }[]) =>
 
 /** Acima disto, o arquivo pode deixar o projeto pesado (spec 13 §B.2). */
 const HEAVY_BYTES = 500 * 1024;
-
-/** Data local (AAAA-MM-DD): a do nome do arquivo e a do cabeçalho do pacote. */
-function localDate(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-function download(text: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * Metagame (`#/metagame`; spec 13 parte B): monta o pacote Markdown para o projeto de
@@ -159,10 +145,10 @@ function MetagameExport() {
   );
   const hasUnfiled = decks.some((d) => !d.folder);
   const visible = useMemo(() => {
-    const needle = fold(query.trim());
+    const needle = normalizeText(query);
     return decks.filter(
       (deck) =>
-        (!needle || fold(deck.name).includes(needle)) &&
+        (!needle || normalizeText(deck.name).includes(needle)) &&
         (folder === undefined || (folder === null ? !deck.folder : deck.folder === folder)),
     );
   }, [decks, query, folder]);
@@ -183,7 +169,7 @@ function MetagameExport() {
     sections.wantlists.length === 0 &&
     sections.tournaments.length === 0 &&
     sections.binders.length === 0;
-  const date = useMemo(() => localDate(), []);
+  const date = useMemo(() => todayLocal(), []);
 
   const pack = useMemo(() => {
     if (!data || !snapshot || nothing) return null;
@@ -462,7 +448,10 @@ function MetagameExport() {
             aria-describedby={reason ? ids.reason : undefined}
             onClick={() => {
               if (!pack) return;
-              download(pack.markdown, fileName);
+              download(
+                new Blob([pack.markdown], { type: 'text/markdown;charset=utf-8' }),
+                fileName,
+              );
               setAnnouncement(t.downloaded);
             }}
           >

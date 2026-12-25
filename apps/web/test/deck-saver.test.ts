@@ -7,7 +7,11 @@ import {
   type Deck,
   type DeckRepository,
 } from '@ga-deckbuilder/core';
-import { DeckSaver, type Scheduler } from '../src/persistence/deck-saver';
+import {
+  RecordSaver,
+  type RecordSaverOptions,
+  type Scheduler,
+} from '../src/persistence/deck-saver';
 
 const NOW = '2026-11-13T00:00:00.000Z';
 const SLIME = { cardId: 'm3zkl7lpvn', name: 'Slime Eruption' };
@@ -56,12 +60,27 @@ async function storedDeck(repo: DeckRepository) {
   return record.deck;
 }
 
-describe('DeckSaver', () => {
+/** Saver de um deck, como o do editor. */
+const deckSaver = (
+  repo: DeckRepository,
+  savedRevision: number | null,
+  options: RecordSaverOptions<Deck>,
+) =>
+  new RecordSaver<Deck>(
+    {
+      save: (deck, expected) => repo.save(deck, expected),
+      currentRevision: async () => (await storedDeck(repo)).revision,
+    },
+    savedRevision,
+    options,
+  );
+
+describe('RecordSaver', () => {
   it('agrupa alterações rápidas em uma gravação após o atraso', async () => {
     const repo = new MemoryDeckRepository();
     await repo.save(base, null);
     const clock = manualScheduler();
-    const saver = new DeckSaver(repo, 1, { schedule: clock.schedule, delayMs: 400 });
+    const saver = deckSaver(repo, 1, { schedule: clock.schedule, delayMs: 400 });
 
     const a = addCard(base, 'main', SLIME, 1);
     const b = addCard(a, 'main', SLIME, 1);
@@ -82,7 +101,7 @@ describe('DeckSaver', () => {
     await repo.save(base, null);
     const clock = manualScheduler();
     const saved: number[] = [];
-    const saver = new DeckSaver(repo, 1, {
+    const saver = deckSaver(repo, 1, {
       schedule: clock.schedule,
       onSaved: (deck) => saved.push(deck.revision),
     });
@@ -101,7 +120,7 @@ describe('DeckSaver', () => {
   it('mantém as alterações e tenta de novo com espera crescente após falhas', async () => {
     const repo = new FlakyRepository(2);
     const clock = manualScheduler();
-    const saver = new DeckSaver(repo, null, {
+    const saver = deckSaver(repo, null, {
       schedule: clock.schedule,
       retryDelaysMs: [1000, 5000],
     });
@@ -125,7 +144,7 @@ describe('DeckSaver', () => {
     const repo = new MemoryDeckRepository();
     await repo.save(base, null);
     const clock = manualScheduler();
-    const saver = new DeckSaver(repo, 1, { schedule: clock.schedule });
+    const saver = deckSaver(repo, 1, { schedule: clock.schedule });
 
     // Outra aba grava antes.
     await repo.save(addCard(base, 'main', LOST, 1), 1);
@@ -148,7 +167,7 @@ describe('DeckSaver', () => {
   it('fica somente leitura se o registro gravado não pode ser sobrescrito', async () => {
     const repo = new MemoryDeckRepository([['d1', { ...base, schemaVersion: 99 }]]);
     const clock = manualScheduler();
-    const saver = new DeckSaver(repo, 0, { schedule: clock.schedule });
+    const saver = deckSaver(repo, 0, { schedule: clock.schedule });
     saver.update(addCard(base, 'main', SLIME, 1));
     await clock.runAll();
     expect(saver.getStatus().state).toBe('read-only');
@@ -157,7 +176,7 @@ describe('DeckSaver', () => {
   it('notifica os assinantes a cada mudança de estado', async () => {
     const repo = new MemoryDeckRepository();
     const clock = manualScheduler();
-    const saver = new DeckSaver(repo, null, { schedule: clock.schedule });
+    const saver = deckSaver(repo, null, { schedule: clock.schedule });
     const states: string[] = [];
     saver.subscribe(() => states.push(saver.getStatus().state));
     saver.update(base);

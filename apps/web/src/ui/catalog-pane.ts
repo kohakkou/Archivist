@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { defaultStorage, type PrefStorage } from '../lib/pref-storage';
 
 /**
  * Catálogo recolhível ao lado do editor de deck e da wantlist (desktop e
@@ -9,19 +10,8 @@ import { useCallback, useState } from 'react';
 
 export const CATALOG_COLLAPSED_KEY = 'ga-deckbuilder:catalog-collapsed';
 
-type PaneStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-/** `localStorage`, ou `null` quando o acesso falha (navegação privada restrita, testes). */
-function defaultStorage(): PaneStorage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** Catálogo recolhido? Aberto se não houver escolha ou se o armazenamento falhar. */
-export function readCatalogCollapsed(storage: PaneStorage | null = defaultStorage()): boolean {
+export function readCatalogCollapsed(storage: PrefStorage | null = defaultStorage()): boolean {
   try {
     return storage?.getItem(CATALOG_COLLAPSED_KEY) === 'collapsed';
   } catch {
@@ -32,7 +22,7 @@ export function readCatalogCollapsed(storage: PaneStorage | null = defaultStorag
 /** Guarda a escolha; sem armazenamento, vale só nesta visita. */
 export function saveCatalogCollapsed(
   collapsed: boolean,
-  storage: PaneStorage | null = defaultStorage(),
+  storage: PrefStorage | null = defaultStorage(),
 ): void {
   try {
     storage?.setItem(CATALOG_COLLAPSED_KEY, collapsed ? 'collapsed' : 'open');

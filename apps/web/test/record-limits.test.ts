@@ -12,21 +12,26 @@ import {
   TOURNAMENT_SCHEMA_VERSION,
   WANTLIST_SCHEMA_VERSION,
   ZONE_IDS,
+  createBinder,
+  createDeck,
+  createTierlist,
+  createTournament,
+  createWantlist,
+  type SyncRemoteError,
 } from '@ga-deckbuilder/core';
+import { toError } from '../src/account/supabase-remote';
+import { en } from '../src/i18n/en';
 
 /**
  * Spec 10 §9.2: os tetos dos registros ficam em `RECORD_LIMITS` (core) e o banco repete os
  * mesmos valores num JSON (`user_records_limits()`). A definição em vigor é a da migração
- * mais nova que a recria (`20261203000000_user_records_binder.sql`, spec 12). Este teste lê
- * as migrações e falha se divergirem; confere também que a consulta de diagnóstico usa
- * exatamente as mesmas funções de validação da migração de 2026-11-29 (cópia temporária em
- * `pg_temp`).
+ * mais nova que a recria (`20261205000000_deck_song_zone.sql`). Este teste lê
+ * as migrações e falha se divergirem.
  */
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const migration = read('supabase/migrations/20261129000000_server_side_validation.sql');
 const binderMigration = read('supabase/migrations/20261203000000_user_records_binder.sql');
 const songMigration = read('supabase/migrations/20261205000000_deck_song_zone.sql');
-const diagnostic = read('supabase/checks/20261129_server_side_validation_diagnostic.sql');
 const limitsJson = (sql: string) => {
   const literal = /\$limits\$([\s\S]*?)\$limits\$::jsonb/.exec(sql)?.[1];
   expect(literal).toBeDefined();
@@ -34,6 +39,23 @@ const limitsJson = (sql: string) => {
 };
 
 describe('tetos dos registros: app × banco', () => {
+  it('RECORD_KEYS tem exatamente os campos de cada registro', () => {
+    const base = { id: 'x', name: 'X', now: '2026-12-25T00:00:00.000Z' };
+    const records = {
+      deck: createDeck({ ...base, format: 'STANDARD' }),
+      wantlist: createWantlist(base),
+      tierlist: createTierlist({
+        ...base,
+        subject: { kind: 'champions', filter: null },
+      }),
+      tournament: createTournament({ ...base, date: '2026-12-25', format: 'STANDARD' }),
+      binder: createBinder(base),
+    };
+    for (const [kind, record] of Object.entries(records)) {
+      expect(Object.keys(record).sort()).toEqual([...RECORD_KEYS[kind as 'deck']].sort());
+    }
+  });
+
   it('o JSON de user_records_limits() em vigor é igual ao do app', () => {
     expect(limitsJson(songMigration)).toEqual({
       ...RECORD_LIMITS,
@@ -50,70 +72,25 @@ describe('tetos dos registros: app × banco', () => {
     });
   });
 
-  it('a migração do Song Deck só acrescenta a zona song e o esquema 6 do deck', () => {
-    const before = limitsJson(binderMigration);
-    expect(limitsJson(songMigration)).toEqual({
-      ...before,
-      zones: ['main', 'material', 'sideboard', 'pantheon', 'song', 'tokens', 'maybeboard'],
-      schemaVersions: { ...before.schemaVersions, deck: 6 },
-    });
-    expect(songMigration).not.toMatch(/\b(drop|delete|truncate|alter)\s/i);
-  });
-
-  it('a migração do binder só acrescenta o binder ao JSON de 2026-11-29', () => {
-    const { binder: _limits, keys, schemaVersions, ...rest } = limitsJson(binderMigration);
-    const { binder: _keys, ...oldKeys } = keys;
-    const { binder: _version, ...oldVersions } = schemaVersions;
-    expect({ ...rest, keys: oldKeys, schemaVersions: oldVersions }).toEqual(limitsJson(migration));
-  });
-
   it('o banco aceita exatamente os acabamentos e condições do app', () => {
     const list = (values: readonly string[]) => values.map((v) => `'${v}'`).join(', ');
     expect(binderMigration).toContain(`ur_one_of(e -> 'finish', array[${list(BINDER_FINISHES)}])`);
     expect(binderMigration).toContain(
       `ur_one_of(e -> 'condition', array[${list(BINDER_CONDITIONS)}])`,
     );
-    expect(binderMigration).toContain("when 'binder' then public.ur_binder_problem(d)");
-    expect(binderMigration).toContain(
-      "check (kind in ('deck', 'wantlist', 'tierlist', 'tournament', 'binder'))",
-    );
-  });
-
-  it('o despacho por tipo da migração do binder repete o de 2026-11-29, mais o binder', () => {
-    const body = (sql: string) =>
-      /function public\.user_records_problem\(p_kind text, p_id text, p_data jsonb\)([\s\S]*?)\n\$\$;/.exec(
-        sql,
-      )?.[1];
-    const binderLine = "    when 'binder' then public.ur_binder_problem(d)\n";
-    expect(body(binderMigration)).toContain(binderLine);
-    expect(body(binderMigration)?.replace(binderLine, '')).toBe(body(migration));
   });
 
   it('cotas de links e de imagens de prévia iguais às do app (200 por conta)', () => {
+    expect(en.shortLinks.errors.limit).toContain('limit of 200 links');
     expect(migration).toContain('from public.shared_links where user_id = new.user_id) >= 200');
     expect(migration).toContain('max_files constant integer := 200;');
   });
 
   it('os hints novos são os que a sincronização reconhece', () => {
-    for (const hint of ['invalid_record', 'storage_quota', 'record_limit'])
+    const kinds = { invalid_record: 'rejected', storage_quota: 'quota', record_limit: 'quota' };
+    for (const [hint, kind] of Object.entries(kinds)) {
       expect(migration).toContain(`hint = '${hint}'`);
-  });
-
-  it('o diagnóstico usa as mesmas funções de validação da migração', () => {
-    const block = (sql: string) => {
-      const start = sql.indexOf('-- [validação: início]');
-      const end = sql.indexOf('-- [validação: fim]');
-      expect(start).toBeGreaterThanOrEqual(0);
-      expect(end).toBeGreaterThan(start);
-      return sql.slice(start, end);
-    };
-    const expected = block(migration).replace(
-      /public\.(ur_\w+|user_records_limits|user_records_problem)\b/g,
-      'pg_temp.$1',
-    );
-    expect(block(diagnostic)).toBe(expected);
-    // Somente leitura: nada além das funções temporárias e de uma consulta.
-    expect(diagnostic).not.toMatch(/\b(insert|update|delete|alter|drop|truncate)\s/i);
-    expect(diagnostic).not.toContain('create function public.');
+      expect(toError({ message: 'x', hint }).kind).toBe(kind as SyncRemoteError['kind']);
+    }
   });
 });

@@ -200,15 +200,6 @@ export function textMatch(
   return byTag ? 'tags' : 'name';
 }
 
-/** Filtros que não dependem da combinação na mesma edição (texto, tipo, custo…). */
-export function matchesQuery(
-  entry: IndexedCard,
-  query: CardQuery,
-  tokens: readonly string[],
-): boolean {
-  return textMatch(entry, query, tokens) !== null && matchesFilters(entry, query);
-}
-
 /** Filtros sem o texto livre. */
 function matchesFilters(entry: IndexedCard, query: CardQuery): boolean {
   const { card } = entry;
@@ -393,8 +384,6 @@ export function searchCatalogTolerant(
   const text = normalizeText(query.text);
   if (exact.length > 0 || text === '') return { results: exact, approximate: false };
   const tokens = text.split(' ');
-  if (!tokens.some((token) => typoAllowance(token) > 0))
-    return { results: exact, approximate: false };
 
   const costs = new Map<string, number>();
   for (const entry of index) {

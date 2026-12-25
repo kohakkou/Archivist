@@ -15,6 +15,7 @@ import {
   type AccountState,
 } from './account';
 import { AvatarError, avatarFromFile } from './avatar-image';
+import { useDismiss } from '../ui/use-dismiss';
 
 /**
  * Botão da conta no cabeçalho. Sem conta: "Entrar" abre as opções de login
@@ -41,23 +42,7 @@ export function AccountMenu() {
   const [expectsUser] = useState(hasStoredSession);
   const panelId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      toggle.current?.focus({ preventScroll: true });
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
+  useDismiss(open, setOpen, root, toggle, true);
 
   // Erro no retorno do login: abre o painel para mostrar a mensagem.
   useEffect(() => {

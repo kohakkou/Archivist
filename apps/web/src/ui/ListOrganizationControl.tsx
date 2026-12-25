@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { GROUP_BY_OPTIONS, SORT_BY_OPTIONS, type GroupBy, type SortBy } from '@ga-deckbuilder/core';
 import { useI18n } from '../i18n/store';
 import { SortIcon } from './icons';
 import type { ListOrganization } from './list-organization';
+import { useDismiss } from './use-dismiss';
 
 interface Props {
   readonly value: ListOrganization;
@@ -29,14 +30,7 @@ export function ListOrganizationControl({ value, onChange }: Props) {
         ? t.sort[value.sortBy]
         : null;
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  useDismiss(open, setOpen, root);
 
   return (
     <div

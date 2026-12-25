@@ -11,8 +11,6 @@ import { tournamentPhotos } from '../../services';
 
 /* Foto da lista na tela: URL local (baixando da conta se preciso) e estado de envio. */
 
-export type { PhotoSyncState };
-
 const useVersion = () => useSyncExternalStore(subscribePhotoStatus, photoStatusVersion);
 /** URL local da foto (`null` enquanto não há o arquivo neste aparelho). Baixa se puder. */
 export function usePhotoUrl(photoId: string): string | null {

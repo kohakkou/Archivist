@@ -1,13 +1,5 @@
 /* ---------- Contador de dano (features/damage-counter) ---------- */
 
-@media (max-width: 599px) {
-  /* Cinco abas (com Tierlists) cabem em 360 px de largura. */
-  .app-nav__link {
-    min-width: 64px;
-    padding: 6px 5px 5px;
-  }
-}
-
 /* Tela cheia: nada rola nem "puxa para atualizar" atrás do contador. */
 html.counter-open,
 html.counter-open body {
@@ -306,11 +298,6 @@ html.counter-open body {
   margin-bottom: calc(var(--dial) * 0.06);
 }
 
-/* Três algarismos ainda cabem dentro da escala. */
-.counter__value--long {
-  font-size: calc(var(--dial) * 0.27);
-}
-
 .counter__float {
   position: absolute;
   z-index: 1;
@@ -334,16 +321,6 @@ html.counter-open body {
   to {
     opacity: 0;
     transform: translate(-50%, -170%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .counter__index {
-    transition: none;
-  }
-
-  .counter__atlas--orbit {
-    animation: none;
   }
 }
 

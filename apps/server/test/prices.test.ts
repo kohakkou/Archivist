@@ -12,7 +12,7 @@ import {
   type FxRates,
   type PriceSnapshot,
 } from '@ga-deckbuilder/core';
-import { createApp, type CatalogProvider, type PriceProvider } from '../src/app';
+import { createApp, type PriceProvider } from '../src/app';
 import { MemorySnapshotStore } from '../src/catalog/store';
 import { PriceService } from '../src/prices/service';
 import {
@@ -28,7 +28,14 @@ import {
 } from '../src/prices/sync';
 import { writeStaticCatalog } from '../src/catalog/static-files';
 import optionsFixture from '../../../packages/core/test/fixtures/options.sample.json';
-import { makeSnapshot, priceCards, silentLogger, tcgPrices, tcgProducts } from './helpers';
+import {
+  makeSnapshot,
+  noCatalog,
+  priceCards,
+  silentLogger,
+  tcgPrices,
+  tcgProducts,
+} from './helpers';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-11-24T06:17:00.000Z');
@@ -255,18 +262,6 @@ describe('PriceService', () => {
 });
 
 describe('rotas /api/prices', () => {
-  const catalogProvider: CatalogProvider = {
-    getMeta: () => null,
-    getEncoded: () => null,
-    status: () => ({
-      ready: false,
-      syncing: false,
-      version: null,
-      generatedAt: null,
-      cardCount: 0,
-      lastError: null,
-    }),
-  };
   const snapshot = snapshotAt(NOW);
   const json = JSON.stringify(snapshot);
   const ready: PriceProvider = {
@@ -291,7 +286,7 @@ describe('rotas /api/prices', () => {
     new Request(`http://localhost${path}`, { headers });
 
   it('503 antes da primeira sincronização (ou sem serviço de preços)', async () => {
-    const app = createApp(catalogProvider);
+    const app = createApp(noCatalog);
     const res = await app.handle(get('/api/prices'));
     expect(res.status).toBe(503);
     expect(((await res.json()) as { error: string }).error).toBe('prices-unavailable');
@@ -299,7 +294,7 @@ describe('rotas /api/prices', () => {
   });
 
   it('meta, ETag/304 e gzip', async () => {
-    const app = createApp(catalogProvider, { prices: ready });
+    const app = createApp(noCatalog, { prices: ready });
     const meta: unknown = await (await app.handle(get('/api/prices/meta'))).json();
     expect(isPriceMeta(meta)).toBe(true);
 
@@ -317,7 +312,7 @@ describe('rotas /api/prices', () => {
   });
 
   it('/api/health inclui o estado dos preços', async () => {
-    const app = createApp(catalogProvider, { prices: ready });
+    const app = createApp(noCatalog, { prices: ready });
     const body = (await (await app.handle(get('/api/health'))).json()) as {
       prices: { ready: boolean };
     };

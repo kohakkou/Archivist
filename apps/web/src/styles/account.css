@@ -212,19 +212,10 @@
   .account {
     grid-area: account;
   }
-
-  .account__toggle {
-    width: 40px;
-    padding: 0;
-  }
-
-  .account__toggle-text {
-    display: none;
-  }
 }
 
 /* Tablet em uma linha (760–1099 px, ver layout.css): também só o ícone, para caber. */
-@media (min-width: 760px) and (max-width: 1099px) {
+@media (max-width: 599px), (min-width: 760px) and (max-width: 1099px) {
   .account__toggle {
     width: 40px;
     padding: 0;

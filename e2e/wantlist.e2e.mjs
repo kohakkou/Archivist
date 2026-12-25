@@ -4,11 +4,17 @@
 import {
   BASE,
   SHOTS,
+  closeDialog,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
+  gridItem,
+  importDeck,
   launchBrowser,
+  noOverflow,
+  openCard,
+  phone,
+  searchCard,
   waitFor,
 } from './lib.mjs';
 
@@ -34,31 +40,6 @@ async function entries(page) {
   );
 }
 
-/** Item da grade cuja carta tem exatamente este nome. */
-const gridItem = (page, name) =>
-  page
-    .locator('.card-grid__item')
-    .filter({ has: page.locator('.card-tile__name', { hasText: new RegExp(`^${name}$`) }) });
-
-async function search(page, text) {
-  const input = page.getByRole('searchbox', { name: 'Buscar cartas' });
-  await input.fill(text);
-  await gridItem(page, text).waitFor();
-}
-
-async function openCard(page, name) {
-  await search(page, name);
-  await gridItem(page, name).locator('.card-tile').click();
-  const dialog = page.locator('dialog.card-dialog[open]');
-  await dialog.waitFor();
-  return dialog;
-}
-
-async function closeDialog(page) {
-  await page.keyboard.press('Escape');
-  await waitFor(page, () => !document.querySelector('dialog[open]'));
-}
-
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
@@ -82,7 +63,7 @@ async function closeDialog(page) {
 
   // ---------- "+" na busca: qualquer versão ----------
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   const plus = gridItem(page, 'Slime Eruption').getByRole('button', {
     name: 'Adicionar Slime Eruption em Trocas',
   });
@@ -347,12 +328,7 @@ async function closeDialog(page) {
   );
 
   // ---------- A partir de um deck ----------
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').fill(DECK);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill('Slimes');
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
+  await importDeck(page, DECK, 'Slimes');
   await editorAction(page, 'Para a wantlist');
   const send = page.locator('dialog.modal[open]');
   await send.getByLabel('Wantlist', { exact: true }).selectOption({ label: 'Trocas (7)' });
@@ -429,11 +405,7 @@ async function closeDialog(page) {
 
 // ---------- Celular ----------
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 780 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 780));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'celular');
   await page.goto(`${BASE}#/wants`);
@@ -446,16 +418,11 @@ async function closeDialog(page) {
   );
   await page.getByRole('tab', { name: 'Buscar cartas' }).click();
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   await page.getByRole('button', { name: 'Adicionar Slime Eruption em Minhas wants' }).click();
   await page.getByRole('tab', { name: 'Wantlist (1)' }).click();
   await page.locator('.want-entry').waitFor();
-  const overflow = await horizontalOverflow(page);
-  ok(
-    '360: editor sem rolagem horizontal',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, '360: editor sem rolagem horizontal');
   await page.screenshot({ path: `${SHOTS}wantlist-phone.png`, fullPage: true });
   ok('celular: sem erros de console', errors.length === 0, errors.join(' | '));
   await ctx.close();

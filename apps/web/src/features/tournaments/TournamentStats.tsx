@@ -218,7 +218,7 @@ export function TournamentStatsPanel(props: {
             className="button button--ghost"
             onClick={() => onFilter({ ...EMPTY_TOURNAMENT_FILTER, text: filter.text })}
           >
-            {t.clearFilters}
+            {m.deckList.clearFilters}
           </button>
         )}
       </fieldset>

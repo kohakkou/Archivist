@@ -1,4 +1,5 @@
 import { currencyForLocale } from '@ga-deckbuilder/core';
+import { defaultStorage, type PrefStorage } from '../lib/pref-storage';
 
 /**
  * Moeda escolhida para os preços (Fase 17). Preferência deste navegador; sem
@@ -6,16 +7,6 @@ import { currencyForLocale } from '@ga-deckbuilder/core';
  * e gravação protegidas como em `ui/edit-mode.ts`.
  */
 export const CURRENCY_KEY = 'ga-deckbuilder:currency';
-
-type PrefStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-function defaultStorage(): PrefStorage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function defaultLanguages(): readonly string[] {
   try {

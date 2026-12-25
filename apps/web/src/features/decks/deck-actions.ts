@@ -14,8 +14,8 @@ import {
   type DeckId,
   type FormatId,
 } from '@ga-deckbuilder/core';
-import { messages } from '../../i18n/store';
 import { publishDeckEvent } from '../../persistence/deck-events';
+import { copyName } from '../../lib/copy-name';
 import { deckRepository, newDeckId, nowIso } from '../../services';
 import { track } from '../../usage/usage';
 
@@ -94,14 +94,12 @@ export function renameExistingDeck(deck: Deck, name: string): Promise<Deck> {
   return save(touchDeck(renamed, nowIso()), deck.revision);
 }
 
-/** Nome sugerido para uma cópia, respeitando o limite de tamanho. */
-export function copyName(name: string): string {
-  const suffix = messages().deckList.copySuffix;
-  return name.slice(0, DECK_NAME_MAX_LENGTH - suffix.length) + suffix;
-}
-
 export function duplicateExistingDeck(deck: Deck): Promise<Deck> {
-  const copy = duplicateDeck(deck, { id: newDeckId(), name: copyName(deck.name), now: nowIso() });
+  const copy = duplicateDeck(deck, {
+    id: newDeckId(),
+    name: copyName(deck.name, DECK_NAME_MAX_LENGTH),
+    now: nowIso(),
+  });
   return save(copy, null);
 }
 

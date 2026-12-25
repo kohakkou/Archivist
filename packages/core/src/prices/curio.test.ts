@@ -3,7 +3,7 @@ import { curioCards, curioPrices, curioProducts, rarityOptions } from '../../tes
 import { addToBinder, createBinder, type BinderFinish } from '../domain/binder';
 import type { CatalogCard } from '../domain/card';
 import { binderEntryPrice, binderValue } from './binder-price';
-import { CURIO_SUFFIXES, matchEditions } from './match';
+import { matchEditions } from './match';
 import { PRICE_SNAPSHOT_SCHEMA_VERSION, type PriceSnapshot } from './types';
 
 /**
@@ -29,10 +29,6 @@ const edition = (name: string, prefix: string) => {
 };
 
 describe('matchEditions: variante Curio Foil', () => {
-  it('tabela explícita de sufixos, verificada nos dados reais', () => {
-    expect(CURIO_SUFFIXES).toEqual(['Curio Foil', 'Interference Curio Foil']);
-  });
-
   it('Normal/Foil continuam no produto comum; o Curio vem do produto à parte', () => {
     const price = result.editions[edition("Aetherwing's Ward", 'PTM')];
     expect(price).toEqual({

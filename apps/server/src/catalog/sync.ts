@@ -19,16 +19,11 @@ export interface SyncOptions {
   /** Páginas de `/cards/search` buscadas em paralelo. */
   readonly concurrency: number;
   readonly now: () => Date;
-  /** Hash do conteúdo; padrão: `Bun.hash` (rápido, não criptográfico). */
-  readonly hash?: (content: string) => string;
-  readonly signal?: AbortSignal;
 }
 
 export class CatalogSyncError extends Error {
   override readonly name = 'CatalogSyncError';
 }
-
-const defaultHash = (content: string) => Bun.hash(content).toString(16);
 
 /**
  * Baixa o catálogo completo da API oficial e monta um snapshot.
@@ -39,11 +34,10 @@ const defaultHash = (content: string) => Bun.hash(content).toString(16);
  * - não há IDs duplicados (paginação consistente).
  */
 export async function syncCatalog(options: SyncOptions): Promise<CatalogSnapshot> {
-  const { api, concurrency, now, signal } = options;
-  const hash = options.hash ?? defaultHash;
+  const { api, concurrency, now } = options;
 
-  const meta = await api.getMeta(signal);
-  const catalogOptions = await api.getOptions(signal);
+  const meta = await api.getMeta();
+  const catalogOptions = await api.getOptions();
 
   const formats = (catalogOptions['gameFormat'] ?? []).map((option) => option.value);
   if (formats.length === 0) {
@@ -51,16 +45,16 @@ export async function syncCatalog(options: SyncOptions): Promise<CatalogSnapshot
   }
   const rulesets: Record<FormatId, DeckRuleset> = {};
   for (const format of formats) {
-    rulesets[format] = await api.getDeckRuleset(format, signal);
+    rulesets[format] = await api.getDeckRuleset(format);
   }
 
-  const first = await api.searchCards({ page: 1 }, signal);
+  const first = await api.searchCards({ page: 1 });
   const pages: CardSearchPage[] = [first];
   let nextPage = 2;
   const worker = async () => {
     while (nextPage <= first.totalPages) {
       const page = nextPage++;
-      pages.push(await api.searchCards({ page }, signal));
+      pages.push(await api.searchCards({ page }));
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
@@ -87,7 +81,7 @@ export async function syncCatalog(options: SyncOptions): Promise<CatalogSnapshot
 
   return {
     schemaVersion: CATALOG_SNAPSHOT_SCHEMA_VERSION,
-    version: hash(JSON.stringify(content)),
+    version: Bun.hash(JSON.stringify(content)).toString(16),
     generatedAt: now().toISOString(),
     source: { baseUrl: api.baseUrl, apiCommit: meta.commit_hash },
     ...content,

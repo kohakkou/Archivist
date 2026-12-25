@@ -4,7 +4,7 @@ import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { useMoney, usePrices } from '../../prices/PricesContext';
 import { displayZones } from '../deck-editor/zone-targeting';
-import { ConversionNote, CurrencySelect, usePriceDate } from './price-ui';
+import { PriceNotes } from './price-ui';
 
 /**
  * Preço do deck no editor e no deck compartilhado (Fase 17). Total das zonas
@@ -57,7 +57,6 @@ export function PriceDetails({
   const { format } = useMoney();
   const { m } = useI18n();
   const t = m.prices;
-  const updated = usePriceDate();
   const zones = displayZones(deck).filter((z) => deck.zones[z].length > 0);
   const totalCopies = result ? result.total.pricedCopies + result.total.missingCopies : 0;
 
@@ -109,31 +108,7 @@ export function PriceDetails({
             </tfoot>
           </table>
 
-          {result.total.foilFallbackCopies > 0 && (
-            <p className="muted small">{t.foilFallback(result.total.foilFallbackCopies)}</p>
-          )}
-          {result.total.lowFallbackCopies > 0 && (
-            <p className="muted small">{t.lowFallback(result.total.lowFallbackCopies)}</p>
-          )}
-          {result.total.missing.length > 0 && (
-            <details className="small price-missing-list">
-              <summary>{t.missing(result.total.missingCopies)}</summary>
-              <ul>
-                {result.total.missing.map((entry, i) => (
-                  <li key={`${entry.cardId}:${i}`}>
-                    {entry.quantity}× {entry.name}{' '}
-                    <span className="muted">— {t.missingReason[entry.reason]}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          <ConversionNote />
-          <p className="price-note">{t.basis}</p>
-          <div className="price-card__foot">
-            <span className="price-card__date">{updated && t.updated(updated)}</span>
-            <CurrencySelect />
-          </div>
+          <PriceNotes total={result.total} basis={t.basis} noteClass="muted small" />
         </>
       )}
     </div>

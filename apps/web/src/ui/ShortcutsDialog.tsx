@@ -65,7 +65,7 @@ export function ShortcutsButton() {
           />
         </svg>
       </button>
-      <Modal open={open} title={t.title} onClose={() => setOpen(false)}>
+      <Modal open={open} title={t.open} onClose={() => setOpen(false)}>
         <table className="shortcuts-table">
           <tbody>
             {rows.map(([keys, label]) => (

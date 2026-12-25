@@ -2,12 +2,16 @@
 // metades (a de cima girada), segurar (+5 repetido), indicador flutuante, anúncio aria-live,
 // teclado, menu central, nomes (com filtro), zerar segurando + desfazer, persistência após
 // recarregar, saída e acessibilidade (axe). Requer o app em execução. Uso: bun run e2e counter
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { BASE, SHOTS, collectErrors, createReport, launchBrowser, waitFor } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+import {
+  BASE,
+  SHOTS,
+  audit,
+  collectErrors,
+  createReport,
+  launchBrowser,
+  phone,
+  waitFor,
+} from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
@@ -129,7 +133,7 @@ ok(
     (await dialog.getByRole('button', { name: 'Editar nomes' }).isVisible()) &&
     (await dialog.getByRole('button', { name: 'Sair' }).isVisible()),
 );
-const menuViolations = await audit('dialog.modal[open]');
+const menuViolations = await audit(page, 'dialog.modal[open]');
 ok('menu sem violações WCAG A/AA', menuViolations.length === 0, menuViolations.join(' | '));
 await dialog.getByRole('button', { name: 'Editar nomes' }).click();
 await dialog.getByLabel('Jogador 1').fill('porra');
@@ -163,7 +167,7 @@ ok('o menu não abre ao segurar', (await page.locator('dialog.modal[open]').coun
 await undoButton.click();
 ok('Desfazer restaura 12 × 1', (await value(1)) === '12' && (await value(2)) === '1');
 
-const counterViolations = await audit('.counter');
+const counterViolations = await audit(page, '.counter');
 ok(
   'contador sem violações WCAG A/AA',
   counterViolations.length === 0,
@@ -212,11 +216,7 @@ ok(
 // Com toque, o navegador dispara um `click` depois que o dedo sobe. Antes da correção de
 // 2026-11-19, o menu abria no `pointerup` e esse `click` caía em "Zerar partida" (no centro
 // do menu): um toque zerava a partida. Os testes acima usam o mouse e não pegavam isso.
-const touchCtx = await browser.newContext({
-  viewport: { width: 390, height: 844 },
-  hasTouch: true,
-  isMobile: true,
-});
+const touchCtx = await browser.newContext(phone(390, 844));
 const touch = await touchCtx.newPage();
 const touchErrors = collectErrors(touch, 'counter-touch');
 await touch.goto(`${BASE}#/counter`);
@@ -402,13 +402,7 @@ await touchCtx.close();
       look.plateBlur.includes('blur') && look.centerBlur.includes('blur'),
       `${look.plateBlur} | ${look.centerBlur}`,
     );
-    if (!(await themed.evaluate('typeof window.axe !== "undefined"'))) await themed.evaluate(AXE);
-    const violations = await themed.evaluate(async () => {
-      const result = await window.axe.run(document.querySelector('.counter'), {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-      });
-      return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-    });
+    const violations = await audit(themed, '.counter');
     ok(
       `${theme}: contador sem violações WCAG A/AA`,
       violations.length === 0,
@@ -477,13 +471,15 @@ for (const [width, height] of [
     a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
   ok(
     `${width}×${height}: mostradores não encostam no selo, nas lentes nem nas bordas`,
-    boxes.plates.every(
-      (plate) =>
-        apart(plate, boxes.center) &&
-        boxes.glyphs.every((glyph) => apart(plate, glyph)) &&
-        plate.top >= 0 &&
-        plate.bottom <= height,
-    ),
+    boxes.plates.length === 2 &&
+      boxes.glyphs.length === 4 &&
+      boxes.plates.every(
+        (plate) =>
+          apart(plate, boxes.center) &&
+          boxes.glyphs.every((glyph) => apart(plate, glyph)) &&
+          plate.top >= 0 &&
+          plate.bottom <= height,
+      ),
     JSON.stringify(boxes),
   );
   await flat.close();
@@ -520,28 +516,3 @@ ok(
 
 await browser.close();
 process.exit(report.finish());
-
-async function audit(selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  // Como em a11y.e2e.mjs: espera as animações de abertura terminarem; no meio do fade a
-  // opacidade parcial faz o axe medir um contraste menor que o real (falha intermitente).
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        // Só as do relógio: as guiadas pela rolagem (cabeçalho, planisfério) não terminam sozinhas.
-        .filter(
-          (a) =>
-            a.timeline instanceof DocumentTimeline &&
-            a.effect?.getComputedTiming().iterations !== Infinity,
-        )
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
-  return page.evaluate(async (sel) => {
-    const result = await window.axe.run(document.querySelector(sel), {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}

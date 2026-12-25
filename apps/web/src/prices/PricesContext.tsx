@@ -94,7 +94,6 @@ export function usePrices(): PricesState {
  */
 export function useMoney(): {
   readonly format: (usd: number) => string;
-  readonly effectiveCurrency: string;
   readonly missingRate: boolean;
   readonly conversion: { readonly rateDate: string | null } | null;
 } {
@@ -110,7 +109,6 @@ export function useMoney(): {
     });
     const rate = fx && effectiveCurrency !== BASE_CURRENCY ? fx.rates[effectiveCurrency] : null;
     return {
-      effectiveCurrency,
       missingRate,
       conversion:
         effectiveCurrency === BASE_CURRENCY ? null : { rateDate: rate ? rate.date : null },

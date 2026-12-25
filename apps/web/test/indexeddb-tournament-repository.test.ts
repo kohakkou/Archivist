@@ -10,12 +10,8 @@ import {
 import { IndexedDbTierlistRepository } from '../src/persistence/indexeddb-tierlist-repository';
 import { IndexedDbTournamentRepository } from '../src/persistence/indexeddb-tournament-repository';
 import { TournamentPhotoStore } from '../src/persistence/tournament-photo-store';
-import {
-  SYNC_BASES_STORE,
-  USER_DB_NAME,
-  USER_DB_VERSION,
-  createUserDbOpener,
-} from '../src/persistence/user-db';
+import { SYNC_BASES_STORE, USER_DB_VERSION, createUserDbOpener } from '../src/persistence/user-db';
+import { seedUserDb } from './seed-user-db';
 
 const NOW = '2026-11-27T00:00:00.000Z';
 const sample = () => {
@@ -77,10 +73,10 @@ describe('atualização do banco do usuário (v4 → v5)', () => {
     };
     const base = { userId: 'u1', kind: 'tierlist', id: 'tl1', version: 1, revision: 3 };
     // Banco como a versão 4 do app o deixava.
-    await new Promise<void>((resolve, reject) => {
-      const request = factory.open(USER_DB_NAME, 4);
-      request.onupgradeneeded = () => {
-        const db = request.result;
+    await seedUserDb(
+      factory,
+      4,
+      (db) => {
         db.createObjectStore('decks', { keyPath: 'id' });
         db.createObjectStore('wantlists', { keyPath: 'id' });
         db.createObjectStore(SYNC_BASES_STORE, { keyPath: ['userId', 'kind', 'id'] }).createIndex(
@@ -88,20 +84,9 @@ describe('atualização do banco do usuário (v4 → v5)', () => {
           'userId',
         );
         db.createObjectStore('tierlists', { keyPath: 'id' });
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        const tx = db.transaction(['tierlists', SYNC_BASES_STORE], 'readwrite');
-        tx.objectStore('tierlists').put(tierlist);
-        tx.objectStore(SYNC_BASES_STORE).put(base);
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onerror = () => reject(tx.error);
-      };
-      request.onerror = () => reject(request.error);
-    });
+      },
+      { tierlists: tierlist, [SYNC_BASES_STORE]: base },
+    );
 
     const open = createUserDbOpener({ factory });
     expect(await new IndexedDbTierlistRepository({ open }).get('tl1')).toEqual({
@@ -112,7 +97,6 @@ describe('atualização do banco do usuário (v4 → v5)', () => {
     expect(await new TournamentPhotoStore(open).list()).toEqual([]);
     const db = await open();
     expect(db.version).toBe(USER_DB_VERSION);
-    expect(USER_DB_VERSION).toBeGreaterThanOrEqual(5);
     const kept = await new Promise((resolve) => {
       const request = db.transaction(SYNC_BASES_STORE).objectStore(SYNC_BASES_STORE).getAll();
       request.onsuccess = () => resolve(request.result);

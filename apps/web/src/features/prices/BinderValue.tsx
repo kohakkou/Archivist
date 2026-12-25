@@ -60,7 +60,7 @@ export function BinderValueSummary({ binder }: { readonly binder: Binder }) {
   if (!snapshot || !data || !value) {
     return (
       <p className="binder-value muted small" role="status">
-        {phase === 'loading' || !data ? t.loading : t.unavailable}
+        {phase === 'loading' || !data ? m.prices.loading : m.prices.unavailable}
       </p>
     );
   }

@@ -26,10 +26,9 @@
 | --- | --- | --- |
 | `GET /` | Saúde/metadados (`message`, `db`, `commit_hash`, `deploy_hash`, `request_received`) | `getMeta()` |
 | `GET /cards/search` | Catálogo e busca paginada | `searchCards(params)` |
-| `GET /cards/{slug}` | Carta individual; 404 → `{"error":"Not found"}` | `getCardBySlug(slug)` |
 | `GET /option/search` | Listas oficiais: `class`, `element`, `type`, `subtype`, `rarity`, `set`, `gameFormat`, `language`, `stat`… | `getOptions()` |
 | `GET /omnidex/decklist-validator?format=` | Ruleset oficial de construção (STANDARD, DRAFT, PANTHEON) | `getDeckRuleset(format)` |
-| `GET /cards/images/{edition_uuid}.jpg` | Imagem da edição (500×700 JPG, ~125 KB) | `imageUrl(path)` |
+| `GET /cards/images/{edition_uuid}.jpg` | Imagem da edição (500×700 JPG, ~125 KB) | `editionImageUrl` (`core`) |
 
 Outros endpoints conhecidos e ainda não usados: `/cards/autocomplete?name=` (até 10 resultados,
 edições resumidas), `/cards/random`, `/cards/edition/{edition_slug}`,

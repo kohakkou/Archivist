@@ -38,11 +38,6 @@
   color: var(--accent);
 }
 
-.favorite-toggle:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
 .deck-filter {
   margin-top: var(--space-3);
 }

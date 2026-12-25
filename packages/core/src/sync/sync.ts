@@ -1,7 +1,7 @@
 import { DeckRepositoryError } from '../domain/deck-repository';
 
 /**
- * Sincronização dos dados do usuário (decks, wantlists, tierlists) com uma conta na nuvem.
+ * Sincronização dos dados do usuário com uma conta na nuvem.
  *
  * O app continua local-first: o armazenamento do navegador é a fonte de
  * verdade da interface, e a sincronização copia registros nos dois sentidos.
@@ -23,7 +23,7 @@ import { DeckRepositoryError } from '../domain/deck-repository';
  */
 
 /**
- * Tipos de registro. Cada coleção só vê os cabeçalhos do próprio tipo (`runSync`
+ * Tipos de registro. Cada coleção só vê os cabeçalhos do próprio tipo (`syncAll`
  * filtra por `kind`): um app antigo ignora tipos novos na nuvem, sem baixar nem
  * apagar (verificado ao acrescentar 'tierlist', 2026-11-24, e 'tournament', 2026-11-27).
  */
@@ -44,7 +44,7 @@ export type SyncChange =
   | { readonly type: 'saved'; readonly id: string; readonly revision: number }
   | { readonly type: 'deleted'; readonly id: string };
 
-/** Um tipo de registro local (decks ou wantlists) visto pela sincronização. */
+/** Um tipo de registro local visto pela sincronização. */
 export interface SyncCollection<T extends SyncValue = SyncValue> {
   readonly kind: SyncKind;
   list(): Promise<readonly LocalSyncRecord<T>[]>;

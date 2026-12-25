@@ -2,17 +2,16 @@
 
 > Estado (2026-11-13): importação e exportação do texto do Omnidex (§2.5, §2.6), código do deck
 > (§3) e exportação em imagem (§4) implementados.
-> Contratos já definidos em `packages/core/src/interchange/types.ts`.
+> Tipos comuns em `packages/core/src/interchange/types.ts`.
 
 ## 1. Arquitetura
 
-- Cada formato é um `DeckExporter` e/ou `DeckImporter` independente, em `core/interchange/`.
+- Cada formato é um módulo independente de funções puras, em `core/interchange/`.
 - Exportadores só leem o `Deck`. Importadores produzem um `ImportPreview` (candidatos, erros e
   ambiguidades por linha), que a UI mostra antes de criar ou substituir um deck.
 - Cartas são resolvidas por um `CardLookup` (catálogo local), nunca por chamadas HTTP por linha.
-- Cada exportador declara `supportedZones` e `defaultZones`. Maybeboard e Tokens (zonas do app,
-  não oficiais) **nunca** estão em `defaultZones`; a UI avisa quando uma zona selecionada não é
-  suportada pelo formato.
+- Maybeboard e Tokens (zonas do app, não oficiais) **nunca** entram numa exportação sem serem
+  escolhidas; `omnidexExportZones` diz quais zonas o formato oferece para o deck.
 
 ## 2. Formato Omnidex (texto)
 

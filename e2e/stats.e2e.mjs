@@ -1,34 +1,19 @@
 // Verificação ponta a ponta das estatísticas no editor (Fase 6).
 // Requer `bun run dev` em execução. Uso: bun run e2e stats
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
-  BASE,
   SHOTS,
+  SILVIE,
   collectErrors,
   createReport,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
+  noOverflow,
+  phone,
 } from './lib.mjs';
-
-const FIXTURE = fileURLToPath(
-  new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-);
-const silvie = readFileSync(FIXTURE, 'utf8').replace('Reduce to Ashes', 'Reduce to Ash');
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
-
-async function importDeck(page, text, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(text);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 /** Soma das contagens (2ª coluna numérica) de um bloco de barras. */
 const blockSum = (panel, title) =>
@@ -48,7 +33,7 @@ const curveSum = (panel) =>
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'desktop');
-  await importDeck(page, silvie, 'Silvie stats');
+  await importDeck(page, SILVIE, 'Silvie stats');
 
   const item = page.locator('.deck-summary__item--stats');
   const panel = page.locator('.deck-summary__panel--stats');
@@ -92,13 +77,9 @@ const curveSum = (panel) =>
   const row = page.getByRole('button', {
     name: 'Remover uma cópia de Slime Eruption de Main Deck',
   });
-  if (await row.count()) {
-    await row.first().click();
-    await page.waitForTimeout(300);
-    ok('estatísticas atualizam após alteração', (await curveSum(panel)) === before - 1);
-  } else {
-    ok('estatísticas atualizam após alteração (botão de remover encontrado)', false);
-  }
+  await row.first().click();
+  await page.waitForTimeout(300);
+  ok('estatísticas atualizam após alteração', (await curveSum(panel)) === before - 1);
 
   await panel.getByRole('radio', { name: 'Material Deck' }).click();
   ok(
@@ -112,22 +93,13 @@ const curveSum = (panel) =>
 }
 
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 740));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'mobile');
-  await importDeck(page, silvie, 'Silvie stats mobile');
+  await importDeck(page, SILVIE, 'Silvie stats mobile');
   await page.getByRole('tab', { name: /^Deck/ }).click();
   await page.locator('.deck-summary__item--stats').click();
-  const o = await horizontalOverflow(page);
-  ok(
-    'mobile-360: estatísticas sem rolagem horizontal',
-    o.scrollWidth <= o.width,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  await noOverflow(ok, page, 'mobile-360: estatísticas sem rolagem horizontal');
   await page.screenshot({ path: `${SHOTS}mobile-360-stats.png`, fullPage: true });
   ok('mobile-360: sem erros de console', errors.length === 0, errors.slice(0, 3).join(' || '));
   await ctx.close();

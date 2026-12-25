@@ -126,10 +126,6 @@ let clientPromise: Promise<SupabaseClient> | null = null;
 
 /** Cliente do Supabase da conta (carregado sob demanda); usado também pelos links curtos. */
 export function accountClient(): Promise<SupabaseClient> {
-  return loadClient();
-}
-
-function loadClient(): Promise<SupabaseClient> {
   if (!accountConfig) return Promise.reject(new Error('Accounts are not configured.'));
   const { url, key } = accountConfig;
   clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => {
@@ -206,7 +202,7 @@ export function initAccount(): void {
     setState({ status: 'signed-out' });
     return;
   }
-  loadClient()
+  accountClient()
     .then(async (client) => {
       const { data, error } = await client.auth.getSession();
       if (callback) {
@@ -237,10 +233,6 @@ export function initAccount(): void {
     });
 }
 
-function userFrom(session: Session): AccountUser {
-  return accountUserFrom(session.user);
-}
-
 function applySession(session: Session | null): void {
   if (!session) {
     stopSync();
@@ -251,7 +243,7 @@ function applySession(session: Session | null): void {
     }
     return;
   }
-  const user = userFrom(session);
+  const user = accountUserFrom(session.user);
   // Pela sincronização, e não por `state.user`: aberta offline, a conta já aparece sem ela.
   const starting = syncSession?.userId !== user.id;
   setState({
@@ -302,7 +294,7 @@ function forgetAvatar(): void {
 
 async function loadAvatar(userId: string): Promise<void> {
   try {
-    const client = await loadClient();
+    const client = await accountClient();
     const { data, error } = await client
       .from('user_profiles')
       .select('avatar')
@@ -323,7 +315,7 @@ async function loadAvatar(userId: string): Promise<void> {
 export async function saveAvatar(avatar: string | null): Promise<void> {
   const user = state.user;
   if (!user) return;
-  const client = await loadClient();
+  const client = await accountClient();
   const { error } = await client
     .from('user_profiles')
     .upsert({ user_id: user.id, avatar }, { onConflict: 'user_id' });
@@ -342,7 +334,7 @@ export async function signIn(provider: Provider): Promise<void> {
     // Sem sessionStorage: volta para a tela inicial.
   }
   try {
-    const client = await loadClient();
+    const client = await accountClient();
     const { error } = await client.auth.signInWithOAuth({
       provider,
       options: { redirectTo: location.origin + location.pathname },
@@ -357,7 +349,7 @@ export async function signIn(provider: Provider): Promise<void> {
 
 /** Sai só neste navegador; os registros (decks, wantlists, binders…) continuam aqui. */
 export async function signOut(): Promise<void> {
-  const client = await loadClient();
+  const client = await accountClient();
   stopSync();
   await client.auth.signOut({ scope: 'local' });
   applySession(null);
@@ -395,18 +387,19 @@ export async function deleteAccount({
 }): Promise<DeletedLocalData> {
   const user = state.user;
   if (!user) return 'kept';
-  const client = await loadClient();
+  const client = await accountClient();
   stopSync();
   const remove = async () => {
     // Imagens dos links curtos: só a API do Storage as apaga (por SQL ficariam órfãs).
     // Melhor esforço: se falhar, a conta é excluída mesmo assim (docs/ACCOUNTS.md §8).
-    await sharedLinks(client, user.id)
+    const images = await sharedLinks(client, user.id)
       .removeAllImages()
       .catch(() => false);
     // Fotos das listas dos torneios (bucket privado), também só pela API do Storage.
-    await tournamentPhotoStorage(client, user.id)
+    const photos = await tournamentPhotoStorage(client, user.id)
       .removeAll()
       .catch(() => false);
+    if (!images || !photos) console.warn('Account files not removed', { images, photos });
     const { error } = await client.rpc('delete_my_account');
     if (!error) return;
     const offline = navigator.onLine === false || /fetch|network/i.test(error.message);
@@ -549,7 +542,7 @@ function startSync(userId: string): void {
   const unsubscribeTournaments = subscribeTournamentEvents(onLocalChange);
   const unsubscribeBinders = subscribeBinderEvents(onLocalChange);
   const disablePhotoDownloads = enablePhotoDownloads({
-    client: loadClient,
+    client: accountClient,
     userId,
     photos: tournamentPhotos,
     tournaments: localTournaments,
@@ -622,7 +615,7 @@ async function runSync(current: SyncSession): Promise<void> {
   current.again = false;
   setSync({ phase: 'syncing' });
   try {
-    const client = await loadClient();
+    const client = await accountClient();
     const work = () =>
       syncAll({
         userId: current.userId,
@@ -641,12 +634,16 @@ async function runSync(current: SyncSession): Promise<void> {
       }).then(async (result) => {
         // Fotos das listas: depois dos registros (só sobem as de torneios já salvos).
         // Falha numa foto não derruba a sincronização: fica marcada e volta na próxima.
-        await syncTournamentPhotos({
+        const failed = await syncTournamentPhotos({
           client,
           userId: current.userId,
           photos: tournamentPhotos,
           tournaments: localTournaments,
-        }).catch((error: unknown) => console.warn('Tournament photos not synced', error));
+        }).catch((error: unknown) => {
+          console.warn('Tournament photos not synced', error);
+          return 0;
+        });
+        if (failed > 0) console.warn('Tournament photos left for the next sync:', failed);
         return result;
       });
     // Uma aba por vez (Web Locks): duas abas enviando o mesmo registro gerariam conflito falso.

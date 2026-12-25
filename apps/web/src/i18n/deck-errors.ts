@@ -5,14 +5,13 @@ import {
   DECK_ZONE_ENTRIES_MAX,
   DeckOperationError,
   DeckOrganizeError,
-  DeckRepositoryError,
   FOLDER_MAX_LENGTH,
   MAX_TAGS,
   MAX_VERSIONS,
-  NameNotAllowedError,
   TAG_MAX_LENGTH,
 } from '@ga-deckbuilder/core';
 import { messages } from './store';
+import { describeRepositoryError } from './repository-errors';
 
 /**
  * Mensagem, no idioma atual, para um erro de operação, organização ou
@@ -22,7 +21,6 @@ import { messages } from './store';
  */
 export function describeDeckError(error: unknown): string {
   const t = messages().deckErrors;
-  if (error instanceof NameNotAllowedError) return messages().names.notAllowed[error.field];
   if (error instanceof DeckOperationError) {
     switch (error.code) {
       case 'invalid-name':
@@ -57,18 +55,5 @@ export function describeDeckError(error: unknown): string {
         return t.versionPantheon;
     }
   }
-  if (error instanceof DeckRepositoryError) {
-    switch (error.kind) {
-      case 'conflict':
-        return error.reason === 'deleted' ? t.deletedElsewhere : t.changedElsewhere;
-      case 'not-writable':
-        return t.notWritable;
-      case 'not-found':
-        return t.notFound;
-      case 'storage':
-        return error.message;
-    }
-  }
-  if (error instanceof Error) return error.message;
-  return messages().common.unexpectedError;
+  return describeRepositoryError(error, t);
 }

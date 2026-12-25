@@ -1,7 +1,7 @@
 import { getDefaultEdition, type CardId, type CatalogCard, type EditionId } from '../domain/card';
 import type { DeckZones } from '../domain/deck';
 import { LEGALITY_ZONES, ZONE_IDS, type ZoneId } from '../domain/zones';
-import type { EditionPrice, PriceSnapshot, UnmatchedReason } from './types';
+import type { EditionPrice, PriceRow, PriceSnapshot, UnmatchedReason } from './types';
 
 /**
  * Preço de uma edição e do deck (Fase 17, docs/PRICES.md §5). Somas em
@@ -18,12 +18,17 @@ export interface UnitPrice {
 
 const toCents = (usd: number) => Math.round(usd * 100);
 
+export function rowUnit(row: PriceRow | undefined): Omit<UnitPrice, 'finish'> | null {
+  if (!row) return null;
+  if (row.market !== null) return { cents: toCents(row.market), basis: 'market' };
+  if (row.low !== null) return { cents: toCents(row.low), basis: 'low' };
+  return null;
+}
+
 export function unitPrice(price: EditionPrice): UnitPrice | null {
   for (const finish of ['normal', 'foil'] as const) {
-    const row = price[finish];
-    if (!row) continue;
-    if (row.market !== null) return { cents: toCents(row.market), finish, basis: 'market' };
-    if (row.low !== null) return { cents: toCents(row.low), finish, basis: 'low' };
+    const unit = rowUnit(price[finish]);
+    if (unit) return { ...unit, finish };
   }
   return null;
 }
@@ -78,21 +83,14 @@ export interface DeckPrice {
   readonly total: ZonePrice;
 }
 
-function emptyZone(): {
-  totalCents: number;
-  pricedCopies: number;
-  missingCopies: number;
-  foilFallbackCopies: number;
-  lowFallbackCopies: number;
-  missing: MissingPriceEntry[];
-} {
+function emptyZone() {
   return {
     totalCents: 0,
     pricedCopies: 0,
     missingCopies: 0,
     foilFallbackCopies: 0,
     lowFallbackCopies: 0,
-    missing: [],
+    missing: [] as MissingPriceEntry[],
   };
 }
 

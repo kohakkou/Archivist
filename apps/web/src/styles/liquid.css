@@ -192,6 +192,7 @@
 
 /* Reflexo e inclinação que seguem o ponteiro (ui/pointer-light.ts). */
 .card-detail__art .card-frame {
+  position: relative;
   --px: 0.5;
   --py: 0.3;
 }
@@ -212,10 +213,6 @@
     transparent 58%
   );
   transition: opacity var(--dur-base) ease-out;
-}
-
-.card-detail__art .card-frame {
-  position: relative;
 }
 
 .card-detail__art .card-frame[data-lit]::after {

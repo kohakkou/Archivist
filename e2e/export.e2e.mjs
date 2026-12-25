@@ -1,38 +1,24 @@
 // Verificação ponta a ponta da exportação (imagem, Omnidex e código do deck).
 // Requer `bun run dev` em execução. Uso: bun run e2e export
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   BASE,
+  SHOTS,
+  SILVIE,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
-  SHOTS,
+  noOverflow,
+  phone,
   waitFor,
   zoneCount,
 } from './lib.mjs';
 
-const FIXTURE = fileURLToPath(
-  new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-);
-const silvie = readFileSync(FIXTURE, 'utf8').replace('Reduce to Ashes', 'Reduce to Ash');
-
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
-
-/** Importa um texto e abre o deck criado no editor. */
-async function importDeck(page, text, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(text);
-  await page.locator('.import-summary').waitFor();
-  if (name) await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 /** Lê largura e altura do cabeçalho de um PNG. */
 const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) });
@@ -48,7 +34,7 @@ const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.re
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'desktop');
 
-  await importDeck(page, silvie, 'Silvie export');
+  await importDeck(page, SILVIE, 'Silvie export');
   await page.getByRole('button', { name: 'Exportar' }).click();
   const dialog = page.locator('dialog.modal[open]');
   await dialog.getByRole('heading', { name: 'Exportar deck' }).waitFor();
@@ -210,7 +196,10 @@ const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.re
     );
     await viewer.goto(`${BASE}#/share/GADB1;quebrado`);
     await viewer.getByRole('heading', { name: 'Este link não contém um deck válido' }).waitFor();
-    ok('link quebrado: explica e oferece Importar', true);
+    ok(
+      'link quebrado: explica e oferece Importar',
+      await viewer.locator('main a.button[href="#/import"]').isVisible(),
+    );
     ok(
       'link: sem erros de console',
       viewerErrors.length === 0,
@@ -251,14 +240,10 @@ const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.re
 
 // ---------- Celular ----------
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 740));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'mobile');
-  await importDeck(page, silvie, 'Silvie mobile');
+  await importDeck(page, SILVIE, 'Silvie mobile');
   await editorAction(page, 'Exportar');
   const dialog = page.locator('dialog.modal[open]');
   await dialog.getByRole('button', { name: 'Baixar imagem' }).waitFor();
@@ -270,13 +255,7 @@ const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.re
       timeout: 30000,
     },
   );
-  const o = await horizontalOverflow(page);
-  const dialogFits = await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth);
-  ok(
-    'mobile-360: exportação sem rolagem horizontal',
-    o.scrollWidth <= o.width && dialogFits,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  await noOverflow(ok, page, 'mobile-360: exportação sem rolagem horizontal');
   await page.screenshot({ path: `${SHOTS}mobile-360-export.png`, fullPage: true });
   ok('mobile-360: sem erros de console', errors.length === 0, errors.slice(0, 3).join(' || '));
   await ctx.close();

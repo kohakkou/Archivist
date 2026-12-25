@@ -33,21 +33,17 @@ import { DEFAULT_LIST_ORGANIZATION, type ListOrganization } from '../../ui/list-
 import type { Messages } from '../../i18n/en';
 import type { ApplyOptions } from './useDeckEditor';
 import type { ZoneTargeting } from './zone-targeting';
-import type { WantAddMode } from '../wantlists/AddToWantlist';
-import type { BinderAddMode } from '../binders/AddToBinder';
+import { WANT_PICK } from '../wantlists/AddToWantlist';
+import { BINDER_PICK } from '../binders/AddToBinder';
 import { beginCardDrag, dragEffect, isCardDrag, type CardDrag } from './card-drag';
 import { SideboardPoints } from './SideboardPoints';
 import { shortcutTarget } from './useCardShortcuts';
 
 import type { DeckViewMode } from '../../ui/ViewModeToggle';
 import { Bump } from '../../ui/Bump';
-export type { DeckViewMode };
 
 /** Notas a partir deste tamanho (três linhas, mais ou menos) ganham a inicial capitular. */
 const NOTES_INITIAL_MIN = 140;
-
-const WANT_PICK: WantAddMode = { kind: 'pick' };
-const BINDER_PICK: BinderAddMode = { kind: 'pick' };
 
 interface DeckViewProps {
   readonly deck: Deck;

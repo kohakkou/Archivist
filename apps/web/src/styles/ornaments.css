@@ -16,11 +16,6 @@
   vertical-align: middle;
 }
 
-/* Palavra-chave de título em dourado liso (douração é chapada, sem degradê). */
-.ink {
-  color: var(--accent);
-}
-
 /*
  * Moldura de encadernação: filete duplo reto (borda + linha interna), como os filetes de
  * uma capa. Cantos iguais: os assimétricos não vêm nem do livro nem da douração.
@@ -46,18 +41,6 @@
 
 .frame__panel > :last-child {
   margin-bottom: 0;
-}
-
-.frame__icon {
-  display: inline-grid;
-  margin-bottom: var(--space-2);
-  /* Segunda tinta (lavanda): detalhe, não ação. */
-  color: var(--iris);
-}
-
-.frame__icon svg {
-  width: 20px;
-  height: 20px;
 }
 
 .frame:hover,

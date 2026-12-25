@@ -4,9 +4,10 @@ import { routeHref } from '../routing';
 import { deckRepository } from '../services';
 import { InlineConfirm } from '../ui/InlineConfirm';
 import { Modal } from '../ui/Modal';
-import { CopyButton } from '../features/export/export-ui';
+import { CopyButton } from '../features/export/copy-button';
 import { accountClient, useAccount } from './account';
 import { SharedLinkError, sharedLinks, shortLinkUrl, type SharedLinkRow } from './shared-links';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** Linhas do esqueleto enquanto a lista carrega. */
 const SKELETON_ROWS = [0, 1, 2];
@@ -104,7 +105,7 @@ export function MyLinksDialog({
       {rows === null ? (
         <>
           <p className="visually-hidden" role="status">
-            {t.loading}
+            {m.common.loading}
           </p>
           {/* Mesma marcação das linhas de verdade: nada muda de lugar quando elas chegam. */}
           <ul className="my-links" aria-hidden="true">
@@ -214,11 +215,7 @@ export function MyLinksDialog({
           {notice}
         </p>
       )}
-      {error && (
-        <p className="alert alert--error small" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} small />
       <div className="form-actions">
         <button
           ref={closeButton}

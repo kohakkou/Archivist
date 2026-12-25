@@ -117,6 +117,15 @@ describe('POST /api/usage', () => {
     const { store, batches } = recordingStore();
     const big = 'x'.repeat(USAGE_BODY_MAX_BYTES + 1);
     expect((await handleUsage(post(big), deps(store), 'x')).status).toBe(413);
+    const declared = new Request('http://localhost/api/usage', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(USAGE_BODY_MAX_BYTES + 1),
+      },
+      body: valid,
+    });
+    expect((await handleUsage(declared, deps(store), 'x')).status).toBe(413);
     expect(batches).toHaveLength(0);
   });
 

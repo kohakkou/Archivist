@@ -16,7 +16,7 @@ import { autoZoneForCard, cardZoneEligibility } from './zone-eligibility';
 import { visibleZones, zoneUnlockCards, zoneUnlockState } from './zone-unlock';
 
 /**
- * Ruleset de 2026-12-05, com a zona `song` (Song Deck), que o app ainda não monta.
+ * Ruleset de 2026-12-05, com a zona `song` (Song Deck).
  * Oráculo: `validation-oracle-2026-12.json` (validador oficial, mesma data).
  */
 const rulesets = rulesetsFixture as unknown as Record<string, DeckRuleset>;
@@ -133,7 +133,7 @@ describe('zona song do ruleset (2026-12-05)', () => {
     });
   });
 
-  it('token no Sideboard continua INCORRECT_DECK mesmo com a regra de Song desconhecida', () => {
+  it('token no Sideboard continua INCORRECT_DECK ', () => {
     const c = officialCase('token-no-sideboard');
     const report = validate(deckFromText(c.raw, c.format));
     expect(report.status).toBe('invalid');

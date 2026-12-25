@@ -39,7 +39,7 @@ import {
  * Fonte única: os leitores (`parseStoredDeck` e equivalentes) recusam o que passa daqui
  * (o registro vira "ilegível", preservado), a interface não deixa chegar perto, e o banco
  * repete os mesmos números em `user_records_limits()` (última definição:
- * `supabase/migrations/20261203000000_user_records_binder.sql`; um teste,
+ * `supabase/migrations/20261205000000_deck_song_zone.sql`; um teste,
  * `apps/web/test/record-limits.test.ts`, confere).
  *
  * Os tetos de texto ficam um pouco acima do que a interface aceita (margem para registros

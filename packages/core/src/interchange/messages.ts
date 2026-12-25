@@ -3,7 +3,6 @@ import type { Locale } from '../i18n';
 /** Textos de importação e exportação por idioma. Exemplos de formato ficam iguais nos dois. */
 export interface InterchangeMessages {
   // Texto do Omnidex
-  readonly omnidexLabel: string;
   unknownSection(title: string): string;
   malformedLineX(text: string): string;
   malformedLine(text: string): string;
@@ -13,7 +12,6 @@ export interface InterchangeMessages {
   ambiguousName(count: number, name: string): string;
   readonly emptyText: string;
   // Código do deck
-  readonly deckCodeLabel: string;
   unknownCodeVersion(prefix: string): string;
   readonly invalidCode: string;
   readonly invalidCodeNameFormat: string;
@@ -32,7 +30,6 @@ export interface InterchangeMessages {
 const SECTIONS = 'Material Deck, Main Deck, Sideboard, Pantheon, Song Deck, Tokens';
 
 const en: InterchangeMessages = {
-  omnidexLabel: 'Omnidex (text)',
   unknownSection: (title) =>
     `Unknown section: "${title}". Accepted sections: ${SECTIONS} and Maybeboard. ` +
     'Cards in this section will not be imported.',
@@ -48,7 +45,6 @@ const en: InterchangeMessages = {
   ambiguousName: (count, name) =>
     `There are ${count} cards named "${name}"; choose which to import.`,
   emptyText: 'No cards found in the text.',
-  deckCodeLabel: 'Deck code',
   unknownCodeVersion: (prefix) =>
     `Code from a version this app does not know (${prefix}). Update the app.`,
   invalidCode: 'Invalid deck code.',
@@ -68,7 +64,6 @@ const en: InterchangeMessages = {
 };
 
 const ptBR: InterchangeMessages = {
-  omnidexLabel: 'Omnidex (texto)',
   unknownSection: (title) =>
     `Seção desconhecida: "${title}". Seções aceitas: ${SECTIONS} e Maybeboard. ` +
     'As cartas desta seção não serão importadas.',
@@ -84,7 +79,6 @@ const ptBR: InterchangeMessages = {
   ambiguousName: (count, name) =>
     `Existem ${count} cartas chamadas "${name}"; escolha qual importar.`,
   emptyText: 'Nenhuma carta encontrada no texto.',
-  deckCodeLabel: 'Código do deck',
   unknownCodeVersion: (prefix) =>
     `Código de uma versão que este app não conhece (${prefix}). Atualize o app.`,
   invalidCode: 'Código de deck inválido.',

@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { createApp, type CatalogProvider } from '../src/app';
+import { createApp } from '../src/app';
 import {
   CLIENT_ERROR_MAX_BYTES,
   ClientErrorLimiter,
   handleClientError,
   parseClientError,
 } from '../src/client-errors/report';
-
-const noCatalog: CatalogProvider = {
-  getMeta: () => null,
-  getEncoded: () => null,
-  status: () => ({
-    ready: false,
-    syncing: false,
-    version: null,
-    generatedAt: null,
-    cardCount: 0,
-    lastError: null,
-  }),
-};
+import { noCatalog } from './helpers';
 
 const valid = {
   kind: 'error',

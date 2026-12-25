@@ -20,14 +20,14 @@ import {
 } from '@ga-deckbuilder/core';
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
-import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { navigate, routeHref } from '../../routing';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
 import { useFormatOptions } from '../decks/formats';
 import { deleteDeck, describeDeckError, duplicateExistingDeck } from '../decks/deck-actions';
+import { EditorStatePanel } from './EditorStatePanel';
 import { EditorNameInput } from '../../ui/EditorNameInput';
 import { useRunningHead } from '../../ui/running-head';
-import { DeckView, type DeckViewMode } from './DeckView';
+import { DeckView } from './DeckView';
 import { SaveIndicator } from './SaveIndicator';
 import { useDeckEditor, type DeckEditor as Editor } from './useDeckEditor';
 import { cardIssueBadges, useDeckValidation } from './validation';
@@ -38,29 +38,24 @@ import { MoreMenu } from '../../ui/MoreMenu';
 import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { FINE_POINTER_QUERY, PHONE_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
-import { CatalogPane } from '../../ui/CatalogPane';
-import { useCatalogCollapsed } from '../../ui/catalog-pane';
+import { EditorPanes, useEditorPanes } from '../../ui/EditorPanes';
 import { useCardShortcuts } from './useCardShortcuts';
 import { useDeckOwnership, useOwnedCounts } from '../binders/useCollection';
 import { ADD_TARGETS, useZoneTargeting, type AddTarget } from './zone-targeting';
-import type { WantAddMode } from '../wantlists/AddToWantlist';
-import type { BinderAddMode } from '../binders/AddToBinder';
+import { WANT_PICK } from '../wantlists/AddToWantlist';
+import { BINDER_PICK } from '../binders/AddToBinder';
 import { SendToWantlistDialog } from '../wantlists/SendToWantlistDialog';
 import { beginCardDrag, type CardDrag } from './card-drag';
 import { EditModeToggle } from '../../ui/EditModeToggle';
-import { initialEditMode, saveEditMode, type EditMode } from '../../ui/edit-mode';
 import { useListOrganization } from '../../ui/list-organization';
 import { ListOrganizationControl } from '../../ui/ListOrganizationControl';
-import { ViewModeToggle } from '../../ui/ViewModeToggle';
+import { ViewModeToggle, type DeckViewMode } from '../../ui/ViewModeToggle';
 import { InfoTip } from '../../ui/InfoTip';
 import { InfoIcon } from '../../ui/icons';
 import { requestDeletion } from '../../ui/pending-deletion';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 const VIEW_MODE_KEY = 'ga-deckbuilder:deck-view-mode';
-
-/** No editor de deck, o detalhe da carta também adiciona a uma wantlist salva. */
-const WANT_PICK: WantAddMode = { kind: 'pick' };
-const BINDER_PICK: BinderAddMode = { kind: 'pick' };
 
 /** Preferência de visualização (conveniência por navegador; falha silenciosa). */
 function readViewMode(): DeckViewMode {
@@ -79,47 +74,29 @@ function saveViewMode(mode: DeckViewMode): void {
   }
 }
 
-/** Tela de edição: catálogo à esquerda, deck (imagens por zona) à direita. */
 // Diálogos pesados e pouco usados: o código baixa na primeira vez que abrem.
 const ExportDialog = lazyNamed(() => import('../export/ExportDialog'), 'ExportDialog');
 const VersionsDialog = lazyNamed(() => import('./VersionsDialog'), 'VersionsDialog');
 
+/** Tela de edição: catálogo à esquerda, deck (imagens por zona) à direita. */
 export function DeckEditor({ id }: { readonly id: DeckId }) {
   const editor = useDeckEditor(id);
   const { state } = editor;
   const { m } = useI18n();
   const t = m.editor;
   useDocumentTitle(
-    state.phase === 'ready' ? state.deck.name : state.phase === 'loading' ? t.opening : t.notFound,
+    state.phase === 'ready' ? state.value.name : state.phase === 'loading' ? t.opening : t.notFound,
   );
 
-  if (state.phase === 'ready') return <Editor deck={state.deck} editor={editor} />;
+  if (state.phase === 'ready') return <Editor deck={state.value} editor={editor} />;
 
-  const back = (
-    <a className="button button--secondary" href={routeHref({ name: 'decks' })}>
-      {t.backToDecks}
-    </a>
-  );
-  const messages: Record<Exclude<typeof state.phase, 'ready'>, [string, string | null]> = {
-    loading: [t.opening, null],
-    'not-found': [t.notFound, t.notFoundDetail],
-    deleted: [t.deleted, t.deletedDetail],
-    unreadable: [t.unreadable, 'message' in state ? state.message : null],
-    error: [t.openError, 'message' in state ? state.message : null],
-  };
-  const [title, detail] = messages[state.phase];
   return (
-    <section className="panel" aria-busy={state.phase === 'loading'}>
-      <h2>{title}</h2>
-      {detail && <p className="muted">{detail}</p>}
-      {state.phase === 'error' && (
-        <button type="button" className="button" onClick={editor.reload}>
-          {m.common.retry}
-        </button>
-      )}
-      {(state.phase === 'error' || state.phase === 'unreadable') && <ReportProblemButton />}
-      {state.phase !== 'loading' && back}
-    </section>
+    <EditorStatePanel
+      state={state}
+      texts={{ ...t, back: t.backToDecks }}
+      backHref={routeHref({ name: 'decks' })}
+      onRetry={editor.reload}
+    />
   );
 }
 
@@ -131,12 +108,9 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
   const [mode, setMode] = useState<DeckViewMode>(readViewMode);
   const [organization, setOrganization] = useListOrganization();
   // F01: deck novo (vazio) abre em Editar; os demais, no último modo usado.
-  const [editMode, setEditMode] = useState<EditMode>(() =>
-    initialEditMode(Object.values(deck.zones).every((entries) => entries.length === 0)),
-  );
-  const viewing = editMode === 'view';
-  const [pane, setPane] = useState<'search' | 'deck'>('search');
-  const [catalogCollapsed, setCatalogCollapsed] = useCatalogCollapsed();
+  const isEmpty = Object.values(deck.zones).every((entries) => entries.length === 0);
+  const panes = useEditorPanes(isEmpty);
+  const { setPane, editMode, changeEditMode, viewing } = panes;
   const [exporting, setExporting] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const exportReady = useOpenedOnce(exporting);
@@ -283,17 +257,11 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
     setMode(next);
     saveViewMode(next);
   };
-  const changeEditMode = (next: EditMode) => {
-    setEditMode(next);
-    saveEditMode(next);
-    if (next === 'view') setPane('deck');
-  };
 
   const total = countZone(deck, 'main') + countZone(deck, 'material');
   // Ao rolar, o nome do deck e o formato sobem para o centro da cápsula do cabeçalho.
   const titleRow = useRef<HTMLDivElement>(null);
   useRunningHead(titleRow, `${deck.name} · ${labelOf(deck.format)}`);
-  const isEmpty = Object.values(deck.zones).every((entries) => entries.length === 0);
   // No celular as opções de formato mostram só o nome (o rótulo "Formato" fica para o leitor de tela).
   const phone = useMediaQuery(PHONE_QUERY);
   // Com mouse/trackpad, o balão de ajuda também explica o arrastar.
@@ -358,7 +326,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
           disabled={busy}
           onClick={() => void remove()}
         >
-          {m.deckList.delete}
+          {m.common.delete}
         </button>
       )}
     </>
@@ -376,7 +344,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
           href={routeHref({ name: 'decks' })}
         >
           <span aria-hidden="true">←</span>{' '}
-          <span className="editor-header__back-text">{t.myDecks}</span>
+          <span className="editor-header__back-text">{m.deckList.title}</span>
         </a>
         <EditorNameInput
           key={deck.name}
@@ -409,14 +377,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
             ))}
           </select>
         </label>
-        {!readOnly && (
-          <HistoryButtons
-            canUndo={editor.canUndo}
-            canRedo={editor.canRedo}
-            onUndo={undo}
-            onRedo={redo}
-          />
-        )}
+        {!readOnly && <HistoryButtons editor={editor} />}
         <div className="editor-header__actions">
           {!phone && exportButton}
           <MoreMenu label={t.moreLabel} text={t.more}>
@@ -425,12 +386,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
             {manageActions}
           </MoreMenu>
         </div>
-        <SaveIndicator
-          status={saveStatus}
-          onRetry={editor.retrySave}
-          onReload={editor.reload}
-          onOverwrite={editor.overwrite}
-        />
+        <SaveIndicator editor={editor} />
       </div>
 
       {/* Fora das abas: no celular a aba do deck pode estar oculta (display: none). */}
@@ -468,11 +424,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
         missingOnly={sendingWants === 'missing'}
       />
 
-      {deckError && (
-        <p className="alert alert--error" role="alert">
-          {deckError}
-        </p>
-      )}
+      <ErrorAlert message={deckError} />
 
       <EditNoticeToast
         notice={editor.notice}
@@ -481,51 +433,20 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
         onDismiss={editor.dismissNotice}
       />
 
-      {editor.operationError && (
-        <p className="alert alert--error" role="alert">
-          {editor.operationError}
-        </p>
-      )}
+      <ErrorAlert message={editor.operationError} />
 
-      <div className="editor-tabs" role="tablist" aria-label={t.sections} hidden={viewing}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'search'}
-          className="editor-tab"
-          onClick={() => setPane('search')}
-        >
-          {t.searchTab}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'deck'}
-          className="editor-tab"
-          onClick={() => setPane('deck')}
-        >
-          {/* Na aba de busca do celular, o pulo do total mostra que a carta entrou no deck. */}
+      <EditorPanes
+        panes={panes}
+        searchTab={t.searchTab}
+        // Na aba de busca do celular, o pulo do total mostra que a carta entrou no deck.
+        listTab={
           <Bump value={total} className="editor-tab__count">
             {t.deckTab(total)}
           </Bump>
-        </button>
-      </div>
-
-      <div
-        className="editor-layout"
-        data-pane={viewing ? 'deck' : pane}
-        data-mode={editMode}
-        data-catalog={catalogCollapsed ? 'collapsed' : 'open'}
+        }
+        noCatalog={t.noCatalog}
+        catalog={<CatalogBrowser deck={deckAdd} want={WANT_PICK} binder={BINDER_PICK} compact />}
       >
-        <CatalogPane
-          label={t.searchTab}
-          collapsed={catalogCollapsed}
-          onCollapsedChange={setCatalogCollapsed}
-          hidden={viewing}
-        >
-          {!data && <p className="muted small">{t.noCatalog}</p>}
-          <CatalogBrowser deck={deckAdd} want={WANT_PICK} binder={BINDER_PICK} compact />
-        </CatalogPane>
         <section className="editor-deck" aria-label={t.deckRegion(deck.name)}>
           {/* Deck vazio: o caminho para começar vem antes dos erros (esperados) de validação. */}
           {isEmpty && viewing && <p className="muted small">{m.editMode.viewEmpty}</p>}
@@ -610,7 +531,7 @@ function Editor({ deck, editor }: { readonly deck: Deck; readonly editor: Editor
             ownership={collectionOpen ? ownership : null}
           />
         </section>
-      </div>
+      </EditorPanes>
     </div>
   );
 }

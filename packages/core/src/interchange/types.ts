@@ -1,14 +1,11 @@
 import type { CatalogCard, EditionId, FormatId } from '../domain/card';
-import type { Deck } from '../domain/deck';
 import type { ZoneId } from '../domain/zones';
 
 /**
- * Contratos da camada de intercâmbio (importadores e exportadores).
+ * Tipos comuns dos importadores e exportadores (ver docs/IMPORT-EXPORT.md).
  *
- * Cada formato externo (Omnidex, texto simples, JSON, imagem…) implementa estes
- * contratos sem conhecer a UI nem a persistência. O modelo `Deck` nunca é
- * alterado por um formato: exportadores leem, importadores produzem uma prévia.
- * Implementações: Fase 5 (ver docs/IMPORT-EXPORT.md).
+ * Nenhum formato conhece a UI nem a persistência, e o modelo `Deck` nunca é
+ * alterado por eles: exportadores leem, importadores produzem uma prévia.
  */
 
 /** Resolve cartas do catálogo local. Fornecido pela camada de catálogo. */
@@ -18,11 +15,6 @@ export interface CardLookup {
   findByName(name: string): readonly CatalogCard[];
   /** Cartas com nomes parecidos (sugestões para nomes não reconhecidos). */
   suggest(name: string, limit?: number): readonly CatalogCard[];
-}
-
-export interface ExportOptions {
-  /** Zonas a incluir. Maybeboard e Tokens só entram se forem listados explicitamente. */
-  readonly zones: readonly ZoneId[];
 }
 
 export interface ExportWarning {
@@ -36,20 +28,6 @@ export interface ExportResult<T> {
   readonly output: T;
   /** Limitações do formato que o usuário precisa conhecer antes de exportar. */
   readonly warnings: readonly ExportWarning[];
-}
-
-export interface DeckExporter<T> {
-  readonly id: string;
-  readonly label: string;
-  /** Zonas que o formato de destino consegue representar. */
-  readonly supportedZones: readonly ZoneId[];
-  /** Zonas incluídas por padrão (Maybeboard e Tokens nunca estão aqui). */
-  readonly defaultZones: readonly ZoneId[];
-  export(
-    deck: Deck,
-    lookup: CardLookup,
-    options: ExportOptions,
-  ): ExportResult<T> | Promise<ExportResult<T>>;
 }
 
 export type ImportIssueSeverity = 'error' | 'warning' | 'info';
@@ -77,18 +55,9 @@ export interface ImportCandidate {
 }
 
 export interface ImportPreview {
-  readonly formatId: string;
   readonly candidates: readonly ImportCandidate[];
   readonly issues: readonly ImportIssue[];
   /** Nome e formato do deck, quando o formato de origem os representa (código do deck). */
   readonly deckName?: string;
   readonly deckFormat?: FormatId;
-}
-
-export interface DeckImporter {
-  readonly id: string;
-  readonly label: string;
-  /** Indica se o texto/arquivo parece estar neste formato (detecção automática). */
-  detect(input: string): boolean;
-  parse(input: string, lookup: CardLookup): ImportPreview;
 }

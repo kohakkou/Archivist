@@ -4,6 +4,7 @@ import {
   type CatalogSnapshot,
 } from '@ga-deckbuilder/core';
 import { parseCard } from '@ga-deckbuilder/gatcg-api';
+import type { CatalogProvider } from '../src/app';
 import cardsFixture from '../../../packages/gatcg-api/test/fixtures/cards.sample.json';
 import rulesetsFixture from '../../../packages/gatcg-api/test/fixtures/decklist-rulesets.json';
 
@@ -11,11 +12,7 @@ import rulesetsFixture from '../../../packages/gatcg-api/test/fixtures/decklist-
 export const realCards: CatalogCard[] = cardsFixture.map((card) => parseCard(card));
 
 /** Rulesets reais do validador oficial. */
-export const realRulesets = {
-  STANDARD: rulesetsFixture.STANDARD,
-  DRAFT: rulesetsFixture.DRAFT,
-  PANTHEON: rulesetsFixture.PANTHEON,
-};
+export const realRulesets = rulesetsFixture;
 
 export function makeSnapshot(overrides: Partial<CatalogSnapshot> = {}): CatalogSnapshot {
   return {
@@ -30,6 +27,20 @@ export function makeSnapshot(overrides: Partial<CatalogSnapshot> = {}): CatalogS
     ...overrides,
   };
 }
+
+/** Servidor ainda sem catálogo. */
+export const noCatalog: CatalogProvider = {
+  getMeta: () => null,
+  getEncoded: () => null,
+  status: () => ({
+    ready: false,
+    syncing: false,
+    version: null,
+    generatedAt: null,
+    cardCount: 0,
+    lastError: null,
+  }),
+};
 
 export const silentLogger = { info() {}, warn() {}, error() {} };
 

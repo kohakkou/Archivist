@@ -3,15 +3,17 @@ import type { SaveStatus } from '../../persistence/deck-saver';
 import { Bump } from '../../ui/Bump';
 
 interface SaveIndicatorProps {
-  readonly status: SaveStatus;
-  readonly onRetry: () => void;
-  readonly onReload: () => void;
-  readonly onOverwrite: () => void;
+  readonly editor: {
+    readonly saveStatus: SaveStatus;
+    readonly retrySave: () => void;
+    readonly reload: () => void;
+    readonly overwrite: () => void;
+  };
 }
 
 /** Estado do salvamento automático e ações de recuperação. */
-export function SaveIndicator({ status, onRetry, onReload, onOverwrite }: SaveIndicatorProps) {
-  const { state, message } = status;
+export function SaveIndicator({ editor }: SaveIndicatorProps) {
+  const { state, message } = editor.saveStatus;
   const t = useI18n().m.save;
   return (
     <div className="save-indicator small" role="status" aria-live="polite">
@@ -33,7 +35,7 @@ export function SaveIndicator({ status, onRetry, onReload, onOverwrite }: SaveIn
             <button
               type="button"
               className="button button--ghost button--compact"
-              onClick={onRetry}
+              onClick={editor.retrySave}
             >
               {t.retryNow}
             </button>
@@ -45,14 +47,14 @@ export function SaveIndicator({ status, onRetry, onReload, onOverwrite }: SaveIn
             <button
               type="button"
               className="button button--ghost button--compact"
-              onClick={onReload}
+              onClick={editor.reload}
             >
               {t.loadSaved}
             </button>{' '}
             <button
               type="button"
               className="button button--ghost button--compact"
-              onClick={onOverwrite}
+              onClick={editor.overwrite}
             >
               {t.keepMine}
             </button>

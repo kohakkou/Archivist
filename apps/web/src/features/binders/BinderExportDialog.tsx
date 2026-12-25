@@ -22,8 +22,10 @@ import { ShareBlocked } from '../../ui/NameProblem';
 import { routeHref } from '../../routing';
 import { rarityLabel } from '../catalog-browser/format';
 import { CopyButton } from '../export/copy-button';
-import { download, fileBase } from '../export/export-ui';
-import { addEntriesToBinder, describeBinderError } from './binder-actions';
+import { download, fileBase } from '../export/download';
+import { describeBinderError } from '../../i18n/binder-errors';
+import { addEntriesToBinder } from './binder-actions';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type Tab = 'text' | 'csv' | 'import';
 
@@ -337,7 +339,7 @@ function ImportPanel({
                 </label>
                 {destination === 'new' && (
                   <label className="field" htmlFor={ids.name}>
-                    <span className="visually-hidden">{t.newName}</span>
+                    <span className="visually-hidden">{m.binderAdd.newName}</span>
                     <input
                       id={ids.name}
                       type="text"
@@ -364,11 +366,7 @@ function ImportPanel({
           )}
         </section>
       )}
-      {status?.kind === 'refused' && importError && (
-        <p className="alert alert--error" role="alert">
-          {importError}
-        </p>
-      )}
+      <ErrorAlert message={status?.kind === 'refused' && importError} />
       <div role="status" className="small">
         {status?.kind === 'created' && (
           <>
@@ -377,16 +375,12 @@ function ImportPanel({
               className="button button--ghost button--compact"
               href={routeHref({ name: 'binder', id: status.id })}
             >
-              {t.openCreated}
+              {m.binderAdd.open}
             </a>
           </>
         )}
       </div>
-      {status?.kind === 'error' && (
-        <p className="alert alert--error small" role="alert">
-          {status.text}
-        </p>
-      )}
+      <ErrorAlert message={status?.kind === 'error' && status.text} small />
     </div>
   );
 }

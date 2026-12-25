@@ -112,13 +112,6 @@ function matches(query: string): boolean {
   return typeof matchMedia === 'function' && matchMedia(query).matches;
 }
 
-export function systemTheme(): Theme {
-  return resolveTheme(null, {
-    prefersLight: matches(PREFERS_LIGHT_QUERY),
-    isPhone: matches(PHONE_DEVICE_QUERY),
-  });
-}
-
 /** Tema em uso agora (escolha salva ou sistema). */
 export function currentTheme(): Theme {
   return resolveTheme(storedTheme(), {
@@ -147,27 +140,26 @@ export function systemBarColor(media: string): string {
 /**
  * Aplica e guarda a opção do menu. `system` apaga a escolha: sem `data-theme`,
  * o CSS segue o sistema, e cada meta volta à cor da sua media query. Sem
- * armazenamento (modo privado restrito), vale só nesta visita. Devolve o tema
- * em uso.
+ * armazenamento (modo privado restrito), vale só nesta visita.
  */
-export function chooseTheme(option: ThemeOption): Theme {
+export function chooseTheme(option: ThemeOption): void {
   try {
     if (option === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
     else localStorage.setItem(THEME_STORAGE_KEY, option);
   } catch {
     // vale só nesta visita
   }
-  const theme = resolveTheme(option === 'system' ? null : option, {
-    prefersLight: matches(PREFERS_LIGHT_QUERY),
-    isPhone: matches(PHONE_DEVICE_QUERY),
-  });
   if (option !== 'system') {
-    applyTheme(theme);
-    return theme;
+    applyTheme(
+      resolveTheme(option, {
+        prefersLight: matches(PREFERS_LIGHT_QUERY),
+        isPhone: matches(PHONE_DEVICE_QUERY),
+      }),
+    );
+    return;
   }
   delete document.documentElement.dataset.theme;
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     meta.content = systemBarColor(meta.media);
   }
-  return theme;
 }

@@ -4,24 +4,7 @@ import {
   readCatalogCollapsed,
   saveCatalogCollapsed,
 } from '../src/ui/catalog-pane';
-
-function memoryStorage(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial));
-  return {
-    data,
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => void data.set(key, value),
-  };
-}
-
-const failing = {
-  getItem: () => {
-    throw new Error('blocked');
-  },
-  setItem: () => {
-    throw new Error('blocked');
-  },
-};
+import { brokenStorage, memoryStorage } from './storage';
 
 describe('catálogo recolhível', () => {
   it('aberto por padrão', () => {
@@ -32,7 +15,7 @@ describe('catálogo recolhível', () => {
   it('lembra a escolha', () => {
     const storage = memoryStorage();
     saveCatalogCollapsed(true, storage);
-    expect(storage.data.get(CATALOG_COLLAPSED_KEY)).toBe('collapsed');
+    expect(storage.getItem(CATALOG_COLLAPSED_KEY)).toBe('collapsed');
     expect(readCatalogCollapsed(storage)).toBe(true);
     saveCatalogCollapsed(false, storage);
     expect(readCatalogCollapsed(storage)).toBe(false);
@@ -43,7 +26,7 @@ describe('catálogo recolhível', () => {
   });
 
   it('armazenamento com falha não quebra', () => {
-    expect(readCatalogCollapsed(failing)).toBe(false);
-    expect(() => saveCatalogCollapsed(true, failing)).not.toThrow();
+    expect(readCatalogCollapsed(brokenStorage)).toBe(false);
+    expect(() => saveCatalogCollapsed(true, brokenStorage)).not.toThrow();
   });
 });

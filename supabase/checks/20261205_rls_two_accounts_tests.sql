@@ -23,10 +23,6 @@
 -- deletion from storage tables is not allowed"), então a política de exclusão não roda por
 -- aqui. Os casos de exclusão só confirmam que B não apaga, e os casos "mesmo filtro" provam que
 -- a política de exclusão de cada bucket tem exatamente o filtro da de leitura (já testada).
---
--- Revisão de 2026-12-05 (segunda rodada): na primeira, B era um id inexistente e as gravações em
--- nome de A eram barradas pela chave estrangeira de user_write_rate (a RLS nem era avaliada); o
--- caso "A lista a própria imagem" contava as imagens reais da conta A.
 
 create temp table pol_results (n serial, caso text, esperado text, obtido text, detalhe text);
 

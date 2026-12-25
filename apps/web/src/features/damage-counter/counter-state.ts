@@ -62,13 +62,9 @@ export function applyDelta(state: CounterState, player: PlayerIndex, delta: numb
  * 0 antes do atraso; 1 no atraso; +1 a cada intervalo. Um toque que solta
  * antes do atraso vale ±1 (ver `releaseDelta`).
  */
-export function holdRepeats(
-  heldMs: number,
-  delayMs: number = HOLD_DELAY_MS,
-  intervalMs: number = HOLD_INTERVAL_MS,
-): number {
-  if (heldMs < delayMs) return 0;
-  return 1 + Math.floor((heldMs - delayMs) / intervalMs);
+export function holdRepeats(heldMs: number): number {
+  if (heldMs < HOLD_DELAY_MS) return 0;
+  return 1 + Math.floor((heldMs - HOLD_DELAY_MS) / HOLD_INTERVAL_MS);
 }
 
 /**

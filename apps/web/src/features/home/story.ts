@@ -19,8 +19,6 @@ export const HAND = 7;
 export const SCENES = 8;
 /** Caixa em que as cenas são desenhadas; o palco a encolhe para caber. */
 export const STAGE = { width: 620, height: 640 } as const;
-/** Largura de uma carta na caixa, em escala 1. */
-export const CARD_WIDTH = 240;
 
 /** Quantas cartas por custo a curva procura (a soma é `COMPANIONS`). */
 const CURVE_TARGET = [1, 3, 4, 3, 2, 1] as const;

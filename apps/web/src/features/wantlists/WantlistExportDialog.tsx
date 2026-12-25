@@ -23,7 +23,8 @@ import { Modal } from '../../ui/Modal';
 import { ShareBlocked } from '../../ui/NameProblem';
 import { editionImageUrl } from '../catalog-browser/format';
 import type { DeckImageInput, ImageSummary } from '../export/deck-image';
-import { CopyButton, ImageExportView, download, fileBase } from '../export/export-ui';
+import { download, fileBase } from '../export/download';
+import { CopyButton, ImageExportView } from '../export/export-ui';
 
 type Tab = 'image' | 'text';
 
@@ -235,7 +236,7 @@ export function buildWantlistImageInput(
   return {
     title: wantlist.name,
     subtitle: set ? t.setSubtitle(set.name, set.prefix) : null,
-    cardCount: tiles.length === 0 ? t.empty : t.counts(total, tiles.length),
+    cardCount: tiles.length === 0 ? t.empty : m.wantlists.counts(total, tiles.length),
     badge: t.badge,
     valid: false,
     date: f.date.format(new Date(wantlist.updatedAt)),

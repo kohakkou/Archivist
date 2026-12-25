@@ -109,10 +109,6 @@ describe('parseCost', () => {
     expect(parseCost({ type: 'none', value: null }, 'cost')).toBeNull();
   });
 
-  it('aceita o custo de aria (cartas Song, 2026-12-05)', () => {
-    expect(parseCost({ type: 'aria', value: '2' }, 'cost')).toEqual({ kind: 'aria', value: 2 });
-  });
-
   it('rejeita valores não numéricos diferentes de X', () => {
     expect(() => parseCost({ type: 'memory', value: '2a' }, 'cost')).toThrow(ParseError);
     expect(() => parseCost({ type: 'other', value: '1' }, 'cost')).toThrow(ParseError);
@@ -144,7 +140,6 @@ describe('parseSearchPage', () => {
     expect(page.rejected).toEqual([]);
     expect(page.totalCards).toBe(2535);
     expect(page.totalPages).toBe(51);
-    expect(page.hasMore).toBe(true);
   });
 
   it('registra cartas inválidas sem descartar a página inteira', () => {

@@ -144,9 +144,8 @@ export function updateTournament(tournament: Tournament, patch: TournamentPatch)
   return next;
 }
 
-/** Deck usado (nome e Champion); `null` = não informado. */
-export function setTournamentDeck(tournament: Tournament, deck: TournamentDeck | null): Tournament {
-  if (!deck) return { ...tournament, deck: null };
+/** Deck usado (nome e Champion). */
+export function setTournamentDeck(tournament: Tournament, deck: TournamentDeck): Tournament {
   const name = limited(deck.name, TOURNAMENT_LIMITS.deckName, 'deckName');
   const champion = deck.champion
     ? limited(deck.champion, TOURNAMENT_LIMITS.championName, 'deckChampion')
@@ -234,7 +233,6 @@ export function newRound(tournament: Tournament, id: RoundId): TournamentRound {
 export const roundNumber = (tournament: Tournament, id: RoundId): number =>
   tournament.rounds.findIndex((round) => round.id === id) + 1;
 
-/** Placar válido para o tipo (Bo1: até 1 jogo; Bo3: até 3 jogos, ninguém passa de 2). */
 /** Placar impossível para o tipo de partida (spec 09 §5). */
 export type GamesProblem = 'negative' | 'bo1-total' | 'bo3-total' | 'bo3-two';
 
@@ -312,22 +310,6 @@ export function clearForBye(round: TournamentRound): TournamentRound {
  */
 export function clearForNoShow(round: TournamentRound): TournamentRound {
   return { ...round, result: 'noShow', firstGameStart: null, games: null };
-}
-
-/** Mudar para no show apagaria algo já preenchido? */
-export function noShowWouldClear(round: TournamentRound): boolean {
-  return round.games !== null || round.firstGameStart !== null;
-}
-
-/** Mudar para bye apagaria algo já preenchido? (a interface avisa antes, com desfazer). */
-export function byeWouldClear(round: TournamentRound): boolean {
-  return (
-    round.opponentName !== '' ||
-    round.opponentChampion !== null ||
-    round.opponentDeckName !== '' ||
-    round.firstGameStart !== null ||
-    round.games !== null
-  );
 }
 
 /** Trocar a fase ajusta `decidedBy` e mantém `iStarted` (spec 09 §4). */

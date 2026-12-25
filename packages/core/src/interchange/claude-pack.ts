@@ -5,7 +5,7 @@ import type { Deck, DeckEntry } from '../domain/deck';
 import type { Tournament, TournamentRound } from '../domain/tournament';
 import type { Wantlist } from '../domain/wantlist';
 import { ZONES, type ZoneId } from '../domain/zones';
-import type { Locale } from '../i18n';
+import { plural, type Locale } from '../i18n';
 import { WANT_SECTION_FORMAT } from '../rules/want-sections';
 import { validateDeck } from '../rules/validate-deck';
 import { zoneStats } from '../stats/deck-stats';
@@ -133,8 +133,6 @@ interface PackMessages {
   warnWantlist(name: string, names: readonly string[]): string;
   warnBinder(name: string, names: readonly string[]): string;
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Exemplo real aceito pelo validador oficial (docs/IMPORT-EXPORT.md §2.1). */
 const OMNIDEX_EXAMPLE = [
@@ -342,6 +340,17 @@ export function buildClaudePack(input: ClaudePackInput): ClaudePackResult {
     ),
   ];
   const sections: string[][] = [];
+  const listMissing = (
+    lines: string[],
+    items: Parameters<typeof missingNames>[0],
+    warn: (names: readonly string[]) => string,
+  ) => {
+    const missing = missingNames(items, getCard);
+    if (missing.length === 0) return;
+    lines.push('', t.outOfCatalogList);
+    lines.push(...missing.map((name) => `- ${markdownInline(name)} ${t.outOfCatalog}`));
+    warnings.push({ code: 'card-not-in-catalog', message: warn(missing) });
+  };
 
   // Decks ------------------------------------------------------------------
   if (input.decks.length > 0) {
@@ -439,12 +448,7 @@ export function buildClaudePack(input: ClaudePackInput): ClaudePackResult {
       const included = ZONE_ORDER.filter(
         (zone) => zone !== 'maybeboard' || options.includeMaybeboard,
       ).flatMap((zone) => deck.zones[zone]);
-      const missing = missingNames(included, getCard);
-      if (missing.length > 0) {
-        lines.push('', t.outOfCatalogList);
-        lines.push(...missing.map((name) => `- ${markdownInline(name)} ${t.outOfCatalog}`));
-        warnings.push({ code: 'card-not-in-catalog', message: t.warnDeck(deck.name, missing) });
-      }
+      listMissing(lines, included, (names) => t.warnDeck(deck.name, names));
     }
     sections.push(lines);
   }
@@ -458,15 +462,7 @@ export function buildClaudePack(input: ClaudePackInput): ClaudePackResult {
       lines.push('', `### ${markdownInline(wantlist.name)} — ${t.cards(total)}`);
       const text = exportWantlistText(wantlist, getCard, locale, null, ruleset);
       if (text) lines.push('', markdownFence(text));
-      const missing = missingNames(wantlist.entries, getCard);
-      if (missing.length > 0) {
-        lines.push('', t.outOfCatalogList);
-        lines.push(...missing.map((name) => `- ${markdownInline(name)} ${t.outOfCatalog}`));
-        warnings.push({
-          code: 'card-not-in-catalog',
-          message: t.warnWantlist(wantlist.name, missing),
-        });
-      }
+      listMissing(lines, wantlist.entries, (names) => t.warnWantlist(wantlist.name, names));
     }
     sections.push(lines);
   }
@@ -544,12 +540,7 @@ export function buildClaudePack(input: ClaudePackInput): ClaudePackResult {
       lines.push('', `### ${markdownInline(binder.name)} — ${t.cards(total)}`);
       const text = exportBinderText(binder, getCard);
       if (text) lines.push('', markdownFence(text));
-      const missing = missingNames(binder.entries, getCard);
-      if (missing.length > 0) {
-        lines.push('', t.outOfCatalogList);
-        lines.push(...missing.map((name) => `- ${markdownInline(name)} ${t.outOfCatalog}`));
-        warnings.push({ code: 'card-not-in-catalog', message: t.warnBinder(binder.name, missing) });
-      }
+      listMissing(lines, binder.entries, (names) => t.warnBinder(binder.name, names));
     }
     sections.push(lines);
   }

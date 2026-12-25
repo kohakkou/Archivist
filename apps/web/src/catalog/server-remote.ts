@@ -28,7 +28,7 @@ export class ServerCatalogRemote implements CatalogRemote {
   async getMeta(signal?: AbortSignal): Promise<CatalogMeta> {
     const data = await this.getJson('/api/catalog/meta', signal);
     if (!isCatalogMeta(data)) {
-      throw new CatalogRemoteError('invalid', messages().catalogErrors.invalidMeta);
+      throw new CatalogRemoteError('invalid', messages().catalogErrors.invalid);
     }
     return data;
   }
@@ -36,7 +36,7 @@ export class ServerCatalogRemote implements CatalogRemote {
   async getSnapshot(signal?: AbortSignal): Promise<CatalogSnapshot> {
     const data = await this.getJson('/api/catalog', signal);
     if (!isCatalogSnapshot(data)) {
-      throw new CatalogRemoteError('invalid', messages().catalogErrors.invalidCatalog);
+      throw new CatalogRemoteError('invalid', messages().catalogErrors.invalid);
     }
     return data;
   }
@@ -71,7 +71,7 @@ export class ServerCatalogRemote implements CatalogRemote {
       return (await response.json()) as unknown;
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw transportError(error);
-      throw new CatalogRemoteError('invalid', messages().catalogErrors.invalidJson);
+      throw new CatalogRemoteError('invalid', messages().catalogErrors.invalid);
     }
   }
 }

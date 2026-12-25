@@ -76,7 +76,7 @@ function Card({
 /**
  * Painel de administração (`#/admin`): só números agregados, só leitura (docs/ADMIN.md). Quem
  * decide se uma conta vê os dados é o banco (`admin_dashboard`, lista `admins`); esta tela
- * apenas pede e mostra. Não há link para ela no app.
+ * apenas pede e mostra. O link fica só no menu da conta de quem é admin.
  */
 export function AdminPage() {
   const account = useAccount();
@@ -237,7 +237,7 @@ export function AdminPage() {
 
           <Card title={t.secAccounts}>
             <dl className="admin-kpis admin-kpis--compact">
-              <Kpi label={t.accTotal} value={number(data.accounts.total)} />
+              <Kpi label={t.kpiAccounts} value={number(data.accounts.total)} />
               <Kpi label={t.accActive7} value={number(data.accounts.active7)} />
               <Kpi label={t.accActive30} value={number(data.accounts.active30)} />
               <Kpi label={t.accWithData} value={number(data.records.accountsWithRecords)} />
@@ -252,7 +252,7 @@ export function AdminPage() {
           </Card>
           <Card title={t.secHealth}>
             {health(state.health, now)}
-            <h4>{t.errorsTitle}</h4>
+            <h4>{t.serErrors}</h4>
             <TrendChart
               label={t.serErrors}
               height={110}
@@ -295,37 +295,16 @@ export function AdminPage() {
           </Card>
 
           <Card title={t.secProviders}>
-            <BarList
-              items={data.accounts.providers.map((row) => ({
-                key: row.key,
-                label: t.providers[row.key as keyof typeof t.providers] ?? row.key,
-                count: row.count,
-              }))}
-              empty={t.empty}
-            />
+            <BarList items={barItems([], data.accounts.providers, t.providers)} empty={t.empty} />
           </Card>
           <Card title={t.secRecords}>
             <p className="muted small">{t.recordsNote}</p>
-            <BarList
-              items={data.records.byKind.map((row) => ({
-                key: row.key,
-                label: t.recordKinds[row.key as keyof typeof t.recordKinds] ?? row.key,
-                count: row.count,
-              }))}
-              empty={t.empty}
-            />
+            <BarList items={barItems([], data.records.byKind, t.recordKinds)} empty={t.empty} />
           </Card>
 
           <Card title={t.secFeedback}>
             <p className="small">{t.feedbackWhere}</p>
-            <BarList
-              items={data.feedback.byKind.map((row) => ({
-                key: row.key,
-                label: t.feedbackKinds[row.key as keyof typeof t.feedbackKinds] ?? row.key,
-                count: row.count,
-              }))}
-              empty={t.empty}
-            />
+            <BarList items={barItems([], data.feedback.byKind, m.feedback.kinds)} empty={t.empty} />
             <p className="muted small">{t.feedbackNote}</p>
           </Card>
         </div>

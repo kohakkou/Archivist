@@ -4,9 +4,7 @@
 // (decks, wantlist, torneio, binder) já estão na "nuvem" simulada, montados pelas funções do
 // próprio core com cartas reais das fixtures, e chegam ao app pela sincronização.
 // Requer `bun run dev` (catálogo em /api). Uso: bun run e2e metagame
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -24,12 +22,15 @@ import {
   omnidexSections,
   parseOmnidexText,
 } from '../packages/core/src/index.ts';
+import { filtersOf, pick, seedSession, startVite, supabaseRoute } from './account-server.mjs';
 import {
   SHOTS,
+  SILVIE,
+  audit,
   collectErrors,
   createReport,
-  horizontalOverflow,
   launchBrowser,
+  noOverflow,
   waitFor,
 } from './lib.mjs';
 
@@ -56,8 +57,6 @@ const USER = {
 };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 // ------------------------------------------------------------ dados reais
 const fixture = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
@@ -74,12 +73,8 @@ const lookup = createCardLookup(cards);
 const card = (name) => lookup.findByName(name)[0];
 const NOW = '2026-12-04T12:00:00.000Z';
 
-const silvieText = readFileSync(
-  join(root, 'packages/core/test/fixtures/omnidex/silvie-slime.standard.txt'),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
 const imported = buildImportedDeck({
-  preview: parseOmnidexText(silvieText, lookup, omnidexSections(rulesets)),
+  preview: parseOmnidexText(SILVIE, lookup, omnidexSections(rulesets)),
   choices: new Map(),
   id: 'e2e-silvie',
   name: 'Silvie Slimes',
@@ -135,44 +130,6 @@ let liga = createTournament({
 });
 liga = addRound(liga, { ...newRound(liga, 'r1'), result: 'loss', matchType: 'bo1' });
 
-// ---------------------------------------------------------------- servidor
-const webDir = join(root, 'apps', 'web');
-const viteBin = join(
-  dirname(createRequire(join(webDir, 'package.json')).resolve('vite/package.json')),
-  'bin',
-  'vite.js',
-);
-const vite = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort'], {
-  cwd: webDir,
-  env: {
-    ...process.env,
-    VITE_SUPABASE_URL: SUPABASE,
-    VITE_SUPABASE_PUBLISHABLE_KEY: 'e2e-publishable-key',
-  },
-  stdio: 'ignore',
-});
-const stopVite = () => {
-  try {
-    vite.kill();
-  } catch {
-    // já encerrado
-  }
-};
-process.on('exit', stopVite);
-
-async function waitForServer(url, timeout = 30000) {
-  const end = Date.now() + timeout;
-  while (Date.now() < end) {
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {
-      // ainda subindo
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  throw new Error(`Vite não respondeu em ${url}`);
-}
-
 // ---------------------------------------------------------- Supabase falso
 const seed = [
   ['deck', silvie],
@@ -194,50 +151,7 @@ const seed = [
 let adminMode = 'yes';
 const unexpected = [];
 
-function filtersOf(url) {
-  const filters = [];
-  for (const [name, raw] of url.searchParams) {
-    if (['select', 'order', 'offset', 'limit', 'columns'].includes(name)) continue;
-    const [op, ...rest] = raw.split('.');
-    const value = rest.join('.');
-    if (op === 'eq') filters.push((row) => String(row[name]) === value);
-    else if (op === 'in') {
-      const list = value
-        .replace(/^\(|\)$/g, '')
-        .split(',')
-        .map((v) => v.replace(/^"|"$/g, ''));
-      filters.push((row) => list.includes(String(row[name])));
-    } else unexpected.push(`filtro ${name}=${raw}`);
-  }
-  return (row) => filters.every((f) => f(row));
-}
-
-function pick(row, url) {
-  const select = url.searchParams.get('select');
-  if (!select || select === '*') return { ...row };
-  return Object.fromEntries(select.split(',').map((c) => [c.trim(), row[c.trim()]]));
-}
-
-function fakeSupabase(route) {
-  const request = route.request();
-  const url = new URL(request.url());
-  const method = request.method();
-  const json = (status, body) =>
-    route.fulfill({
-      status,
-      headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
-      body: body === undefined ? '' : JSON.stringify(body),
-    });
-  if (method === 'OPTIONS') {
-    return route.fulfill({
-      status: 204,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': '*',
-        'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-      },
-    });
-  }
+function fakeSupabase({ request, url, method, json }) {
   if (url.pathname === '/rest/v1/rpc/am_i_admin') return json(200, adminMode === 'yes');
   if (url.pathname === '/rest/v1/user_profiles' && method === 'GET') {
     const one = (request.headers()['accept'] ?? '').includes('vnd.pgrst.object');
@@ -245,7 +159,7 @@ function fakeSupabase(route) {
   }
   if (url.pathname === '/rest/v1/user_records' && method === 'GET') {
     const rows = seed
-      .filter(filtersOf(url))
+      .filter(filtersOf(url, unexpected))
       .sort((a, b) => `${a.kind}:${a.id}`.localeCompare(`${b.kind}:${b.id}`));
     const offset = Number(url.searchParams.get('offset') ?? 0);
     const limit = Number(url.searchParams.get('limit') ?? rows.length);
@@ -258,82 +172,41 @@ function fakeSupabase(route) {
   return json(404, { message: 'not found' });
 }
 
-function sessionJson() {
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated', aud: 'authenticated' })}.e2e`;
-  return JSON.stringify({
-    access_token: jwt,
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: exp,
-    refresh_token: 'e2e-refresh',
-    user: USER,
-  });
-}
-
 // ------------------------------------------------------------------- apoio
 async function newDevice(browser, { signedIn = true, theme = null, width = 1280 } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
-  await context.route(`${SUPABASE}/**`, fakeSupabase);
+  await context.route(`${SUPABASE}/**`, supabaseRoute(fakeSupabase));
   // Em desenvolvimento cada módulo é um arquivo e o registro de recursos (250 entradas por
   // padrão) enche antes das chamadas que o teste procura.
   await context.addInitScript(() => performance.setResourceTimingBufferSize(2000));
-  await context.addInitScript(
-    ({ session, theme }) => {
-      try {
-        if (theme) localStorage.setItem('ga-theme', theme);
-        if (session && !localStorage.getItem('e2e-seeded')) {
-          localStorage.setItem('archivist-auth', session);
-          localStorage.setItem('e2e-seeded', '1');
-        }
-      } catch {
-        // about:blank
-      }
-    },
-    { session: signedIn ? sessionJson() : null, theme },
-  );
+  await seedSession(context, signedIn ? USER : null, theme);
   const page = await context.newPage();
   return { context, page };
 }
 
-/** Entra com a conta, espera os decks chegarem da nuvem e abre a tela Metagame. */
-async function openMetagame(page) {
+/** Abre a lista de decks e espera eles chegarem da nuvem. */
+async function openDecks(page) {
   await page.goto(`${APP}#/decks`);
   await waitFor(page, () => document.querySelector('.account__toggle')?.dataset.sync === 'ok');
   await page.locator('.deck-card__name', { hasText: 'Fogo rápido' }).waitFor({ timeout: 15000 });
+}
+
+/** Entra com a conta, espera os decks chegarem da nuvem e abre a tela Metagame. */
+async function openMetagame(page) {
+  await openDecks(page);
   await page.goto(`${APP}#/metagame`);
   await page.locator('.metagame__deck').first().waitFor({ timeout: 15000 });
 }
 
-async function audit(page) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async () => {
-    const result = await window.axe.run(document.body, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map(
-      (v) => `[${v.impact}] ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3)}`,
-    );
-  });
-}
-
 // ------------------------------------------------------------------- testes
-await waitForServer(APP);
+const stopVite = await startVite(PORT, SUPABASE);
 const browser = await launchBrowser();
 try {
   // Administrador: abre pelo menu da conta, escolhe dois decks e baixa o arquivo.
   adminMode = 'yes';
   const admin = await newDevice(browser);
   const errors = collectErrors(admin.page, 'admin');
-  await admin.page.goto(`${APP}#/decks`);
-  await waitFor(
-    admin.page,
-    () => document.querySelector('.account__toggle')?.dataset.sync === 'ok',
-  );
-  await admin.page
-    .locator('.deck-card__name', { hasText: 'Fogo rápido' })
-    .waitFor({ timeout: 15000 });
+  await openDecks(admin.page);
   await admin.page.locator('.account__toggle').click();
   const item = admin.page.getByRole('button', { name: 'Metagame', exact: true });
   await item.waitFor({ timeout: 10000 });
@@ -457,8 +330,7 @@ try {
 
   // Celular: sem rolagem horizontal.
   await admin.page.setViewportSize({ width: 360, height: 760 });
-  const o = await horizontalOverflow(admin.page);
-  ok('360: sem rolagem horizontal', o.scrollWidth <= o.width, JSON.stringify(o));
+  await noOverflow(ok, admin.page, '360: sem rolagem horizontal');
   await admin.page.screenshot({ path: `${SHOTS}metagame-mobile.png`, fullPage: true });
   await admin.page.setViewportSize({ width: 1280, height: 900 });
   await admin.page.screenshot({ path: `${SHOTS}metagame.png`, fullPage: true });
@@ -471,18 +343,14 @@ try {
     await openMetagame(device.page);
     await device.page.getByLabel(/^Silvie Slimes/).check();
     await device.page.locator('.metagame__size').waitFor();
-    check(`[${theme}] axe na tela Metagame`, await audit(device.page));
+    check(`[${theme}] axe na tela Metagame`, await audit(device.page, 'body'));
     await device.context.close();
   }
 
   // Conta comum: sem item no menu e "sem acesso" ao digitar o endereço.
   adminMode = 'no';
   const common = await newDevice(browser);
-  await common.page.goto(`${APP}#/decks`);
-  await waitFor(
-    common.page,
-    () => document.querySelector('.account__toggle')?.dataset.sync === 'ok',
-  );
+  await openDecks(common.page);
   await common.page.locator('.account__toggle').click();
   await waitFor(common.page, () =>
     performance.getEntriesByType('resource').some((r) => r.name.includes('/rpc/am_i_admin')),

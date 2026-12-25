@@ -148,7 +148,6 @@ body::before {
 .deck-card,
 .editor-deck,
 .deck-summary,
-.deck-stats,
 .deck-price {
   border-radius: var(--radius-lg);
   background: linear-gradient(180deg, var(--glass-shine), transparent 96px), var(--surface-glass);
@@ -260,7 +259,6 @@ body::before {
     display: none;
   }
 
-  .app-header,
   .card-dialog,
   .modal,
   .card-dialog::backdrop,
@@ -297,7 +295,6 @@ body::before {
   .deck-card,
   .editor-deck,
   .deck-summary,
-  .deck-stats,
   .deck-price {
     background: var(--surface);
   }

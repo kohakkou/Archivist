@@ -15,6 +15,8 @@ import { flushSync } from 'react-dom';
  *   #/wants/:id   editor de wantlist
  *   #/binders     lista de binders (coleção pessoal; features/binders)
  *   #/binders/:id editor de binder
+ *   #/tournaments      lista de torneios (features/tournaments)
+ *   #/tournaments/:id  editor de torneio
  *   #/share/:code deck compartilhado por link (código do deck; ver features/share)
  *   #/print/:id   impressão de proxies de um deck salvo (features/print)
  *   #/print/share/:code  impressão de proxies de um deck compartilhado
@@ -90,11 +92,13 @@ export function parseRoute(hash: string): Route {
   }
   if (first === 'print') {
     // `#/print/share/<código>` (o código pode conter "/" codificado) ou `#/print/<id>`.
-    if (second === 'share' || (second && !id))
+    if (second === 'share')
       return {
         name: 'print',
         source: { kind: 'share', code: decode(path.slice('print/share/'.length)) },
       };
+    // Endereço malformado vira um link com código vazio: a tela explica.
+    if (second && !id) return { name: 'print', source: { kind: 'share', code: '' } };
     return { name: 'print', source: { kind: 'deck', id } };
   }
   if (first === 'tierlists') {

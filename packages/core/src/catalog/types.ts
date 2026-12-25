@@ -69,17 +69,16 @@ export interface CatalogMeta {
  * rede). Snapshots com outra versão de esquema são rejeitados.
  */
 export function isCatalogSnapshot(value: unknown): value is CatalogSnapshot {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
+  if (!isObject(value)) return false;
   return (
-    v['schemaVersion'] === CATALOG_SNAPSHOT_SCHEMA_VERSION &&
-    typeof v['version'] === 'string' &&
-    typeof v['generatedAt'] === 'string' &&
-    Array.isArray(v['cards']) &&
-    isObject(v['rulesets']) &&
-    isObject(v['options']) &&
-    isObject(v['source']) &&
-    Array.isArray(v['rejectedCards'])
+    value['schemaVersion'] === CATALOG_SNAPSHOT_SCHEMA_VERSION &&
+    typeof value['version'] === 'string' &&
+    typeof value['generatedAt'] === 'string' &&
+    Array.isArray(value['cards']) &&
+    isObject(value['rulesets']) &&
+    isObject(value['options']) &&
+    isObject(value['source']) &&
+    Array.isArray(value['rejectedCards'])
   );
 }
 

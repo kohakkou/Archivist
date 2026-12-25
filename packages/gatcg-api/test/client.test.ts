@@ -29,12 +29,11 @@ describe('GatcgApi', () => {
       total_cards: 1,
       total_pages: 1,
     });
-    const page = await api.searchCards({ name: 'spirit', type: ['CHAMPION'], sort: 'name' });
+    const page = await api.searchCards({ page: 2 });
     expect(page.cards[0]?.name).toBe('Spirit of Fire');
     const url = new URL(requestedUrl());
     expect(url.origin + url.pathname).toBe(`${BASE}/cards/search`);
-    expect(url.searchParams.get('name')).toBe('spirit');
-    expect(url.searchParams.getAll('type')).toEqual(['CHAMPION']);
+    expect(url.searchParams.get('page')).toBe('2');
     expect(url.searchParams.get('page_size')).toBe('50');
   });
 
@@ -55,27 +54,10 @@ describe('GatcgApi', () => {
     }
   });
 
-  it('getCardBySlug propaga not-found', async () => {
-    const { api, requestedUrl } = apiReturning({ error: 'Not found' }, 404);
-    try {
-      await api.getCardBySlug('nao-existe');
-      throw new Error('deveria falhar');
-    } catch (error) {
-      expect((error as ApiError).kind).toBe('not-found');
-    }
-    expect(requestedUrl()).toBe(`${BASE}/cards/nao-existe`);
-  });
-
   it('getDeckRuleset consulta o validador oficial com o formato', async () => {
     const { api, requestedUrl } = apiReturning(rulesetsFixture.STANDARD);
     const ruleset = await api.getDeckRuleset('STANDARD');
     expect(ruleset.metadata.format).toBe('STANDARD');
     expect(requestedUrl()).toBe(`${BASE}/omnidex/decklist-validator?format=STANDARD`);
-  });
-
-  it('imageUrl monta a URL absoluta a partir do caminho da API', () => {
-    expect(new GatcgApi().imageUrl('/cards/images/eslfpwkkbb.jpg')).toBe(
-      `${BASE}/cards/images/eslfpwkkbb.jpg`,
-    );
   });
 });

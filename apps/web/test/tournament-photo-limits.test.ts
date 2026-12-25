@@ -31,6 +31,5 @@ describe('limites da foto da lista: app × migração', () => {
       TOURNAMENT_PHOTO_LIMITS.perAccount,
     );
     expect(TOURNAMENT_PHOTO_LIMITS.targetBytes).toBeLessThan(TOURNAMENT_PHOTO_LIMITS.bucketBytes);
-    expect(sql).not.toContain("bucket_id = 'share-previews'");
   });
 });

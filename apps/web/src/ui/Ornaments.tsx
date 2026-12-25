@@ -27,33 +27,23 @@ export function Sparkle({ className }: { readonly className?: string }) {
 
 /**
  * Moldura de encadernação: uma caixa com filete duplo (a borda e uma linha interna, como os
- * filetes dourados de uma capa). Opcionalmente, um ícone no alto do painel. `as` escolhe o
- * elemento (artigo, item de lista…).
+ * filetes dourados de uma capa).
  */
 export function Frame({
-  as: Tag = 'div',
-  icon,
   className,
   panelClassName,
   children,
 }: {
-  readonly as?: 'div' | 'article' | 'li' | 'section';
-  readonly icon?: ReactNode;
   readonly className?: string;
   readonly panelClassName?: string;
   readonly children: ReactNode;
 }) {
   return (
-    <Tag className={className ? `frame ${className}` : 'frame'}>
+    <div className={className ? `frame ${className}` : 'frame'}>
       <div className={panelClassName ? `frame__panel ${panelClassName}` : 'frame__panel'}>
-        {icon && (
-          <span className="frame__icon" aria-hidden="true">
-            {icon}
-          </span>
-        )}
         {children}
       </div>
-    </Tag>
+    </div>
   );
 }
 

@@ -3,12 +3,14 @@
 // Requer o app em execução. Uso: bun run e2e comfort
 import {
   BASE,
+  SHOTS,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
-  SHOTS,
+  noOverflow,
+  phone,
   zoneCount,
 } from './lib.mjs';
 
@@ -18,16 +20,6 @@ const browser = await launchBrowser();
 
 const DECK =
   '# Material Deck\n1 Spirit of Fire\n\n# Main Deck\n4 Slime Eruption\n3 Baby Gray Slime\n';
-
-async function importDeck(page, text, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(text);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 /** Espera a contagem da zona chegar a `expected` (as gravações são assíncronas). */
 async function countBecomes(page, zone, expected) {
@@ -60,11 +52,11 @@ async function countBecomes(page, zone, expected) {
   const added = addLabel.replace(/^Adicionar (.+) em Main Deck$/, '$1');
   await add.click();
   const toast = page.locator('.edit-toast');
-  await toast.waitFor({ timeout: 3000 }).catch(() => {});
+  await toast.waitFor({ timeout: 3000 });
   ok(
     'adicionar mostra aviso com o nome da carta e a zona',
-    (await toast.textContent())?.includes(`${added} adicionada em Main Deck`) ?? false,
-    (await toast.textContent()) ?? 'sem aviso',
+    (await toast.textContent()).includes(`${added} adicionada em Main Deck`),
+    await toast.textContent(),
   );
   ok(
     'aviso fica numa região anunciada ao leitor de tela',
@@ -99,8 +91,8 @@ async function countBecomes(page, zone, expected) {
   await page.getByRole('button', { name: 'Remover Baby Gray Slime de Main Deck' }).click();
   ok(
     'remover mostra aviso',
-    (await toast.textContent())?.includes('Baby Gray Slime removida de Main Deck') ?? false,
-    (await toast.textContent()) ?? 'sem aviso',
+    (await toast.textContent()).includes('Baby Gray Slime removida de Main Deck'),
+    await toast.textContent(),
   );
   ok('remoção aplicada (4)', await countBecomes(page, 'main', 4));
   await page.keyboard.press('Control+Z');
@@ -121,7 +113,7 @@ async function countBecomes(page, zone, expected) {
     .getByRole('button', { name: /^Adicionar .+ em Main Deck$/ })
     .first()
     .click();
-  await toast.waitFor({ timeout: 3000 }).catch(() => {});
+  await toast.waitFor({ timeout: 3000 });
   await page.mouse.move(5, 890);
   await page.waitForTimeout(6800);
   ok('aviso some sozinho após alguns segundos', (await toast.count()) === 0);
@@ -170,11 +162,7 @@ async function countBecomes(page, zone, expected) {
 
 // ---------- Celular: cabeçalho enxuto e menu "Mais" ----------
 for (const width of [360, 390]) {
-  const ctx = await browser.newContext({
-    viewport: { width, height: 760 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(width, 760));
   const page = await ctx.newPage();
   const errors = collectErrors(page, `celular ${width}`);
   await page.goto(BASE);
@@ -222,8 +210,7 @@ for (const width of [360, 390]) {
     `${width}: texto completo do status continua para o leitor de tela`,
     (await page.locator('.catalog-status__full').textContent())?.includes('atualizado em') ?? false,
   );
-  const o = await horizontalOverflow(page);
-  ok(`${width}: lista sem rolagem horizontal`, o.scrollWidth <= o.width, o.offenders.join(', '));
+  await noOverflow(ok, page, `${width}: lista sem rolagem horizontal`);
 
   await importDeck(page, DECK, `Celular ${width}`);
   const toggle = page.getByRole('button', { name: 'Mais ações do deck' });
@@ -238,12 +225,7 @@ for (const width of [360, 390]) {
   ok(`${width}: formato mostra só o nome`, format === 'Standard', format);
   const bar = await page.locator('.editor-header').boundingBox();
   ok(`${width}: barra do editor em até 3 linhas (≤ 160 px)`, bar.height <= 160, `${bar.height} px`);
-  const o2 = await horizontalOverflow(page);
-  ok(
-    `${width}: editor sem rolagem horizontal`,
-    o2.scrollWidth <= o2.width,
-    o2.offenders.join(', '),
-  );
+  await noOverflow(ok, page, `${width}: editor sem rolagem horizontal`);
 
   await toggle.click();
   const panel = page.locator('main .more-menu__panel');
@@ -263,12 +245,7 @@ for (const width of [360, 390]) {
       (await panel.getByRole('button', { name: 'Excluir' }).isVisible()),
   );
   await page.screenshot({ path: `${SHOTS}comfort-${width}-menu.png` });
-  const o3 = await horizontalOverflow(page);
-  ok(
-    `${width}: menu aberto sem rolagem horizontal`,
-    o3.scrollWidth <= o3.width,
-    o3.offenders.join(', '),
-  );
+  await noOverflow(ok, page, `${width}: menu aberto sem rolagem horizontal`);
   await page.keyboard.press('Escape');
   ok(`${width}: Esc fecha o menu`, await closes());
   ok(
@@ -442,16 +419,11 @@ for (const width of [360, 390]) {
 
 // Celular: no deck vazio, o botão "Buscar cartas" leva à aba de busca.
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 740));
   const page = await ctx.newPage();
   await page.goto(`${BASE}#/decks`);
   await page.locator('.welcome').waitFor({ timeout: 30000 });
-  const o = await horizontalOverflow(page);
-  ok('360: boas-vindas sem rolagem horizontal', o.scrollWidth <= o.width, o.offenders.join(', '));
+  await noOverflow(ok, page, '360: boas-vindas sem rolagem horizontal');
   await page.getByRole('button', { name: /Começar do zero/ }).click();
   await page.locator('dialog.modal[open]').getByRole('button', { name: 'Criar deck' }).click();
   await page.locator('.deck-editor').waitFor();

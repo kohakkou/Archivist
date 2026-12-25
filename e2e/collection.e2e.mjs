@@ -3,20 +3,23 @@
 // wantlist para o binder com desfazer; e a quantidade pelo teclado e pelo "−" da busca.
 // Requer `bun run dev`. Uso: bun run e2e collection
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import {
   BASE,
   SHOTS,
+  audit,
+  closeDialog,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
+  gridItem,
+  importDeck,
   launchBrowser,
-  waitFor,
+  noOverflow,
+  openCard,
+  phone,
+  searchCard,
 } from './lib.mjs';
 
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const SILVIE = readFileSync(
   new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
   'utf8',
@@ -26,45 +29,14 @@ const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
 
-async function audit(page) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  await page.waitForTimeout(400);
-  return page.evaluate(async () => {
-    const result = await window.axe.run(document.body, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map(
-      (v) => `[${v.impact}] ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3)}`,
-    );
-  });
-}
-
-async function importDeck(page, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(SILVIE);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
+async function importSilvie(page) {
+  await importDeck(page, SILVIE, 'Silvie');
   await page.locator('.deck-editor .deck-tile').first().waitFor({ state: 'attached' });
-}
-
-const gridItem = (page, name) =>
-  page
-    .locator('.card-grid__item')
-    .filter({ has: page.locator('.card-tile__name', { hasText: new RegExp(`^${name}$`) }) });
-
-async function search(page, name) {
-  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill(name);
-  await gridItem(page, name).waitFor();
 }
 
 /** Guarda cópias num binder pelo detalhe da carta (edição padrão). */
 async function addToBinder(page, name, quantity, binderName) {
-  await search(page, name);
-  await gridItem(page, name).locator('.card-tile').click();
-  const dialog = page.locator('dialog.card-dialog[open]');
-  await dialog.waitFor();
+  const dialog = await openCard(page, name);
   await dialog.locator('.binder-add-section > summary').click();
   const form = dialog.locator('form.binder-add');
   await form.waitFor();
@@ -72,9 +44,8 @@ async function addToBinder(page, name, quantity, binderName) {
   if (await newName.count()) await newName.fill(binderName);
   await form.getByLabel('Quantidade').fill(String(quantity));
   await form.locator('button[type="submit"]').click();
-  await form.getByText(`em “${binderName}”`).or(form.getByText(binderName).last()).waitFor();
-  await page.keyboard.press('Escape');
-  await waitFor(page, () => !document.querySelector('dialog[open]'));
+  await form.getByText(`adicionada(s) a “${binderName}”`).waitFor();
+  await closeDialog(page);
 }
 
 const tile = (page, zone, name) =>
@@ -91,7 +62,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'desktop');
-  await importDeck(page, 'Silvie');
+  await importSilvie(page);
 
   // ---------- Quantidade pelo teclado ----------
   const slime = tile(page, 'main', 'Slime Eruption');
@@ -113,7 +84,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   ok('desfazer no aviso devolve', (await tileQty(page, 'main', 'Slime Eruption')) === 2);
 
   const input = page.getByRole('searchbox', { name: 'Buscar cartas' });
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   await gridItem(page, 'Slime Eruption').hover();
   await page.keyboard.press('4');
   ok(
@@ -121,7 +92,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
     (await input.inputValue()) === 'Slime Eruption4' &&
       (await tileQty(page, 'main', 'Slime Eruption')) === 2,
   );
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   await input.blur();
   await gridItem(page, 'Slime Eruption').hover();
   await page.keyboard.press('4');
@@ -133,7 +104,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   ok('"−" da busca tira uma cópia', (await tileQty(page, 'main', 'Slime Eruption')) === 3);
   await page.keyboard.press('4');
   ok('de volta a 4', (await tileQty(page, 'main', 'Slime Eruption')) === 4);
-  await search(page, 'Abiding Figures');
+  await searchCard(page, 'Abiding Figures');
   ok('"−" só em carta do deck', (await page.locator('.card-tile__remove').count()) === 0);
 
   // ---------- Coleção ----------
@@ -157,7 +128,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   await tile(page, 'material', 'Spirit of Fire').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}collection-desktop.png` });
   await panel.locator('summary').click();
-  let axe = await audit(page);
+  let axe = await audit(page, 'body');
   ok('axe: painel da coleção', axe.length === 0, axe.join(' || '));
 
   // ---------- Enviar o que falta ----------
@@ -195,7 +166,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   const receive = page.locator('dialog.modal[open]');
   await receive.locator('form.binder-add button[type="submit"]').waitFor();
   await page.screenshot({ path: `${SHOTS}collection-receive.png` });
-  axe = await audit(page);
+  axe = await audit(page, 'body');
   ok('axe: "Já tenho"', axe.length === 0, axe.join(' || '));
   await receive.locator('form.binder-add button[type="submit"]').click();
   await page.locator('.edit-toast__text').waitFor();
@@ -235,8 +206,7 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   for (const width of [960, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.waitForTimeout(200);
-    const { scrollWidth, width: w, offenders } = await horizontalOverflow(page);
-    ok(`${width} px sem rolagem horizontal`, scrollWidth <= w, offenders.join(', '));
+    await noOverflow(ok, page, `${width} px sem rolagem horizontal`);
     const squeezed = await page
       .locator('.deck-summary__item')
       .evaluateAll((items) =>
@@ -250,15 +220,11 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
 }
 
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 740));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'celular');
-  await importDeck(page, 'Silvie');
-  await search(page, 'Slime Eruption');
+  await importSilvie(page);
+  await searchCard(page, 'Slime Eruption');
   const minus = gridItem(page, 'Slime Eruption').locator('.card-tile__remove');
   ok('celular: "−" à vista na carta do deck', await minus.isVisible());
   await page.waitForTimeout(500);
@@ -282,9 +248,8 @@ const collectionItem = (page) => page.locator('.deck-summary__item--collection')
   await collectionItem(page).click();
   await page.locator('.deck-collection').waitFor();
   await page.screenshot({ path: `${SHOTS}collection-phone.png` });
-  const { scrollWidth, width, offenders } = await horizontalOverflow(page);
-  ok('360 px sem rolagem horizontal', scrollWidth <= width, offenders.join(', '));
-  const axe = await audit(page);
+  await noOverflow(ok, page, '360 px sem rolagem horizontal');
+  const axe = await audit(page, 'body');
   ok('axe: celular', axe.length === 0, axe.join(' || '));
   ok('celular: sem erros de console', errors.length === 0, errors.slice(0, 3).join(' || '));
   await ctx.close();

@@ -177,8 +177,7 @@ export function DamageCounter() {
     const next = applyDelta(current.current, player, delta);
     if (next === current.current) return; // já no limite
     commit(next);
-    const name = current.current.names[player] || t.defaultName(player + 1);
-    setAnnouncement(t.damage(name, next.damage[player]));
+    setAnnouncement(t.damage(nameOf(player), next.damage[player]));
     const id = nextFloat.current++;
     setFloats((list) => [...list, { id, player, delta, x: point?.x ?? 50, y: point?.y ?? 30 }]);
     window.setTimeout(() => setFloats((list) => list.filter((f) => f.id !== id)), FLOAT_MS);
@@ -224,15 +223,7 @@ export function DamageCounter() {
           <div className="counter__plate">
             <DialScale damage={state.damage[player]} />
             <span className="counter__name">{name}</span>
-            <span
-              className={
-                state.damage[player] >= 100
-                  ? 'counter__value counter__value--long'
-                  : 'counter__value'
-              }
-            >
-              {state.damage[player]}
-            </span>
+            <span className="counter__value">{state.damage[player]}</span>
           </div>
         </div>
         {floats

@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // `DOM` fornece os tipos de fetch/AbortController/URL usados pelo cliente HTTP,
-    // que roda tanto no navegador quanto no Bun (futuro backend).
+    // que roda no Bun (servidor e build).
     "lib": ["ES2023", "DOM"],
     "types": ["bun"]
   },

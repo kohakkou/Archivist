@@ -14,7 +14,6 @@ import {
   buildTierlistFromCode,
   decodeTierlistCode,
   encodeTierlistCode,
-  isTierlistCode,
   tierlistText,
 } from './tierlist-code';
 
@@ -37,7 +36,7 @@ function sample(name = 'Champions: Fire; Wind, & "outros" 100%'): Tierlist {
   tl = addTierItems(
     tl,
     [...champions, zander].map((c) => ({ cardId: c.id, name: c.name })),
-  ).tierlist;
+  );
   tl = moveTierItem(tl, champions[0]!.id, 't1');
   tl = moveTierItem(tl, champions[1]!.id, 't1');
   tl = moveTierItem(tl, zander.id, 't3');
@@ -49,7 +48,6 @@ describe('código GATL1', () => {
   it('ida e volta preserva nome, tiers (rótulo, cor, ordem), itens, edição e "Sem tier"', () => {
     const original = sample();
     const code = encodeTierlistCode(original);
-    expect(isTierlistCode(code)).toBe(true);
     expect(code.startsWith('GATL1;')).toBe(true);
     const decoded = decodeTierlistCode(code);
     expect(decoded.ok).toBe(true);

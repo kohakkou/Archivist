@@ -41,13 +41,12 @@ describe('parseStoredDeck', () => {
       4,
     );
     const result = parseStoredDeck(structuredClone(deck));
-    expect(result).toEqual({ ok: true, deck, migrated: false });
+    expect(result).toEqual({ ok: true, deck });
   });
 
   it('migra o esquema 1 para o atual (revision 0), preservando as cartas', () => {
     const result = parseStoredDeck(v1);
     if (!result.ok) throw new Error(result.message);
-    expect(result.migrated).toBe(true);
     expect(result.deck.schemaVersion).toBe(DECK_SCHEMA_VERSION);
     expect(result.deck.revision).toBe(0);
     expect(result.deck.zones.main).toEqual(v1.zones.main);
@@ -61,7 +60,6 @@ describe('parseStoredDeck', () => {
     expect(result.deck.revision).toBe(7);
     expect(result.deck.zones.tokens).toEqual([]);
     expect(result.deck.zones.main).toEqual(v1.zones.main);
-    expect(result.migrated).toBe(true);
   });
 
   it('migra o esquema 3 até o atual: não favorito, sem pasta, tags ou versões', () => {
@@ -75,7 +73,6 @@ describe('parseStoredDeck', () => {
     expect(result.deck.versions).toEqual([]);
     expect(result.deck.revision).toBe(2);
     expect(result.deck.zones.main).toEqual(v1.zones.main);
-    expect(result.migrated).toBe(true);
   });
 
   it('migra o esquema 4 para o 5 mantendo o favorito', () => {
@@ -90,7 +87,6 @@ describe('parseStoredDeck', () => {
     if (!result.ok) throw new Error(result.message);
     expect(result.deck.favorite).toBe(true);
     expect(result.deck.folder).toBeNull();
-    expect(result.migrated).toBe(true);
   });
 
   it('migra o esquema 5 para o 6: zona song vazia, deck e versões salvas preservados', () => {
@@ -108,7 +104,6 @@ describe('parseStoredDeck', () => {
     const result = parseStoredDeck(v5);
     if (!result.ok) throw new Error(result.message);
     expect(DECK_SCHEMA_VERSION).toBe(6);
-    expect(result.migrated).toBe(true);
     expect(result.deck.schemaVersion).toBe(6);
     expect(result.deck.zones.song).toEqual([]);
     expect(result.deck.zones.main).toEqual([SLIME_ENTRY]);
@@ -165,7 +160,6 @@ describe('parseStoredDeck', () => {
     const result = parseStoredDeck({ ...v1, zones });
     if (!result.ok) throw new Error(result.message);
     expect(result.deck.zones.maybeboard).toEqual([]);
-    expect(result.migrated).toBe(true);
   });
 
   it('junta entradas repetidas da mesma carta sem perder cópias', () => {

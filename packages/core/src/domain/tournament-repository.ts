@@ -1,6 +1,20 @@
-import { DeckRepositoryError } from './deck-repository';
-import type { StoredDeckProblem } from './deck-schema';
 import { CARD_ID_PATTERN, RECORD_LIMITS } from './limits';
+import {
+  MemoryRecordRepository,
+  recordReader,
+  recordSaver,
+  type RecordRepository,
+  type StoredRecord,
+} from './record-repository';
+import {
+  fail,
+  isObject,
+  readRecord,
+  readRevision,
+  str,
+  type ParseResult,
+  type Raw,
+} from './stored-record';
 import {
   DATE_PATTERN,
   TOURNAMENT_LIMITS,
@@ -13,7 +27,6 @@ import {
   type RoundStage,
   type Tournament,
   type TournamentDeck,
-  type TournamentId,
   type TournamentList,
   type TournamentRound,
 } from './tournament';
@@ -24,27 +37,9 @@ import {
  * apagados nem sobrescritos); cada gravação exige a revisão atual.
  */
 
-export type ParseStoredTournamentResult =
-  | { readonly ok: true; readonly tournament: Tournament; readonly migrated: boolean }
-  | { readonly ok: false; readonly problem: StoredDeckProblem; readonly message: string };
-
-type Raw = Record<string, unknown>;
-const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-class ParseError extends Error {}
-function fail(message: string): never {
-  throw new ParseError(message);
-}
+export type ParseStoredTournamentResult = ParseResult<'tournament', Tournament>;
 
 const LIMITS = RECORD_LIMITS.tournament;
-
-/** Texto obrigatório com teto de tamanho (spec 10: dados lidos não são confiáveis). */
-function str(raw: Raw, key: string, path: string, max: number): string {
-  const value = raw[key];
-  if (typeof value !== 'string') fail(`${path}.${key}: expected text`);
-  if (value.length > max) fail(`${path}.${key}: more than ${max} characters`);
-  return value;
-}
 
 /** Texto opcional: ausente vira `''` (campos opcionais podem faltar em registros antigos). */
 function optional(raw: Raw, key: string, path: string, max: number): string {
@@ -165,23 +160,8 @@ function parseList(raw: unknown): TournamentList | null {
 }
 
 export function parseStoredTournament(value: unknown): ParseStoredTournamentResult {
-  try {
-    if (!isObject(value)) fail('tournament: expected an object');
-    const version = value['schemaVersion'];
-    if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
-      fail('tournament.schemaVersion: missing or invalid');
-    if (version > TOURNAMENT_SCHEMA_VERSION) {
-      return {
-        ok: false,
-        problem: 'future-version',
-        message:
-          `Tournament saved by a newer version of the app (schema ${version}; ` +
-          `this version understands up to ${TOURNAMENT_SCHEMA_VERSION}).`,
-      };
-    }
-    const revision = value['revision'];
-    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
-      fail('tournament.revision: expected an integer ≥ 0');
+  return readRecord('tournament', TOURNAMENT_SCHEMA_VERSION, value, (value, version) => {
+    const revision = readRevision(value, 'tournament');
     const rawRounds = value['rounds'];
     if (!Array.isArray(rawRounds) || rawRounds.length > TOURNAMENT_LIMITS.rounds)
       fail(`tournament.rounds: expected up to ${TOURNAMENT_LIMITS.rounds} rounds`);
@@ -219,92 +199,29 @@ export function parseStoredTournament(value: unknown): ParseStoredTournamentResu
     };
     if (tournament.id === '') fail('tournament.id: empty');
     if (!DATE_PATTERN.test(tournament.date)) fail('tournament.date: expected YYYY-MM-DD');
-    return { ok: true, tournament, migrated: version < TOURNAMENT_SCHEMA_VERSION };
-  } catch (error) {
-    if (error instanceof ParseError)
-      return { ok: false, problem: 'invalid', message: error.message };
-    throw error;
-  }
+    return tournament;
+  });
 }
 
-export type StoredTournamentRecord =
-  | { readonly kind: 'tournament'; readonly tournament: Tournament }
-  | {
-      readonly kind: 'unreadable';
-      readonly id: TournamentId;
-      readonly problem: StoredDeckProblem;
-      readonly message: string;
-    };
+export type StoredTournamentRecord = StoredRecord<'tournament', Tournament>;
 
-export interface TournamentRepository {
-  list(): Promise<readonly StoredTournamentRecord[]>;
-  get(id: TournamentId): Promise<StoredTournamentRecord | null>;
-  /** Grava se a revisão armazenada for `expectedRevision` (`null` = ainda não existe). */
-  save(tournament: Tournament, expectedRevision: number | null): Promise<Tournament>;
-  delete(id: TournamentId): Promise<void>;
-}
+export type TournamentRepository = RecordRepository<Tournament, StoredTournamentRecord>;
 
-export function toStoredTournamentRecord(id: TournamentId, value: unknown): StoredTournamentRecord {
-  const result = parseStoredTournament(value);
-  if (result.ok) return { kind: 'tournament', tournament: result.tournament };
-  return { kind: 'unreadable', id, problem: result.problem, message: result.message };
-}
-
-/** Regra de gravação (revisão), igual à dos decks, wantlists e tierlists. */
-export function prepareTournamentSave(
-  current: unknown,
-  tournament: Tournament,
-  expectedRevision: number | null,
-): Tournament {
-  if (current === undefined) {
-    if (expectedRevision !== null) {
-      throw new DeckRepositoryError(
-        'conflict',
-        'The tournament was deleted in another tab or window.',
-        { reason: 'deleted' },
-      );
-    }
-    return { ...tournament, revision: 1 };
-  }
-  const record = toStoredTournamentRecord(tournament.id, current);
-  if (record.kind === 'unreadable') throw new DeckRepositoryError('not-writable', record.message);
-  if (record.tournament.revision !== expectedRevision) {
-    throw new DeckRepositoryError(
-      'conflict',
-      'The tournament was changed in another tab or window after it was opened here.',
-      { reason: 'changed' },
-    );
-  }
-  return { ...tournament, revision: record.tournament.revision + 1 };
-}
+export const toStoredTournamentRecord = recordReader<'tournament', Tournament>(
+  'tournament',
+  parseStoredTournament,
+);
+export const prepareTournamentSave = recordSaver<'tournament', Tournament>(
+  'tournament',
+  parseStoredTournament,
+);
 
 /** Implementação em memória (testes). */
-export class MemoryTournamentRepository implements TournamentRepository {
-  private readonly records = new Map<TournamentId, unknown>();
-
-  constructor(initial: Iterable<readonly [TournamentId, unknown]> = []) {
-    for (const [id, value] of initial) this.records.set(id, structuredClone(value));
-  }
-
-  async list(): Promise<readonly StoredTournamentRecord[]> {
-    return [...this.records].map(([id, value]) => toStoredTournamentRecord(id, value));
-  }
-
-  async get(id: TournamentId): Promise<StoredTournamentRecord | null> {
-    return this.records.has(id) ? toStoredTournamentRecord(id, this.records.get(id)) : null;
-  }
-
-  async save(tournament: Tournament, expectedRevision: number | null): Promise<Tournament> {
-    const saved = prepareTournamentSave(
-      this.records.get(tournament.id),
-      tournament,
-      expectedRevision,
-    );
-    this.records.set(tournament.id, structuredClone(saved));
-    return saved;
-  }
-
-  async delete(id: TournamentId): Promise<void> {
-    this.records.delete(id);
+export class MemoryTournamentRepository extends MemoryRecordRepository<
+  Tournament,
+  StoredTournamentRecord
+> {
+  constructor(initial?: Iterable<readonly [string, unknown]>) {
+    super(toStoredTournamentRecord, prepareTournamentSave, initial);
   }
 }

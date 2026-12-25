@@ -108,6 +108,10 @@ describe('movimento livre', () => {
   it('embaralhar mantém as cartas do deck', () => {
     const table = setupTable(deck, base);
     const shuffled = shuffleTableDeck(table, () => 0);
+    expect(ids(shuffled.zones.deck)).toEqual([
+      ...ids(table.zones.deck).slice(1),
+      ids(table.zones.deck)[0]!,
+    ]);
     expect(ids(shuffled.zones.deck).sort()).toEqual(ids(table.zones.deck).sort());
   });
 });

@@ -7,7 +7,7 @@ import {
   encodeDeckCode,
   exportOmnidexText,
   getDefaultEdition,
-  sideboardHomeZone,
+  sideboardPointsSummary,
   omnidexDefaultZones,
   omnidexExportZones,
   zoneStats,
@@ -27,7 +27,8 @@ import { displayZones } from '../deck-editor/zone-targeting';
 import type { DeckImageInput, ImageTile } from './deck-image';
 import { shareUrl } from '../share/share-link';
 import { track } from '../../usage/usage';
-import { CopyButton, ImageExportView, download, fileBase } from './export-ui';
+import { download, fileBase } from './download';
+import { CopyButton, ImageExportView } from './export-ui';
 import { ShortLinkSection } from '../share/ShortLinkSection';
 import { callNumber } from '../decks/call-number';
 import { deckChampion } from '../decks/deck-champion';
@@ -336,6 +337,7 @@ export function buildImageInput(
     };
   };
 
+  const points = data && sideboardPointsSummary(deck, (id) => data.byId.get(id), ruleset);
   const sections = displayZones(deck)
     .filter((zone) => zones.includes(zone) && deck.zones[zone].length > 0)
     .map((zone) => {
@@ -349,24 +351,21 @@ export function buildImageInput(
       return {
         label: ZONES[zone].label,
         count: deck.zones[zone].reduce((s, e) => s + e.quantity, 0),
-        detail: zone === 'sideboard' ? sideboardPoints(deck, data, ruleset, t) : null,
+        detail:
+          zone === 'sideboard'
+            ? points && !points.incomplete
+              ? t.points(points.points)
+              : null
+            : null,
         tiles: items.map((i) => i.tile),
-        items,
       };
     });
 
   // Carta de destaque: o Champion de maior nível do Material; senão a primeira carta.
-  const champions = (sections.find((s) => s.label === ZONES.material.label)?.items ?? [])
-    .filter((i) => i.card?.types.includes('CHAMPION'))
-    .sort((a, b) => (b.card?.level ?? 0) - (a.card?.level ?? 0));
-  const hero = champions[0]?.tile ?? sections[0]?.tiles[0] ?? null;
-  const champion = champions[0]?.card;
-  const subtitle =
-    champion && data
-      ? [champion.name, formatList(champion.classes, data.facets.classes)]
-          .filter(Boolean)
-          .join(' · ')
-      : null;
+  const best = deckChampion(deck, data);
+  const champion = zones.includes('material') ? best : null;
+  const hero = champion ? { ...champion, quantity: 1 } : (sections[0]?.tiles[0] ?? null);
+  const subtitle = champion && [champion.name, champion.classes].filter(Boolean).join(' · ');
 
   let stats: DeckImageInput['stats'] = null;
   if (withStats && data && zones.includes('main') && deck.zones.main.length > 0) {
@@ -384,8 +383,6 @@ export function buildImageInput(
           minimumFractionDigits: value < 10 ? 1 : 0,
           maximumFractionDigits: value < 10 ? 1 : 0,
         })}%`,
-      total: s.total,
-      unknown: s.unknown,
       counts: [
         ...(s.floatingMemory.total > 0
           ? [
@@ -414,7 +411,6 @@ export function buildImageInput(
         percent: known > 0 ? (e.count / known) * 100 : 0,
       })),
       curve: s.costCurve,
-      average: s.averageCost,
     };
   }
 
@@ -428,37 +424,13 @@ export function buildImageInput(
     valid,
     date: f.date.format(new Date(deck.updatedAt)),
     hero,
-    sections: sections.map(({ label, count, detail, tiles }) => ({ label, count, detail, tiles })),
+    sections,
     stats,
     footer: t.footer,
     // O mesmo número de chamada da ficha do deck, no ex-libris do rodapé.
-    callNumber: callNumber(deck, deckChampion(deck, data)?.name),
+    callNumber: callNumber(deck, best?.name),
     canvasUnavailable: t.canvasUnavailable,
   };
-}
-
-/**
- * Pontos do sideboard pelo ruleset do formato (`sideboardPoints` da zona de
- * origem de cada carta, como no validador). `null` se não der para calcular.
- */
-function sideboardPoints(
-  deck: Deck,
-  data: CatalogData | null,
-  ruleset: DeckRuleset | null,
-  t: Messages['image'],
-): string | null {
-  if (!data || !ruleset) return null;
-  let total = 0;
-  for (const entry of deck.zones.sideboard) {
-    const card = data.byId.get(entry.cardId);
-    if (!card) return null;
-    const home = sideboardHomeZone(card, ruleset);
-    const points =
-      home === 'none' || home === 'unknown' ? undefined : ruleset.decks[home]?.['sideboardPoints'];
-    if (typeof points !== 'number') return null;
-    total += points * entry.quantity;
-  }
-  return t.points(total);
 }
 
 function ImageExport({

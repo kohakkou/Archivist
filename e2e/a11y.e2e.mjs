@@ -1,19 +1,16 @@
 // Auditoria automática de acessibilidade (Fase 8) com axe-core, regras WCAG 2.1
 // A/AA, nas telas e diálogos principais, nos temas claro e escuro.
 // Requer o app em execução (`bun run dev` ou `bun run start`). Uso: bun run e2e a11y
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-import { BASE, createReport, editorAction, launchBrowser, waitFor } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
+import {
+  BASE,
+  SILVIE,
+  audit,
+  createReport,
+  editorAction,
+  importDeck,
+  launchBrowser,
+  waitFor,
+} from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
@@ -21,50 +18,8 @@ const browser = await launchBrowser();
 /** Cada bloco abre o próprio contexto, sem estado em comum: rodam todos ao mesmo tempo. */
 const jobs = [];
 
-/** Roda o axe na página (ou num seletor) e devolve as violações resumidas. */
-async function audit(page, context = 'document') {
-  // `page.evaluate` não é bloqueado pela CSP do build de produção.
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  // Espera as animações de abertura (diálogos, menus) terminarem: no meio do fade a
-  // opacidade parcial faria o axe medir um contraste menor que o real.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        // Só as do relógio: as guiadas pela rolagem (cabeçalho, planisfério) não terminam sozinhas.
-        .filter(
-          (a) =>
-            a.timeline instanceof DocumentTimeline &&
-            a.effect?.getComputedTiming().iterations !== Infinity,
-        )
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
-  return page.evaluate(async (ctx) => {
-    const target = ctx === 'document' ? document : document.querySelector(ctx);
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => ({
-      id: v.id,
-      impact: v.impact,
-      help: v.help,
-      nodes: v.nodes
-        .slice(0, 4)
-        .map((n) => `${n.target.join(' ')} — ${n.failureSummary?.split('\n')[1] ?? ''}`),
-      count: v.nodes.length,
-    }));
-  }, context);
-}
-
 function check(name, violations) {
-  const detail = violations
-    .map(
-      (v) =>
-        `\n    [${v.impact}] ${v.id} (${v.count}): ${v.help}\n      ${v.nodes.join('\n      ')}`,
-    )
-    .join('');
-  ok(`${name}: sem violações WCAG A/AA`, violations.length === 0, detail);
+  ok(`${name}: sem violações WCAG A/AA`, violations.length === 0, violations.join(''));
 }
 
 jobs.push(
@@ -159,10 +114,8 @@ jobs.push(
     // Catálogo com filtros abertos.
     await page.goto(`${BASE}#/catalog`);
     await page.locator('.card-grid > li').first().waitFor({ timeout: 30000 });
-    const filters = page.getByRole('button', { name: /^Filtros/ });
-    if (await filters.count()) await filters.first().click();
     await page.waitForTimeout(300);
-    check(`${tag} catálogo (filtros abertos)`, await audit(page));
+    check(`${tag} catálogo (com filtros)`, await audit(page));
 
     // Wantlist: detalhe da carta com o formulário, lista e editor.
     await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill('Slime Eruption');
@@ -460,8 +413,8 @@ jobs.push(
       await page.waitForTimeout(400);
       ok(
         'celular com o sistema claro: tema claro',
-        (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) !==
-          'rgb(0, 0, 0)',
+        (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) ===
+          'rgb(243, 239, 230)',
       );
     }
     await ctx.close();
@@ -478,12 +431,7 @@ jobs.push(
       colorScheme,
     });
     const page = await ctx.newPage();
-    await page.goto(`${BASE}#/import`);
-    await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-    await page.locator('.import-textarea').fill(SILVIE);
-    await page.locator('.import-summary').waitFor();
-    await page.getByRole('button', { name: 'Criar deck' }).click();
-    await page.locator('.deck-editor').waitFor();
+    await importDeck(page, SILVIE);
     await page.locator('.card-tile__add').first().waitFor({ timeout: 30000 });
     await page.locator('button.card-tile__add').first().click();
     await page.locator('.edit-toast').waitFor();

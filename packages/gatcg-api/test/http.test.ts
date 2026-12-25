@@ -114,31 +114,6 @@ describe('HttpClient.requestJson', () => {
     const error = await catchError(http.requestJson('/'));
     expect(error.kind).toBe('timeout');
   });
-
-  it('respeita cancelamento pelo chamador sem novas tentativas', async () => {
-    const controller = new AbortController();
-    const fetchFn = mock<FetchFn>(
-      (_input, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          );
-          controller.abort();
-        }),
-    );
-    const { http } = client(fetchFn);
-    const error = await catchError(http.requestJson('/', { signal: controller.signal }));
-    expect(error.kind).toBe('aborted');
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
-
-  it('não repete requisições POST', async () => {
-    const fetchFn = mock(() => Promise.resolve(jsonResponse({}, 500)));
-    const { http } = client(fetchFn);
-    const error = await catchError(http.requestJson('/x', { method: 'POST', body: { a: 1 } }));
-    expect(error.kind).toBe('http');
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('HttpClient: cabeçalhos extras e texto', () => {

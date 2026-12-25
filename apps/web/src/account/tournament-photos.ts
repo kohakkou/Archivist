@@ -145,7 +145,10 @@ export function enablePhotoDownloads(options: {
       notifyPhotosChanged();
       return true;
     })()
-      .catch(() => false)
+      .catch((error: unknown) => {
+        console.warn('Tournament photo not downloaded', error);
+        return false;
+      })
       .finally(() => inFlight.delete(photoId));
     inFlight.set(photoId, job);
     return job;

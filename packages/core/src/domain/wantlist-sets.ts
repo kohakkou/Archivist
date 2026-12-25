@@ -1,4 +1,5 @@
 import {
+  byCodeUnits,
   getDefaultEdition,
   resolveDisplayEdition,
   type CardEdition,
@@ -36,9 +37,6 @@ export function wantMatchesSet(
   }
   return card.editions.some((e) => e.set.id === setId);
 }
-
-/** Comparação por unidades de código: igual em qualquer idioma do navegador. */
-const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * Edição da carta usada para representá-la na coleção `setId` (arte e

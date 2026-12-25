@@ -197,8 +197,7 @@
 .tournament-card__name {
   overflow: hidden;
   color: var(--text);
-  font-size: 1.05rem;
-  font-weight: 650;
+  font-size: 1.15rem;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -230,8 +229,7 @@
 }
 
 .tournament-card__score {
-  font-size: 1.3rem;
-  font-weight: 750;
+  font-size: 1.5rem;
 }
 
 .tournament-card__placement {
@@ -290,15 +288,17 @@
 .tournament-stats-panel > summary,
 .tournament-stats-details > summary {
   display: flex;
+  gap: var(--space-2);
   align-items: center;
   min-block-size: 44px;
   cursor: pointer;
+  list-style: none;
 }
 
 .tournament-stats-panel__title,
 .tournament-stats-details > summary h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.25rem;
 }
 
 .tournament-stats-panel__filters {
@@ -316,11 +316,6 @@
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--space-3);
   margin: var(--space-2) 0 var(--space-3);
-}
-
-.tournament-stats__item,
-.tournament-stats__rows > div {
-  margin: 0;
 }
 
 .tournament-stats__item dt,
@@ -415,7 +410,7 @@
 .tournament-top__name {
   margin: 0;
   overflow: hidden;
-  font-size: 1.15rem;
+  font-size: 1.375rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -474,8 +469,7 @@
 
 .tournament-hero__deck {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 650;
+  font-size: 1.25rem;
   overflow-wrap: anywhere;
 }
 
@@ -489,8 +483,7 @@
 }
 
 .tournament-hero__score {
-  font-size: 2.2rem;
-  font-weight: 800;
+  font-size: 2.75rem;
   line-height: 1;
 }
 
@@ -555,6 +548,7 @@
 
 .tournament-rounds h3 {
   margin: 0 0 var(--space-3);
+  font-size: 1.25rem;
 }
 
 .round-cards {
@@ -1109,6 +1103,10 @@ button.round-card__main:hover {
   margin-block-start: 0;
 }
 
+.tournament-section > h3 {
+  font-size: 1.25rem;
+}
+
 .list-used {
   display: flex;
   flex-wrap: wrap;
@@ -1328,7 +1326,6 @@ button.round-card__main:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .image-switch__input,
   .image-switch__input::after {
     transition: none;
   }
@@ -1360,40 +1357,7 @@ button.round-card__main:hover {
   letter-spacing: 0.005em;
 }
 
-.tournament-top__name {
-  font-size: 1.375rem;
-}
-
-.tournament-card__name {
-  font-size: 1.15rem;
-}
-
-.tournament-hero__deck {
-  font-size: 1.25rem;
-}
-
-.tournament-rounds h3,
-.tournament-section > h3,
-.tournament-stats-panel__title,
-.tournament-stats-details > summary h3 {
-  font-size: 1.25rem;
-}
-
-.tournament-card__score {
-  font-size: 1.5rem;
-}
-
-.tournament-hero__score {
-  font-size: 2.75rem;
-}
-
 /* Estatísticas recolhidas: a seta diz que o painel abre (antes era só um título numa caixa). */
-.tournament-stats-panel > summary,
-.tournament-stats-details > summary {
-  gap: var(--space-2);
-  list-style: none;
-}
-
 .tournament-stats-panel > summary::-webkit-details-marker,
 .tournament-stats-details > summary::-webkit-details-marker {
   display: none;

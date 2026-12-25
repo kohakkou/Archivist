@@ -14,7 +14,6 @@ import {
   zonesMissingInFormat,
   type CardQuery,
   type CatalogCard,
-  type CostBucket,
   type Deck,
   type TournamentExportLabels,
   type ZoneId,
@@ -81,7 +80,6 @@ const TOURNAMENT_LABELS = (formatLabel: (format: string) => string): TournamentE
     ].filter(Boolean);
     return `${w}-${l}-${d}${extra.length ? `, with ${extra.join(' and ')}` : ''}`;
   },
-  placement: (value) => value,
 });
 
 export const SERVER_INSTRUCTIONS = [
@@ -358,7 +356,7 @@ export const TOOLS: readonly McpTool<ToolContext>[] = [
         if (!bucket) {
           throw new ToolInputError(`Unknown cost "${cost}". Valid: ${COST_BUCKETS.join(', ')}.`);
         }
-        return bucket as CostBucket;
+        return bucket;
       });
       const costKind = optionalString(args, 'cost_kind') ?? 'any';
       if (costKind !== 'any' && costKind !== 'memory' && costKind !== 'reserve') {
@@ -598,9 +596,10 @@ export const TOOLS: readonly McpTool<ToolContext>[] = [
         decks = wantedDecks.map((wanted) => findDeck(records.decks, wanted));
       } else {
         const favorites = records.decks.filter((deck) => deck.favorite);
-        decks = (favorites.length > 0 ? favorites : [...records.decks].sort(byRecent).slice(0, 10))
-          .slice()
-          .sort(byRecent);
+        decks =
+          favorites.length > 0
+            ? favorites.sort(byRecent)
+            : [...records.decks].sort(byRecent).slice(0, 10);
       }
       const text = packFor(data, context, {
         decks: [...new Map(decks.map((deck) => [deck.id, deck])).values()],

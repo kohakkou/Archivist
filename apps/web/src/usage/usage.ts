@@ -46,12 +46,13 @@ export function isUsagePage(name: string): boolean {
   return (USAGE_PAGES as readonly string[]).includes(name);
 }
 
-function send(events: readonly UsageEvent[]): void {
-  const body = JSON.stringify({ events });
+/** Envia JSON sem esperar resposta; falhas são ignoradas (medir ou relatar nunca pode causar um erro). */
+export function postBeacon(endpoint: string, data: unknown): void {
+  const body = JSON.stringify(data);
   try {
     // `sendBeacon` não atrasa a página nem a saída dela.
-    if (!navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: 'application/json' }))) {
-      void fetch(ENDPOINT, {
+    if (!navigator.sendBeacon?.(endpoint, new Blob([body], { type: 'application/json' }))) {
+      void fetch(endpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body,
@@ -59,7 +60,7 @@ function send(events: readonly UsageEvent[]): void {
       }).catch(() => undefined);
     }
   } catch {
-    // Medir uso nunca pode causar um erro.
+    // ignorado
   }
 }
 
@@ -71,7 +72,7 @@ export function flushUsage(): void {
   if (queue.length === 0) return;
   const batch = queue;
   queue = [];
-  send(batch);
+  postBeacon(ENDPOINT, { events: batch });
 }
 
 /** Conta um evento (ignorado se a medição está desligada ou o evento não é da lista). */

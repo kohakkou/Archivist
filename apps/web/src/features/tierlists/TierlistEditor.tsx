@@ -20,21 +20,19 @@ import {
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { navigate, routeHref } from '../../routing';
-import { CatalogPane } from '../../ui/CatalogPane';
-import { useCatalogCollapsed } from '../../ui/catalog-pane';
+import { EditorPanes, useEditorPanes } from '../../ui/EditorPanes';
 import { EditModeToggle } from '../../ui/EditModeToggle';
-import { initialEditMode, saveEditMode, type EditMode } from '../../ui/edit-mode';
 import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
 import { InfoTip } from '../../ui/InfoTip';
 import { InfoIcon } from '../../ui/icons';
 import { Modal } from '../../ui/Modal';
 import { MoreMenu } from '../../ui/MoreMenu';
+import { EditorStatePanel } from '../deck-editor/EditorStatePanel';
 import { EditorNameInput } from '../../ui/EditorNameInput';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { CardDetailDialog } from '../catalog-browser/CardDetailDialog';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
 import { SaveIndicator } from '../deck-editor/SaveIndicator';
-import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { TierBoard } from './TierBoard';
 import { TierEditDialog } from './TierEditDialog';
 import { TierlistExportDialog } from './TierlistExportDialog';
@@ -45,6 +43,7 @@ import {
 } from './tierlist-actions';
 import { useTierlistEditor, type TierlistEditor as Editor } from './useTierlistEditor';
 import { requestDeletion } from '../../ui/pending-deletion';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /** Editor de tierlist (`#/tierlists/:id`), com salvamento automático como o deck. */
 export function TierlistEditor({ id }: { readonly id: TierlistId }) {
@@ -53,39 +52,18 @@ export function TierlistEditor({ id }: { readonly id: TierlistId }) {
   const { m } = useI18n();
   const t = m.tierlists;
   useDocumentTitle(
-    state.phase === 'ready'
-      ? state.tierlist.name
-      : state.phase === 'loading'
-        ? t.opening
-        : t.notFound,
+    state.phase === 'ready' ? state.value.name : state.phase === 'loading' ? t.opening : t.notFound,
   );
 
-  if (state.phase === 'ready') return <EditorView tierlist={state.tierlist} editor={editor} />;
+  if (state.phase === 'ready') return <EditorView tierlist={state.value} editor={editor} />;
 
-  const texts: Record<Exclude<typeof state.phase, 'ready'>, [string, string | null]> = {
-    loading: [t.opening, null],
-    'not-found': [t.notFound, t.notFoundDetail],
-    deleted: [t.deleted, t.deletedDetail],
-    unreadable: [t.unreadable, 'message' in state ? state.message : null],
-    error: [t.openError, 'message' in state ? state.message : null],
-  };
-  const [title, detail] = texts[state.phase];
   return (
-    <section className="panel" aria-busy={state.phase === 'loading'}>
-      <h2>{title}</h2>
-      {detail && <p className="muted">{detail}</p>}
-      {state.phase === 'error' && (
-        <button type="button" className="button" onClick={editor.reload}>
-          {m.common.retry}
-        </button>
-      )}
-      {(state.phase === 'error' || state.phase === 'unreadable') && <ReportProblemButton />}
-      {state.phase !== 'loading' && (
-        <a className="button button--secondary" href={routeHref({ name: 'tierlists' })}>
-          {t.back}
-        </a>
-      )}
-    </section>
+    <EditorStatePanel
+      state={state}
+      texts={t}
+      backHref={routeHref({ name: 'tierlists' })}
+      onRetry={editor.reload}
+    />
   );
 }
 
@@ -101,12 +79,8 @@ function EditorView({
   const { m } = useI18n();
   const t = m.tierlists;
   const readOnly = saveStatus.state === 'read-only';
-  const [pane, setPane] = useState<'search' | 'board'>('board');
-  const [catalogCollapsed, setCatalogCollapsed] = useCatalogCollapsed();
-  const [editMode, setEditMode] = useState<EditMode>(() =>
-    initialEditMode(countTierItems(tierlist) === 0),
-  );
-  const viewing = editMode === 'view';
+  const panes = useEditorPanes(countTierItems(tierlist) === 0, 'deck');
+  const { editMode, changeEditMode, viewing } = panes;
   const editable = !readOnly && !viewing;
   const [dialog, setDialog] = useState<'none' | 'tiers' | 'export' | 'reset'>('none');
   const [selected, setSelected] = useState<{ card: CatalogCard; item: TierItem } | null>(null);
@@ -123,19 +97,12 @@ function EditorView({
       });
   }, [data, apply]);
 
-  const changeEditMode = (next: EditMode) => {
-    setEditMode(next);
-    saveEditMode(next);
-    if (next === 'view') setPane('board');
-  };
-
   // "+" na busca do catálogo: a carta entra em "Sem tier" (uma vez só).
   const quickAdd: DeckAddOptions | undefined = editable
     ? {
         destination: () => ({ label: t.unranked }),
         countFor: (card) => (locateItem(tierlist, card.id) ? 1 : 0),
-        onAdd: (card) =>
-          apply((tl) => addTierItems(tl, [{ cardId: card.id, name: card.name }]).tierlist),
+        onAdd: (card) => apply((tl) => addTierItems(tl, [{ cardId: card.id, name: card.name }])),
       }
     : undefined;
 
@@ -169,14 +136,7 @@ function EditorView({
             })
           }
         />
-        {!readOnly && (
-          <HistoryButtons
-            canUndo={editor.canUndo}
-            canRedo={editor.canRedo}
-            onUndo={undo}
-            onRedo={redo}
-          />
-        )}
+        {!readOnly && <HistoryButtons editor={editor} />}
         {!readOnly && (
           <button
             type="button"
@@ -229,62 +189,25 @@ function EditorView({
             </button>
           )}
         </MoreMenu>
-        <SaveIndicator
-          status={saveStatus}
-          onRetry={editor.retrySave}
-          onReload={editor.reload}
-          onOverwrite={editor.overwrite}
-        />
+        <SaveIndicator editor={editor} />
       </div>
 
-      {(editor.operationError || actionError) && (
-        <p className="alert alert--error" role="alert">
-          {editor.operationError ?? actionError}
-        </p>
-      )}
+      <ErrorAlert message={editor.operationError ?? actionError} />
 
-      <div className="editor-tabs" role="tablist" aria-label={m.editor.sections} hidden={viewing}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'search'}
-          className="editor-tab"
-          onClick={() => setPane('search')}
-        >
-          {t.addCards}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'board'}
-          className="editor-tab"
-          onClick={() => setPane('board')}
-        >
-          {t.boardTab(countTierItems(tierlist))}
-        </button>
-      </div>
-
-      <div
-        className="editor-layout"
-        data-pane={pane === 'board' || viewing ? 'deck' : 'search'}
-        data-mode={editMode}
-        data-catalog={catalogCollapsed ? 'collapsed' : 'open'}
+      <EditorPanes
+        panes={panes}
+        searchTab={t.addCards}
+        listTab={t.boardTab(countTierItems(tierlist))}
+        noCatalog={t.noCatalog}
+        catalog={<CatalogBrowser deck={quickAdd} compact />}
       >
-        <CatalogPane
-          label={t.addCards}
-          collapsed={catalogCollapsed}
-          onCollapsedChange={setCatalogCollapsed}
-          hidden={viewing}
-        >
-          {!data && <p className="muted small">{t.noCatalog}</p>}
-          <CatalogBrowser deck={quickAdd} compact />
-        </CatalogPane>
         <section className="editor-deck" aria-label={t.region(tierlist.name)}>
           <div className="deck-toolbar tier-toolbar">
             <EditModeToggle mode={editMode} onChange={changeEditMode} />
             {editable && (
               <InfoTip
                 className="deck-toolbar__help tier-help"
+                align="left"
                 label={<InfoIcon />}
                 ariaLabel={t.moveHelpLabel}
                 tip={t.keyboardHint}
@@ -301,7 +224,7 @@ function EditorView({
             onOpen={(card, item) => setSelected({ card, item })}
           />
         </section>
-      </div>
+      </EditorPanes>
 
       <TierEditDialog
         open={dialog === 'tiers'}

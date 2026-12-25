@@ -31,7 +31,6 @@ export function useFullscreen(onSystemExit?: () => void): void {
   onExit.current = onSystemExit;
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
     const root = document.documentElement;
     if (!document.fullscreenEnabled || typeof root.requestFullscreen !== 'function') return;
     if (!window.matchMedia?.(TOUCH_QUERY).matches) return;

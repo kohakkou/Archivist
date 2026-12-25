@@ -2,12 +2,14 @@
 // Requer `bun run dev` em execução. Uso: bun run e2e organize
 import {
   BASE,
+  SHOTS,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
-  SHOTS,
+  noOverflow,
+  phone,
   waitFor,
   zoneCount,
 } from './lib.mjs';
@@ -20,16 +22,6 @@ const DECK_A =
   '# Material Deck\n1 Spirit of Fire\n\n# Main Deck\n4 Slime Eruption\n3 Baby Gray Slime\n';
 const DECK_B = '# Main Deck\n2 Slime Eruption\n';
 
-async function importDeck(page, text, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(text);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
-
 async function organize(page, deckName, folder, tags) {
   await page
     .locator('.deck-card', { hasText: deckName })
@@ -39,7 +31,6 @@ async function organize(page, deckName, folder, tags) {
   await dialog.getByLabel('Pasta').fill(folder);
   await dialog.getByLabel('Tags').fill(tags);
   await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await dialog.waitFor({ state: 'detached' }).catch(() => {});
   await waitFor(page, () => !document.querySelector('dialog[open]'));
 }
 
@@ -182,11 +173,7 @@ const visibleDecks = (page) => page.locator('.deck-card__name').allTextContents(
 
 // ---------- Celular ----------
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 740));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'mobile');
   await importDeck(page, DECK_A, 'Slimes mobile com nome comprido');
@@ -200,12 +187,7 @@ const visibleDecks = (page) => page.locator('.deck-card__name').allTextContents(
   await page.goto(`${BASE}#/decks`);
   await page.locator('.deck-card').first().waitFor();
   await organize(page, 'Slimes mobile', 'Uma pasta com nome longo', 'Slime, Aggro, Testando');
-  const o = await horizontalOverflow(page);
-  ok(
-    'mobile-360: lista organizada sem rolagem horizontal',
-    o.scrollWidth <= o.width,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  await noOverflow(ok, page, 'mobile-360: lista organizada sem rolagem horizontal');
   await page.screenshot({ path: `${SHOTS}mobile-360-organize.png`, fullPage: true });
   ok('mobile-360: sem erros de console', errors.length === 0, errors.slice(0, 3).join(' || '));
   await ctx.close();

@@ -4,7 +4,7 @@ import {
   respectsPrivacySignals,
   type UsageEvent,
 } from '../../../../packages/core/src/usage/usage';
-import { clientIp, hashOrigin } from '../feedback/handler';
+import { clientIp, hashOrigin, readBody } from '../feedback/handler';
 
 /**
  * `POST /api/usage`: recebe um lote de eventos de uso do navegador, valida com o esquema do
@@ -53,14 +53,6 @@ function reply(status: number, extra: Record<string, string> = {}): Response {
   return new Response(null, { status, headers: { 'cache-control': 'no-store', ...extra } });
 }
 
-async function readBody(request: Request): Promise<string | 'too-large'> {
-  const declared = Number(request.headers.get('content-length') ?? '0');
-  if (declared > USAGE_BODY_MAX_BYTES) return 'too-large';
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.byteLength > USAGE_BODY_MAX_BYTES) return 'too-large';
-  return new TextDecoder().decode(bytes);
-}
-
 export async function handleUsage(
   request: Request,
   deps: UsageDeps,
@@ -79,7 +71,7 @@ export async function handleUsage(
   });
   if (!respected) return reply(204);
 
-  const text = await readBody(request);
+  const text = await readBody(request, USAGE_BODY_MAX_BYTES);
   if (text === 'too-large') return reply(413);
   let body: unknown;
   try {

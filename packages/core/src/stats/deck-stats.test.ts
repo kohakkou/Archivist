@@ -36,13 +36,10 @@ describe('zoneStats (decklist real)', () => {
   });
 
   it('média coerente com a curva', () => {
-    const sum = main.costCurve.reduce(
-      (s, b) => s + (b.label === '7+' ? 0 : Number(b.label) * b.count),
-      0,
-    );
-    const high = main.costCurve.find((b) => b.label === '7+')?.count ?? 0;
-    if (high === 0) expect(main.averageCost).toBeCloseTo(sum / 60, 10);
-    expect(main.averageCost).toBeGreaterThan(0);
+    // Nenhuma carta em "7+": a curva dá o custo exato de todas.
+    const sum = main.costCurve.reduce((s, b) => s + Number.parseInt(b.label) * b.count, 0);
+    expect(main.averageCost).toBeCloseTo(sum / 60, 10);
+    expect(main.averageCost).toBeCloseTo(127 / 60, 10);
   });
 
   it('elementos e tipos contam cópias; ordenados do maior para o menor', () => {

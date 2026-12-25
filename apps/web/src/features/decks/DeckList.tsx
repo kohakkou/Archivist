@@ -26,6 +26,7 @@ import { deckChampion } from './deck-champion';
 import { elementAccent } from '../stats/element-colors';
 import { useDeckValidation } from '../deck-editor/validation';
 import { ChipGroup } from '../../ui/ChipGroup';
+import { UnreadableCard } from '../../ui/UnreadableCard';
 import { Modal } from '../../ui/Modal';
 import { NameProblem, useNameProblem } from '../../ui/NameProblem';
 import {
@@ -42,6 +43,7 @@ import { useFormatOptions } from './formats';
 import { useDeckList } from './useDeckList';
 import { Bump } from '../../ui/Bump';
 import { requestDeletion, useHiddenByDeletion } from '../../ui/pending-deletion';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type DialogState =
   | { readonly kind: 'none' }
@@ -108,7 +110,7 @@ export function DeckList() {
   const exportAll = async () => {
     setActionError(null);
     try {
-      const { download } = await import('../export/export-ui');
+      const { download } = await import('../export/download');
       download(
         new Blob([encodeDeckBackup(decks)], { type: 'text/plain;charset=utf-8' }),
         `archivist-decks-${new Date().toISOString().slice(0, 10)}.txt`,
@@ -143,11 +145,7 @@ export function DeckList() {
       </div>
       <p className="muted small">{signedIn ? t.introSynced : t.intro}</p>
 
-      {actionError && (
-        <p className="alert alert--error" role="alert">
-          {actionError}
-        </p>
-      )}
+      <ErrorAlert message={actionError} />
 
       {phase === 'loading' && <p className="muted">{t.loading}</p>}
       {phase === 'error' && (
@@ -263,24 +261,12 @@ export function DeckList() {
               onDelete={() => askDelete(record.deck.id, record.deck.name)}
             />
           ) : (
-            <li key={record.id} className="deck-card deck-card--unreadable">
-              <div className="deck-card__body">
-                <p className="deck-card__name">{t.unreadable}</p>
-                <p className="small">
-                  {record.problem === 'future-version' ? t.futureVersion : t.corrupted}
-                </p>
-                <p className="muted small">{record.message}</p>
-              </div>
-              <div className="deck-card__actions">
-                <button
-                  type="button"
-                  className="button button--ghost button--danger-text"
-                  onClick={() => askDelete(record.id, t.unreadable)}
-                >
-                  {t.delete}
-                </button>
-              </div>
-            </li>
+            <UnreadableCard
+              key={record.id}
+              record={record}
+              title={t.unreadable}
+              onDelete={() => askDelete(record.id, t.unreadable)}
+            />
           ),
         )}
       </ul>
@@ -291,7 +277,6 @@ export function DeckList() {
         {dialog.kind === 'rename' && (
           <NameForm
             initial={dialog.deck.name}
-            submitLabel={m.common.save}
             onCancel={close}
             onSubmit={async (name) => {
               await renameExistingDeck(dialog.deck, name);
@@ -367,7 +352,7 @@ function DeckCard(props: {
         {(deck.folder || deck.tags.length > 0) && (
           <p className="deck-card__org small">
             {deck.folder && (
-              <span className="deck-folder" title={t.folderTitle}>
+              <span className="deck-folder" title={t.folder}>
                 <span aria-hidden="true">▣ </span>
                 <span className="visually-hidden">{t.folderLabel}</span>
                 {deck.folder}
@@ -405,15 +390,12 @@ function DeckCard(props: {
           onClick={props.onDelete}
         >
           <TrashIcon />
-          {t.delete}
+          {m.common.delete}
         </button>
       </div>
     </li>
   );
 }
-
-/** Divide o texto de tags por vírgula. */
-const splitTags = (text: string) => text.split(',');
 
 function OrganizeForm(props: {
   readonly deck: Deck;
@@ -424,36 +406,30 @@ function OrganizeForm(props: {
 }) {
   const [folder, setFolder] = useState(props.deck.folder ?? '');
   const [tagText, setTagText] = useState(props.deck.tags.join(', '));
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { error, busy, submit } = useSubmit(props.onSubmit);
   const { m } = useI18n();
   const t = m.organize;
-  const current = splitTags(tagText).map((t) => t.trim().toLowerCase());
+  const current = tagText.split(',').map((t) => t.trim().toLowerCase());
   const folderProblemId = useId();
   const tagProblemId = useId();
   const folderProblem = useNameProblem(folder, 'folder', props.deck.folder ?? '');
   // Só tags novas: as já salvas continuam valendo. Cada tag é checada sozinha.
-  const blockedTag = splitTags(tagText)
+  const blockedTag = tagText
+    .split(',')
     .map((tag) => tag.trim())
     .filter((tag) => tag && !props.deck.tags.some((old) => old.toLowerCase() === tag.toLowerCase()))
     .find((tag) => !checkName(tag).ok);
   const tagProblem = useNameProblem(blockedTag ?? '', 'tag');
   const suggestions = props.tags.filter((t) => !current.includes(t.toLowerCase()));
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await props.onSubmit(folder, splitTags(tagText));
-    } catch (e) {
-      setError(describeDeckError(e));
-      setBusy(false);
-    }
-  };
-
   return (
-    <form className="form" onSubmit={(e) => void submit(e)}>
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(folder, tagText.split(','));
+      }}
+    >
       <label className="field">
         <span className="field__label">{t.folder}</span>
         <input
@@ -504,11 +480,7 @@ function OrganizeForm(props: {
           ))}
         </div>
       )}
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={props.onCancel}>
           {m.common.cancel}
@@ -593,7 +565,6 @@ function NameField({
 
 function NameForm(props: {
   readonly initial: string;
-  readonly submitLabel: string;
   readonly onCancel: () => void;
   readonly onSubmit: (name: string) => Promise<void>;
 }) {
@@ -609,17 +580,13 @@ function NameForm(props: {
       }}
     >
       <NameField value={name} onChange={setName} initial={props.initial} />
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={props.onCancel}>
           {m.common.cancel}
         </button>
         <button type="submit" className="button" disabled={busy}>
-          {props.submitLabel}
+          {m.common.save}
         </button>
       </div>
     </form>
@@ -713,11 +680,7 @@ function CreateDeckForm(props: {
         ))}
       </fieldset>
       <p className="muted small">{format === PANTHEON_FORMAT ? t.pantheonNote : t.formatNote}</p>
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={props.onCancel}>
           {m.common.cancel}

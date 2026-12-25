@@ -4,12 +4,19 @@
 // Requer `bun run dev` em execução. Uso: bun run e2e decks
 import {
   BASE,
-  collectErrors,
-  createReport,
-  horizontalOverflow,
-  launchBrowser,
   SHOTS,
+  addButton,
+  collectErrors,
+  createDeck,
+  createReport,
+  deckIdOf,
+  launchBrowser,
+  noOverflow,
+  searchInEditor,
+  storedDeck,
   waitFor,
+  waitStored,
+  writeStored,
   zoneCount,
 } from './lib.mjs';
 
@@ -19,59 +26,16 @@ const browser = await launchBrowser();
 
 // ---------- utilitários ----------
 
-/** Lê um deck direto do IndexedDB do app (o que de fato foi gravado). */
-const storedDeck = (page, id) =>
-  page.evaluate(
-    (deckId) =>
-      new Promise((resolve, reject) => {
-        const open = indexedDB.open('ga-deckbuilder-user');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const get = open.result.transaction('decks').objectStore('decks').get(deckId);
-          get.onsuccess = () => {
-            open.result.close();
-            resolve(get.result ?? null);
-          };
-        };
-      }),
-    id,
-  );
-
 const count = (deck, zone) => (deck?.zones[zone] ?? []).reduce((s, e) => s + e.quantity, 0);
 
-/** Espera até o deck gravado satisfazer `predicate` (salvamento automático). */
-async function waitStored(page, id, predicate, timeout = 5000) {
-  const start = Date.now();
-  let deck = null;
-  while (Date.now() - start < timeout) {
-    deck = await storedDeck(page, id);
-    if (deck && predicate(deck)) return deck;
-    await page.waitForTimeout(100);
-  }
-  return deck;
-}
-
-const deckIdOf = (page) => decodeURIComponent(new URL(page.url()).hash.split('/')[2] ?? '');
-
-async function createDeck(page, name, formatLabel) {
-  await page.goto(`${BASE}#/decks`);
-  await page.getByRole('button', { name: 'Novo deck' }).click();
-  const modal = page.locator('dialog.modal[open]');
-  await modal.getByLabel('Nome').fill(name);
-  await modal.getByRole('radio', { name: formatLabel }).check();
-  await modal.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-  return deckIdOf(page);
-}
-
-async function searchInEditor(page, text) {
-  const search = page.getByRole('searchbox', { name: 'Buscar cartas' });
-  await search.fill(text);
-  await waitFor(page, () => !document.querySelector('.catalog-results[aria-busy="true"]'));
-}
-
-const addButton = (page, card, zoneLabel) =>
-  page.getByRole('button', { name: `Adicionar ${card} em ${zoneLabel}`, exact: true }).first();
+/** Faz as gravações do app falharem como com o armazenamento cheio. */
+const failPuts = (page) =>
+  page.evaluate(() => {
+    window.__put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () {
+      throw new DOMException('cota simulada', 'QuotaExceededError');
+    };
+  });
 
 // ---------- 1. Fluxo principal (desktop) ----------
 {
@@ -667,33 +631,14 @@ const addButton = (page, card, zoneLabel) =>
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
 
   // Deck antigo com Champion no Main (salvo antes da regra): marcado e corrigível
-  await page.evaluate(
-    (deckId) =>
-      new Promise((resolve, reject) => {
-        const open = indexedDB.open('ga-deckbuilder-user');
-        open.onsuccess = () => {
-          const tx = open.result.transaction('decks', 'readwrite');
-          const store = tx.objectStore('decks');
-          const get = store.get(deckId);
-          get.onsuccess = () => {
-            const deck = get.result;
-            deck.zones.main.push({
-              cardId: 'LMyKyVC2O9',
-              quantity: 1,
-              nameSnapshot: 'Spirit of Fire',
-              editionId: null,
-            });
-            store.put(deck);
-          };
-          tx.oncomplete = () => {
-            open.result.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    id,
-  );
+  const old = await storedDeck(page, id);
+  old.zones.main.push({
+    cardId: 'LMyKyVC2O9',
+    quantity: 1,
+    nameSnapshot: 'Spirit of Fire',
+    editionId: null,
+  });
+  await writeStored(page, 'decks', old);
   await page.reload();
   await page.locator('.deck-tiles').first().waitFor();
   const misplaced = page
@@ -710,12 +655,7 @@ const addButton = (page, card, zoneLabel) =>
   ok('e pode ser corrigida', stored.zones.main.length === 1 && count(stored, 'main') === 4);
 
   // Falha de gravação: alterações mantidas, nova tentativa, aviso ao fechar
-  await page.evaluate(() => {
-    window.__put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function () {
-      throw new DOMException('cota simulada', 'QuotaExceededError');
-    };
-  });
+  await failPuts(page);
   await page
     .locator('section[aria-labelledby="zone-main"]')
     .getByRole('button', { name: /^Adicionar uma cópia de Slime Eruption/ })
@@ -740,12 +680,7 @@ const addButton = (page, card, zoneLabel) =>
   const errors2 = collectErrors(page2, 'desktop-2');
   await page2.goto(`${BASE}#/decks/${encodeURIComponent(id)}`);
   await page2.locator('.deck-editor').waitFor();
-  await page2.evaluate(() => {
-    window.__put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function () {
-      throw new DOMException('cota simulada', 'QuotaExceededError');
-    };
-  });
+  await failPuts(page2);
   await page2
     .locator('section[aria-labelledby="zone-main"]')
     .getByRole('button', { name: /^Adicionar uma cópia de Slime Eruption/ })
@@ -777,12 +712,7 @@ const addButton = (page, card, zoneLabel) =>
   ok('outra aba sem alterações atualiza sozinha', (await zoneCount(tabB, 'main')) === 4);
 
   // Conflito: B tem alteração pendente (gravação falhando) enquanto A grava.
-  await tabB.evaluate(() => {
-    window.__put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function () {
-      throw new DOMException('cota simulada', 'QuotaExceededError');
-    };
-  });
+  await failPuts(tabB);
   await tabB
     .locator('section[aria-labelledby="zone-main"]')
     .getByRole('button', { name: /^Adicionar uma cópia de Slime Eruption/ })
@@ -849,12 +779,7 @@ for (const vp of [
     'Standard',
   );
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
-  let o = await horizontalOverflow(page);
-  ok(
-    `${vp.name}: editor (busca) sem rolagem horizontal`,
-    o.scrollWidth <= o.width,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  await noOverflow(ok, page, `${vp.name}: editor (busca) sem rolagem horizontal`);
   ok(
     `${vp.name}: abas Buscar/Deck visíveis`,
     await page.getByRole('tab', { name: /Deck/ }).isVisible(),
@@ -868,37 +793,29 @@ for (const vp of [
     (await page.locator('#zone-main .deck-zone__count').isVisible()) &&
       (await zoneCount(page, 'main')) === 1,
   );
-  const controls = await page
-    .locator('.deck-tile .deck-tile__controls')
-    .first()
-    .evaluate((el) => ({
-      opacity: getComputedStyle(el).opacity,
-      position: getComputedStyle(el).position,
-    }));
-  ok(
-    `${vp.name}: controles da carta visíveis sem passar o cursor`,
-    vp.width >= 700 ? true : controls.opacity === '1' && controls.position === 'static',
-    JSON.stringify(controls),
-  );
-  o = await horizontalOverflow(page);
-  ok(
-    `${vp.name}: editor (deck) sem rolagem horizontal`,
-    o.scrollWidth <= o.width,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  if (vp.width < 700) {
+    const controls = await page
+      .locator('.deck-tile .deck-tile__controls')
+      .first()
+      .evaluate((el) => ({
+        opacity: getComputedStyle(el).opacity,
+        position: getComputedStyle(el).position,
+      }));
+    ok(
+      `${vp.name}: controles da carta visíveis sem passar o cursor`,
+      controls.opacity === '1' && controls.position === 'static',
+      JSON.stringify(controls),
+    );
+  }
+  await noOverflow(ok, page, `${vp.name}: editor (deck) sem rolagem horizontal`);
   await page.screenshot({ path: `${SHOTS}${vp.name}-editor-deck.png` });
   await waitStored(page, id, (d) => count(d, 'main') === 1);
   await page.goto(`${BASE}#/decks`);
   await page.locator('.deck-card').first().waitFor();
-  o = await horizontalOverflow(page);
-  ok(
-    `${vp.name}: lista sem rolagem horizontal`,
-    o.scrollWidth <= o.width,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  await noOverflow(ok, page, `${vp.name}: lista sem rolagem horizontal`);
   await page.getByRole('button', { name: 'Novo deck' }).click();
-  o = await horizontalOverflow(page);
-  ok(`${vp.name}: modal sem rolagem horizontal`, o.scrollWidth <= o.width);
+  await page.locator('dialog.modal[open]').waitFor();
+  await noOverflow(ok, page, `${vp.name}: modal sem rolagem horizontal`);
   await page.screenshot({ path: `${SHOTS}${vp.name}-new-deck.png` });
   ok(`${vp.name}: sem erros de console`, errors.length === 0, errors.slice(0, 3).join(' || '));
   await ctx.close();

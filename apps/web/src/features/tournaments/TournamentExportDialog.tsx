@@ -1,4 +1,4 @@
-import { Suspense, lazy, useId, useMemo, useState } from 'react';
+import { Suspense, lazy, useId, useState } from 'react';
 import {
   tournamentText,
   tournamentsCsv,
@@ -9,6 +9,7 @@ import type { Messages } from '../../i18n/en';
 import { useI18n } from '../../i18n/store';
 import { Modal } from '../../ui/Modal';
 import { CopyButton } from '../export/copy-button';
+import { download, fileBase } from '../export/download';
 import { useFormatOptions } from '../decks/formats';
 
 /* A imagem carrega o desenho em canvas (e o da imagem do deck): só quando a aba abre. */
@@ -33,31 +34,7 @@ export function exportLabels(
     list: t.csvList,
     format: formatLabel,
     record: t.record,
-    placement: t.placementText,
   };
-}
-
-/*
- * Baixar sem importar `export/export-ui.tsx` (que carrega o gerador de imagem dos decks).
- */
-function download(text: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function fileName(tournaments: readonly Tournament[], fallback: string): string {
-  const name = tournaments.length === 1 ? tournaments[0]!.name : fallback;
-  const base = name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^\w-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase();
-  return `${base || 'tournaments'}.csv`;
 }
 
 /**
@@ -77,13 +54,9 @@ export function TournamentExportDialog(props: {
   const [includeOpponentNames, setNames] = useState(false);
   const [includeListCode, setCode] = useState(false);
   const ids = { names: useId(), namesHelp: useId(), code: useId() };
-  const labels = useMemo(() => exportLabels(m, labelOf), [m, labelOf]);
+  const labels = exportLabels(m, labelOf);
   const options = { includeOpponentNames, includeListCode };
-  const text = useMemo(
-    () => tournaments.map((x) => tournamentText(x, labels, options)).join('\n\n'),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tournaments, labels, includeOpponentNames],
-  );
+  const text = tournaments.map((x) => tournamentText(x, labels, options)).join('\n\n');
   const hasCode = tournaments.some((x) => x.list?.kind === 'decklist');
   const single = props.single && tournaments.length === 1 ? tournaments[0]! : null;
   const [tab, setTab] = useState<'image' | 'data'>(single ? 'image' : 'data');
@@ -155,10 +128,15 @@ export function TournamentExportDialog(props: {
             type="button"
             className="button"
             onClick={() =>
-              download(tournamentsCsv(tournaments, labels, options), fileName(tournaments, t.title))
+              download(
+                new Blob([tournamentsCsv(tournaments, labels, options)], {
+                  type: 'text/csv;charset=utf-8',
+                }),
+                `${fileBase(tournaments.length === 1 ? tournaments[0]!.name : t.title, 'tournaments')}.csv`,
+              )
             }
           >
-            {t.downloadCsv}
+            {m.binderExport.downloadCsv}
           </button>
 
           <h3 className="tournament-export__title">{t.exportText}</h3>
@@ -170,7 +148,7 @@ export function TournamentExportDialog(props: {
             aria-label={t.exportText}
           />
           <div className="form-actions">
-            <CopyButton text={text} label={t.copyText} secondary />
+            <CopyButton text={text} label={m.exporter.copyText} secondary />
             <button type="button" className="button button--secondary" onClick={props.onClose}>
               {m.common.close}
             </button>

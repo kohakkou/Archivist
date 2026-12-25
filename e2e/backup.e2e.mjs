@@ -4,53 +4,23 @@
 // servido pelo servidor local por interceptação de rede (o app vê o hostname real).
 // Requer `bun run dev` em execução. Uso: bun run e2e backup
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BASE, SHOTS, collectErrors, createReport, launchBrowser } from './lib.mjs';
+import {
+  BASE,
+  SHOTS,
+  audit,
+  collectErrors,
+  createDeck,
+  createReport,
+  launchBrowser,
+} from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
 const dir = mkdtempSync(join(tmpdir(), 'archivist-backup-e2e-'));
 const OLD = 'https://archivist-ga.vercel.app';
-const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-
-/** axe (WCAG 2.1 A/AA) na página, depois das animações de abertura. */
-async function audit(page) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        // Só as do relógio: as guiadas pela rolagem (cabeçalho, planisfério) não terminam sozinhas.
-        .filter(
-          (a) =>
-            a.timeline instanceof DocumentTimeline &&
-            a.effect?.getComputedTiming().iterations !== Infinity,
-        )
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  );
-  return page.evaluate(async () => {
-    const result = await window.axe.run(document, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map(
-      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-    );
-  });
-}
-
-async function createDeck(page, name) {
-  await page.goto(`${BASE}#/decks`);
-  await page.getByRole('button', { name: 'Novo deck' }).click();
-  const modal = page.locator('dialog.modal[open]');
-  await modal.getByLabel('Nome').fill(name);
-  await modal.getByRole('radio', { name: 'Standard' }).check();
-  await modal.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 async function createWantlist(page, name) {
   await page.goto(`${BASE}#/wants`);
@@ -169,7 +139,7 @@ let backupPath = '';
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'origem');
-  await createDeck(page, 'Deck do backup');
+  await createDeck(page, 'Deck do backup', 'Standard');
   await createWantlist(page, 'Wantlist do backup');
   await seedTournament(page);
 

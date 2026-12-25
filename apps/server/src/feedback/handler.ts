@@ -1,7 +1,6 @@
 import {
   FEEDBACK_BODY_MAX_BYTES,
   validateFeedback,
-  type FeedbackFieldError,
   type FeedbackReport,
 } from '../../../../packages/core/src/feedback/feedback';
 
@@ -83,11 +82,11 @@ export async function hashOrigin(ip: string, salt: string): Promise<string> {
   return Array.from(new Uint8Array(signature), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function readBody(request: Request): Promise<string | 'too-large'> {
+export async function readBody(request: Request, maxBytes: number): Promise<string | 'too-large'> {
   const declared = Number(request.headers.get('content-length') ?? '0');
-  if (declared > FEEDBACK_BODY_MAX_BYTES) return 'too-large';
+  if (declared > maxBytes) return 'too-large';
   const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.byteLength > FEEDBACK_BODY_MAX_BYTES) return 'too-large';
+  if (bytes.byteLength > maxBytes) return 'too-large';
   return new TextDecoder().decode(bytes);
 }
 
@@ -102,7 +101,7 @@ export async function handleFeedback(
     return json(415, { error: 'unsupported-media-type' });
   }
 
-  const text = await readBody(request);
+  const text = await readBody(request, FEEDBACK_BODY_MAX_BYTES);
   if (text === 'too-large') return json(413, { error: 'too-large' });
   let body: unknown;
   try {
@@ -115,10 +114,7 @@ export async function handleFeedback(
   // Robô: responde como sucesso (não ensina a contornar) e não grava nada.
   if (result.status === 'spam') return json(201, { ok: true });
   if (result.status === 'invalid') {
-    return json(400, {
-      error: 'invalid',
-      fields: result.errors satisfies readonly FeedbackFieldError[],
-    });
+    return json(400, { error: 'invalid', fields: result.errors });
   }
 
   if (!deps.store) return json(503, { error: 'unavailable' });

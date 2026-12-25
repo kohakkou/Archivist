@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   checkName,
   encodeTierlistCode,
+  countTierItems,
   getDefaultEdition,
   tierlistText,
   type TierItem,
@@ -14,7 +15,8 @@ import { Modal } from '../../ui/Modal';
 import { editionImageUrl } from '../catalog-browser/format';
 import type { ImagePreset } from '../export/deck-image';
 import type { ImageFonts, ImageTheme } from '../export/image-kit';
-import { CopyButton, ImageExportView, download, fileBase } from '../export/export-ui';
+import { download, fileBase } from '../export/download';
+import { CopyButton, ImageExportView } from '../export/export-ui';
 import { renderTierlistImage, type TierlistImageInput } from './tierlist-image';
 
 type Tab = 'image' | 'text' | 'code';
@@ -112,10 +114,7 @@ function ImageTab({ tierlist }: { readonly tierlist: Tierlist }) {
     }));
     if (includeUnranked && tierlist.unranked.length > 0)
       rows.push({ label: t.unranked, color: '#9aa4b8', cards: tierlist.unranked.map(card) });
-    const ranked = tierlist.tiers.reduce(
-      (sum, tier) => sum + (tierlist.placements[tier.id]?.length ?? 0),
-      0,
-    );
+    const ranked = countTierItems(tierlist) - tierlist.unranked.length;
     return {
       title: tierlist.name,
       subtitle: t.imageSubtitle(

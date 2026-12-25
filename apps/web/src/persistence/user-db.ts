@@ -44,12 +44,11 @@ export function upgradeUserDb(db: IDBDatabase, oldVersion: number): void {
 
 export interface UserDbOptions {
   readonly factory?: IDBFactory | undefined;
-  readonly name?: string | undefined;
 }
 
 export function createUserDbOpener(options: UserDbOptions = {}): () => Promise<IDBDatabase> {
   return createDatabaseOpener({
-    name: options.name ?? USER_DB_NAME,
+    name: USER_DB_NAME,
     version: USER_DB_VERSION,
     factory: options.factory,
     upgrade: upgradeUserDb,

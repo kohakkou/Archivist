@@ -6,7 +6,6 @@ import {
   changeWantQuantity,
   countWants,
   countWantsOf,
-  getDefaultEdition,
   refreshWantNameSnapshots,
   removeWant,
   assertNameAllowed,
@@ -31,38 +30,35 @@ import {
 } from '@ga-deckbuilder/core';
 import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
-import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { routeHref } from '../../routing';
 import { CardImage } from '../../ui/CardImage';
-import { EditorNameInput } from '../../ui/EditorNameInput';
 import { EntryNoteInput } from '../../ui/EntryNoteInput';
+import { EditorStatePanel } from '../deck-editor/EditorStatePanel';
+import { EditorNameInput } from '../../ui/EditorNameInput';
 import { HistoryButtons, useUndoShortcuts } from '../../ui/HistoryButtons';
 import { useDocumentTitle } from '../../ui/useDocumentTitle';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/useMediaQuery';
-import { CatalogPane } from '../../ui/CatalogPane';
-import { useCatalogCollapsed } from '../../ui/catalog-pane';
+import { EditorPanes, useEditorPanes } from '../../ui/EditorPanes';
 import { CardDetailDialog } from '../catalog-browser/CardDetailDialog';
 import { CatalogBrowser, type DeckAddOptions } from '../catalog-browser/CatalogBrowser';
 import { editionImageUrl, rarityLabel } from '../catalog-browser/format';
 import { SaveIndicator } from '../deck-editor/SaveIndicator';
 import { Modal } from '../../ui/Modal';
-import { AddToBinder, type BinderAddMode } from '../binders/AddToBinder';
-import { describeBinderError, takeFromBinder } from '../binders/binder-actions';
+import { AddToBinder, BINDER_PICK } from '../binders/AddToBinder';
+import { describeBinderError } from '../../i18n/binder-errors';
+import { takeFromBinder } from '../binders/binder-actions';
 import { EditNoticeToast } from '../deck-editor/EditNoticeToast';
 import type { WantAddMode } from './AddToWantlist';
 import { lazyNamed, useOpenedOnce } from '../../ui/lazy';
 import { WantPricePanel, WantPriceTag } from '../prices/WantPricePanel';
 import { useWantlistEditor, type WantlistEditor as Editor } from './useWantlistEditor';
 import { EditModeToggle } from '../../ui/EditModeToggle';
-import { initialEditMode, saveEditMode, type EditMode } from '../../ui/edit-mode';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
-/** Tela de uma wantlist: busca de cartas à esquerda, cartas procuradas à direita. */
 const WantlistExportDialog = lazyNamed(
   () => import('./WantlistExportDialog'),
   'WantlistExportDialog',
 );
-
-const BINDER_PICK: BinderAddMode = { kind: 'pick' };
 
 /** "Já tenho": aviso com o que voltar atrás (a wantlist e o binder juntos). */
 interface ReceivedNotice {
@@ -71,45 +67,25 @@ interface ReceivedNotice {
   readonly undo: () => Promise<void>;
 }
 
+/** Tela de uma wantlist: busca de cartas à esquerda, cartas procuradas à direita. */
 export function WantlistEditor({ id }: { readonly id: WantlistId }) {
   const editor = useWantlistEditor(id);
   const { state } = editor;
   const { m } = useI18n();
   const t = m.wantlistEditor;
   useDocumentTitle(
-    state.phase === 'ready'
-      ? state.wantlist.name
-      : state.phase === 'loading'
-        ? t.opening
-        : t.notFound,
+    state.phase === 'ready' ? state.value.name : state.phase === 'loading' ? t.opening : t.notFound,
   );
 
-  if (state.phase === 'ready') return <EditorView wantlist={state.wantlist} editor={editor} />;
+  if (state.phase === 'ready') return <EditorView wantlist={state.value} editor={editor} />;
 
-  const texts: Record<Exclude<typeof state.phase, 'ready'>, [string, string | null]> = {
-    loading: [t.opening, null],
-    'not-found': [t.notFound, t.notFoundDetail],
-    deleted: [t.deleted, t.deletedDetail],
-    unreadable: [t.unreadable, 'message' in state ? state.message : null],
-    error: [t.openError, 'message' in state ? state.message : null],
-  };
-  const [title, detail] = texts[state.phase];
   return (
-    <section className="panel" aria-busy={state.phase === 'loading'}>
-      <h2>{title}</h2>
-      {detail && <p className="muted">{detail}</p>}
-      {state.phase === 'error' && (
-        <button type="button" className="button" onClick={editor.reload}>
-          {m.common.retry}
-        </button>
-      )}
-      {(state.phase === 'error' || state.phase === 'unreadable') && <ReportProblemButton />}
-      {state.phase !== 'loading' && (
-        <a className="button button--secondary" href={routeHref({ name: 'wantlists' })}>
-          {t.back}
-        </a>
-      )}
-    </section>
+    <EditorStatePanel
+      state={state}
+      texts={t}
+      backHref={routeHref({ name: 'wantlists' })}
+      onRetry={editor.reload}
+    />
   );
 }
 
@@ -122,21 +98,12 @@ function EditorView({
 }) {
   const { data, snapshot } = useCatalogContext();
   const { apply, saveStatus, undo, redo } = editor;
-  const [pane, setPane] = useState<'search' | 'list'>('search');
-  const [catalogCollapsed, setCatalogCollapsed] = useCatalogCollapsed();
   const [exporting, setExporting] = useState(false);
   const exportReady = useOpenedOnce(exporting);
   const [selected, setSelected] = useState<CatalogCard | null>(null);
   // F01: último modo usado (preferência única); wantlist vazia abre em Editar, como o deck novo.
-  const [editMode, setEditMode] = useState<EditMode>(() =>
-    initialEditMode(wantlist.entries.length === 0),
-  );
-  const viewing = editMode === 'view';
-  const changeEditMode = (next: EditMode) => {
-    setEditMode(next);
-    saveEditMode(next);
-    if (next === 'view') setPane('list');
-  };
+  const panes = useEditorPanes(wantlist.entries.length === 0);
+  const { setPane, editMode, changeEditMode, viewing } = panes;
   const [receiving, setReceiving] = useState<{ entry: WantEntry; card: CatalogCard } | null>(null);
   const [received, setReceived] = useState<ReceivedNotice | null>(null);
   const [undoError, setUndoError] = useState<string | null>(null);
@@ -234,14 +201,7 @@ function EditorView({
             })
           }
         />
-        {!readOnly && (
-          <HistoryButtons
-            canUndo={editor.canUndo}
-            canRedo={editor.canRedo}
-            onUndo={undo}
-            onRedo={redo}
-          />
-        )}
+        {!readOnly && <HistoryButtons editor={editor} />}
         <button
           type="button"
           className="button button--secondary"
@@ -249,12 +209,7 @@ function EditorView({
         >
           {m.editor.export}
         </button>
-        <SaveIndicator
-          status={saveStatus}
-          onRetry={editor.retrySave}
-          onReload={editor.reload}
-          onOverwrite={editor.overwrite}
-        />
+        <SaveIndicator editor={editor} />
       </div>
 
       {exportReady && (
@@ -295,54 +250,17 @@ function EditorView({
         onUndo={() => void received?.undo()}
         onDismiss={dismissReceived}
       />
-      {undoError && (
-        <p className="alert alert--error" role="alert">
-          {undoError}
-        </p>
-      )}
+      <ErrorAlert message={undoError} />
 
-      {editor.operationError && (
-        <p className="alert alert--error" role="alert">
-          {editor.operationError}
-        </p>
-      )}
+      <ErrorAlert message={editor.operationError} />
 
-      <div className="editor-tabs" role="tablist" aria-label={m.editor.sections} hidden={viewing}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'search'}
-          className="editor-tab"
-          onClick={() => setPane('search')}
-        >
-          {m.editor.searchTab}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pane === 'list'}
-          className="editor-tab"
-          onClick={() => setPane('list')}
-        >
-          {t.listTab(total)}
-        </button>
-      </div>
-
-      <div
-        className="editor-layout"
-        data-pane={pane === 'list' || viewing ? 'deck' : 'search'}
-        data-mode={editMode}
-        data-catalog={catalogCollapsed ? 'collapsed' : 'open'}
+      <EditorPanes
+        panes={panes}
+        searchTab={m.editor.searchTab}
+        listTab={t.listTab(total)}
+        noCatalog={t.noCatalog}
+        catalog={<CatalogBrowser deck={quickAdd} want={want} compact />}
       >
-        <CatalogPane
-          label={m.editor.searchTab}
-          collapsed={catalogCollapsed}
-          onCollapsedChange={setCatalogCollapsed}
-          hidden={viewing}
-        >
-          {!data && <p className="muted small">{t.noCatalog}</p>}
-          <CatalogBrowser deck={quickAdd} want={want} compact />
-        </CatalogPane>
         <section className="editor-deck" aria-label={t.region(wantlist.name)}>
           {lines.length > 0 && <WantPricePanel wantlist={wantlist} />}
           <div className="deck-toolbar">
@@ -431,7 +349,7 @@ function EditorView({
             </label>
           )}
         </section>
-      </div>
+      </EditorPanes>
 
       {data && (
         <CardDetailDialog
@@ -472,21 +390,14 @@ function WantRow({
   const { m } = useI18n();
   const t = m.wantlistEditor;
   const key = { cardId: entry.cardId, editionId: entry.editionId };
-  const edition = card
-    ? (card.editions.find((e) => e.id === entry.editionId) ?? getDefaultEdition(card))
-    : null;
-  const imageUrl = data ? editionImageUrl(data.imageBaseUrl, edition) : null;
-  const missingEdition =
-    card !== null &&
-    entry.editionId !== null &&
-    !card.editions.some((e) => e.id === entry.editionId);
+  const imageUrl = data ? editionImageUrl(data.imageBaseUrl, line.displayEdition) : null;
 
   return (
     <li className="want-entry">
       <div className="want-entry__image">
         {card ? (
           <button type="button" className="text-button" onClick={() => onOpen(card)}>
-            <CardImage src={imageUrl} alt={t.details(name)} />
+            <CardImage src={imageUrl} alt={m.deckView.details(name)} />
           </button>
         ) : (
           <CardImage src={imageUrl} alt={name} />
@@ -535,7 +446,7 @@ function WantRow({
               >
                 <option value="">{t.anyVersion}</option>
                 {/* Versão que não está no catálogo atual: continua visível e selecionada. */}
-                {entry.editionId && (!card || missingEdition) && (
+                {entry.editionId && line.displayEdition?.id !== entry.editionId && (
                   <option value={entry.editionId}>{line.versionLabel}</option>
                 )}
                 {card?.editions.map((e) => (

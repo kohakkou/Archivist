@@ -43,10 +43,6 @@
   height: 16px;
 }
 
-.card-tile__add:hover {
-  filter: none;
-}
-
 /* Mouse sobre a carta: a lente sobe junto com ela e fica mais nítida. */
 @media (hover: hover) {
   .card-grid__item:hover .card-tile__add,
@@ -80,9 +76,8 @@ button.card-tile__add:focus-visible {
 .card-tile__add--blocked {
   font-size: 0.875rem;
   color: var(--text-muted);
-  border-color: var(--glass-rim);
-  background: color-mix(in srgb, var(--bg) 68%, transparent);
   opacity: 0.75;
+  cursor: help;
 }
 
 /*
@@ -91,9 +86,7 @@ button.card-tile__add:focus-visible {
  */
 .card-tile__count {
   top: 7px;
-  left: auto;
   right: 7px;
-  min-width: 0;
   height: 28px;
   padding: 0 34px 0 10px;
   border-radius: 999px;

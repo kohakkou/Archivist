@@ -1,5 +1,5 @@
 import type { Tierlist } from '@ga-deckbuilder/core';
-import { createHistoryOps, type EditHistory } from '../../lib/edit-history';
+import { createHistoryOps } from '../../lib/edit-history';
 
 /**
  * Desfazer/refazer do editor de tierlist (motor em `lib/edit-history.ts`):
@@ -14,5 +14,3 @@ export const tierlistHistory = createHistoryOps<Tierlist, Edited>([
   'placements',
   'unranked',
 ]);
-
-export type TierlistHistory = EditHistory<Pick<Tierlist, Edited>>;

@@ -11,6 +11,7 @@ import {
   type TcgProduct,
 } from '@ga-deckbuilder/core';
 import type { FrankfurterClient, TcgcsvClient } from '@ga-deckbuilder/prices-api';
+import { describe } from '../catalog/service';
 import webPackage from '../../../web/package.json';
 
 /** User-Agent pedido pelo TCGCSV: `NomeDoApp/versão` (versão do site). */
@@ -76,11 +77,7 @@ export interface BuildPriceSnapshotInput {
   readonly source: PriceSource;
   readonly fx: FxRates | null;
   readonly now: () => Date;
-  /** Padrão: `Bun.hash` (rápido, não criptográfico), como no catálogo. */
-  readonly hash?: (content: string) => string;
 }
-
-const defaultHash = (content: string) => Bun.hash(content).toString(16);
 
 /** Casa as edições do catálogo com os produtos e monta o snapshot servido em `/api/prices`. */
 export function buildPriceSnapshot(input: BuildPriceSnapshotInput): {
@@ -104,7 +101,7 @@ export function buildPriceSnapshot(input: BuildPriceSnapshotInput): {
   };
   const snapshot: PriceSnapshot = {
     schemaVersion: PRICE_SNAPSHOT_SCHEMA_VERSION,
-    version: (input.hash ?? defaultHash)(JSON.stringify(content)),
+    version: Bun.hash(JSON.stringify(content)).toString(16),
     generatedAt: input.now().toISOString(),
     source: { tcgcsvUpdatedAt: source.tcgcsvUpdatedAt, catalogVersion: catalog.version },
     currency: 'USD',
@@ -155,8 +152,4 @@ export function summarizeReport(report: PriceMatchReport, source?: PriceSource):
     lines.push(`AVISO: grupos da tabela ausentes do TCGCSV: ${source.missingGroups.join(', ')}.`);
   }
   return lines;
-}
-
-export function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

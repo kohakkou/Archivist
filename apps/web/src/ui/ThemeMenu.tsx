@@ -12,6 +12,7 @@ import {
   storedTheme,
   type ThemeOption,
 } from './theme';
+import { useDismiss } from './use-dismiss';
 
 /**
  * Menu de tema do cabeçalho: Sistema, Claro, Escuro, Nightframe e Automático
@@ -57,14 +58,7 @@ export function ThemeMenu() {
     };
   }, [option]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  useDismiss(open, setOpen, root);
 
   const label = m.app.themeButton(m.app.themeNames[option]);
 

@@ -139,7 +139,7 @@ linha, rota, versão, idioma e navegador). O tempo de retenção é o do plano d
 `QUALITY.md` §4).
 
 **Validação no servidor (0.14.2):** antes do deploy, aplique a migração
-`20261129000000_server_side_validation.sql` na ordem de `ACCOUNTS.md` §10.4 (diagnóstico antes,
+`20261129000000_server_side_validation.sql` na ordem de `ACCOUNTS.md` §10.4 (com a
 verificação depois). A CSP do build usa `VITE_SUPABASE_URL` (já configurada na Vercel) para
 restringir `connect-src` ao host exato do projeto.
 

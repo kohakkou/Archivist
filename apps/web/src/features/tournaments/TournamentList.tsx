@@ -28,6 +28,7 @@ import { ChampionTile } from './ChampionTile';
 import { TournamentExportDialog } from './TournamentExportDialog';
 import { TournamentStatsPanel } from './TournamentStats';
 import { useTournamentList } from './useTournamentList';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /** Lista de torneios (spec 09 §6): mais recentes primeiro, busca e estatísticas gerais. */
 export function TournamentList() {
@@ -84,7 +85,7 @@ export function TournamentList() {
                 className="button button--secondary"
                 onClick={() => setExporting(true)}
               >
-                {t.exportButton}
+                {m.editor.export}
               </button>
             )}
             {/* No celular vira o botão flutuante "+" (styles/tournaments.css). */}
@@ -111,11 +112,7 @@ export function TournamentList() {
         {signedIn ? t.introSynced : t.intro} {t.privateNote}
       </p>
 
-      {actionError && (
-        <p className="alert alert--error" role="alert">
-          {actionError}
-        </p>
-      )}
+      <ErrorAlert message={actionError} />
       {phase === 'loading' && <p className="muted">{t.loading}</p>}
       {phase === 'error' && (
         <div className="alert alert--error" role="alert">
@@ -186,7 +183,7 @@ export function TournamentList() {
                     className="button button--ghost button--danger-text"
                     onClick={() => askDelete(record.id, t.unreadable)}
                   >
-                    {t.delete}
+                    {m.common.delete}
                   </button>
                 </div>
               </li>
@@ -200,7 +197,7 @@ export function TournamentList() {
           onClose={() => setExporting(false)}
         />
       )}
-      <Modal open={creating} title={t.createTitle} onClose={() => setCreating(false)}>
+      <Modal open={creating} title={t.newTournament} onClose={() => setCreating(false)}>
         {creating && <CreateForm onCancel={() => setCreating(false)} />}
       </Modal>
     </section>
@@ -269,14 +266,14 @@ function TournamentCard(props: {
       <div className="tournament-card__menu">
         <MoreMenu label={t.moreActions} text={m.editor.more}>
           <button type="button" className="more-menu__item" onClick={props.onDuplicate}>
-            {t.duplicate}
+            {m.deckList.duplicate}
           </button>
           <button
             type="button"
             className="more-menu__item more-menu__item--danger"
             onClick={props.onDelete}
           >
-            {t.delete}
+            {m.common.delete}
           </button>
         </MoreMenu>
       </div>
@@ -343,11 +340,7 @@ function CreateForm({ onCancel }: { readonly onCancel: () => void }) {
           ))}
         </select>
       </label>
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={onCancel}>
           {m.common.cancel}

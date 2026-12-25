@@ -55,10 +55,6 @@
   border-top: 1px solid var(--border);
 }
 
-.save-indicator {
-  flex: 0 1 auto;
-}
-
 /* Um problema ao salvar (texto longo) ocupa linha própria. */
 .save-indicator:has(.save-indicator__problem) {
   flex: 1 1 100%;
@@ -69,7 +65,6 @@
 .button--icon {
   display: inline-grid;
   place-items: center;
-  padding: 0;
   width: var(--control-h);
 }
 
@@ -89,8 +84,6 @@
 }
 
 .more-menu__toggle {
-  display: inline-flex;
-  align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-3);
 }
@@ -154,9 +147,6 @@
 
   /* Só a seta: um botão quadrado, com a seta no centro e na altura do título. */
   .editor-header__back {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     width: 36px;
     height: 36px;
     padding: 0;
@@ -325,10 +315,6 @@
 }
 
 @media (min-width: 960px) {
-  .save-indicator {
-    flex: 0 1 auto;
-  }
-
   .editor-tabs {
     display: none;
   }
@@ -456,9 +442,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: var(--space-4);
   min-width: 0;
 }
@@ -497,7 +481,6 @@
   padding: 4px;
   border-radius: 50%;
   color: var(--text-muted);
-  cursor: help;
 }
 
 .deck-toolbar__help .points-tip__button:hover,
@@ -524,20 +507,12 @@
 
 /* Grupo de opções só com ícones (Imagens / Lista). */
 .segmented--icons .segmented__item {
-  display: inline-flex;
-  align-items: center;
   padding: 4px 8px;
 }
 
 .segmented--icons svg {
   width: 18px;
   height: 18px;
-}
-
-.deck-toolbar__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
 .deck-toolbar .segmented {
@@ -602,6 +577,7 @@
 }
 
 .deck-tile__image {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -616,10 +592,6 @@ div.deck-tile__image {
 }
 
 /* Enquanto a imagem carrega, o nome da carta aparece no espaço reservado (o deck não parece vazio). */
-.deck-tile__image {
-  position: relative;
-}
-
 .deck-tile__loading-name {
   display: none;
   position: absolute;
@@ -801,17 +773,6 @@ div.deck-tile__image {
   max-width: none;
 }
 
-.card-tile__add--blocked {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-2);
-  color: var(--text-muted);
-  border-color: var(--border);
-  cursor: help;
-  font-size: 1.25rem;
-}
-
 .deck-zone__title {
   display: flex;
   justify-content: space-between;
@@ -851,8 +812,6 @@ div.deck-tile__image {
 }
 
 .list-organization__toggle {
-  display: inline-flex;
-  align-items: center;
   gap: var(--space-1);
   min-height: 36px;
   padding: 4px 12px;

@@ -10,97 +10,87 @@ import type { Tournament } from '../domain/tournament';
 import { parseStoredTournament, type TournamentRepository } from '../domain/tournament-repository';
 import type { Binder } from '../domain/binder';
 import { parseStoredBinder, type BinderRepository } from '../domain/binder-repository';
-import type { SyncChange, SyncCollection } from './sync';
+import type { LocalSyncRecord, SyncChange, SyncCollection, SyncKind, SyncValue } from './sync';
 
-/** Decks locais vistos pela sincronização (usa o mesmo repositório da interface). */
-export function deckSyncCollection(
-  repo: DeckRepository,
-  changed: (change: SyncChange) => void = () => undefined,
-): SyncCollection<Deck> {
+type Changed = (change: SyncChange) => void;
+
+interface Repository<T, R> {
+  list(): Promise<readonly R[]>;
+  get(id: string): Promise<R | null>;
+  save(value: T, expectedRevision: number | null): Promise<T>;
+  delete(id: string): Promise<void>;
+}
+
+/** O que os cinco tipos têm em comum: `read` separa o registro válido do ilegível. */
+function syncCollection<T extends SyncValue, R>(
+  kind: SyncKind,
+  repo: Repository<T, R>,
+  read: (record: R) => LocalSyncRecord<T>,
+  parse: (data: unknown) => T | null,
+  changed: Changed = () => undefined,
+): SyncCollection<T> {
   return {
-    kind: 'deck',
-    async list() {
-      return (await repo.list()).map((record) =>
-        record.kind === 'deck'
-          ? { ok: true as const, value: record.deck }
-          : { ok: false as const, id: record.id },
-      );
-    },
-    save: (deck, expectedRevision) => repo.save(deck, expectedRevision),
+    kind,
+    list: async () => (await repo.list()).map(read),
+    save: (value, expectedRevision) => repo.save(value, expectedRevision),
     async delete(id, expectedRevision) {
-      const current = await repo.get(id);
-      if (current?.kind !== 'deck' || current.deck.revision !== expectedRevision) return false;
+      const record = await repo.get(id);
+      const current = record && read(record);
+      if (!current?.ok || current.value.revision !== expectedRevision) return false;
       await repo.delete(id);
       return true;
     },
-    parse(data) {
+    parse,
+    changed,
+  };
+}
+
+/** Decks locais vistos pela sincronização (usa o mesmo repositório da interface). */
+export function deckSyncCollection(repo: DeckRepository, changed?: Changed): SyncCollection<Deck> {
+  return syncCollection(
+    'deck',
+    repo,
+    (r) => (r.kind === 'deck' ? { ok: true, value: r.deck } : { ok: false, id: r.id }),
+    (data) => {
       const result = parseStoredDeck(data);
       return result.ok ? result.deck : null;
     },
     changed,
-  };
+  );
 }
 
 /** Wantlists locais vistas pela sincronização. */
 export function wantlistSyncCollection(
   repo: WantlistRepository,
-  changed: (change: SyncChange) => void = () => undefined,
+  changed?: Changed,
 ): SyncCollection<Wantlist> {
-  return {
-    kind: 'wantlist',
-    async list() {
-      return (await repo.list()).map((record) =>
-        record.kind === 'wantlist'
-          ? { ok: true as const, value: record.wantlist }
-          : { ok: false as const, id: record.id },
-      );
-    },
-    save: (wantlist, expectedRevision) => repo.save(wantlist, expectedRevision),
-    async delete(id, expectedRevision) {
-      const current = await repo.get(id);
-      if (current?.kind !== 'wantlist' || current.wantlist.revision !== expectedRevision) {
-        return false;
-      }
-      await repo.delete(id);
-      return true;
-    },
-    parse(data) {
+  return syncCollection(
+    'wantlist',
+    repo,
+    (r) => (r.kind === 'wantlist' ? { ok: true, value: r.wantlist } : { ok: false, id: r.id }),
+    (data) => {
       const result = parseStoredWantlist(data);
       return result.ok ? result.wantlist : null;
     },
     changed,
-  };
+  );
 }
 
 /** Tierlists locais vistas pela sincronização. */
 export function tierlistSyncCollection(
   repo: TierlistRepository,
-  changed: (change: SyncChange) => void = () => undefined,
+  changed?: Changed,
 ): SyncCollection<Tierlist> {
-  return {
-    kind: 'tierlist',
-    async list() {
-      return (await repo.list()).map((record) =>
-        record.kind === 'tierlist'
-          ? { ok: true as const, value: record.tierlist }
-          : { ok: false as const, id: record.id },
-      );
-    },
-    save: (tierlist, expectedRevision) => repo.save(tierlist, expectedRevision),
-    async delete(id, expectedRevision) {
-      const current = await repo.get(id);
-      if (current?.kind !== 'tierlist' || current.tierlist.revision !== expectedRevision) {
-        return false;
-      }
-      await repo.delete(id);
-      return true;
-    },
-    parse(data) {
+  return syncCollection(
+    'tierlist',
+    repo,
+    (r) => (r.kind === 'tierlist' ? { ok: true, value: r.tierlist } : { ok: false, id: r.id }),
+    (data) => {
       const result = parseStoredTierlist(data);
       return result.ok ? result.tierlist : null;
     },
     changed,
-  };
+  );
 }
 
 /**
@@ -109,61 +99,33 @@ export function tierlistSyncCollection(
  */
 export function tournamentSyncCollection(
   repo: TournamentRepository,
-  changed: (change: SyncChange) => void = () => undefined,
+  changed?: Changed,
 ): SyncCollection<Tournament> {
-  return {
-    kind: 'tournament',
-    async list() {
-      return (await repo.list()).map((record) =>
-        record.kind === 'tournament'
-          ? { ok: true as const, value: record.tournament }
-          : { ok: false as const, id: record.id },
-      );
-    },
-    save: (tournament, expectedRevision) => repo.save(tournament, expectedRevision),
-    async delete(id, expectedRevision) {
-      const current = await repo.get(id);
-      if (current?.kind !== 'tournament' || current.tournament.revision !== expectedRevision) {
-        return false;
-      }
-      await repo.delete(id);
-      return true;
-    },
-    parse(data) {
+  return syncCollection(
+    'tournament',
+    repo,
+    (r) => (r.kind === 'tournament' ? { ok: true, value: r.tournament } : { ok: false, id: r.id }),
+    (data) => {
       const result = parseStoredTournament(data);
       return result.ok ? result.tournament : null;
     },
     changed,
-  };
+  );
 }
 
 /** Binders locais vistos pela sincronização (spec 12; sem arquivos externos). */
 export function binderSyncCollection(
   repo: BinderRepository,
-  changed: (change: SyncChange) => void = () => undefined,
+  changed?: Changed,
 ): SyncCollection<Binder> {
-  return {
-    kind: 'binder',
-    async list() {
-      return (await repo.list()).map((record) =>
-        record.kind === 'binder'
-          ? { ok: true as const, value: record.binder }
-          : { ok: false as const, id: record.id },
-      );
-    },
-    save: (binder, expectedRevision) => repo.save(binder, expectedRevision),
-    async delete(id, expectedRevision) {
-      const current = await repo.get(id);
-      if (current?.kind !== 'binder' || current.binder.revision !== expectedRevision) {
-        return false;
-      }
-      await repo.delete(id);
-      return true;
-    },
-    parse(data) {
+  return syncCollection(
+    'binder',
+    repo,
+    (r) => (r.kind === 'binder' ? { ok: true, value: r.binder } : { ok: false, id: r.id }),
+    (data) => {
       const result = parseStoredBinder(data);
       return result.ok ? result.binder : null;
     },
     changed,
-  };
+  );
 }

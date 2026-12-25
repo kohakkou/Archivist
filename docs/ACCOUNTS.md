@@ -406,15 +406,13 @@ fica numa cópia local (como em todo conflito) e não se cria outra cópia a cad
 
 ### 10.4 Aplicação (ordem)
 
-1. **Antes:** rode no SQL Editor `supabase/checks/20261129_server_side_validation_diagnostic.sql`.
-   É só leitura (funções temporárias em `pg_temp`) e mostra quantos registros, contas, links e
-   imagens existentes ficariam fora das regras novas. Nada existente é apagado nem reescrito pela
-   migração; decida o que fazer com o que aparecer antes de aplicar.
+1. Nada existente é apagado nem reescrito pela migração. (O diagnóstico de antes da migração está no
+   histórico do git, commit `150a23c`.)
 2. Rode `supabase/migrations/20261129000000_server_side_validation.sql`.
 3. **Depois:** rode `supabase/checks/20261129_server_side_validation_tests.sql`. Cada caso grava
    como uma conta real com a role `authenticated` e é sempre desfeito; o resultado é uma tabela
    com "ok"/"FALHOU" por caso (deck, wantlist, tierlist e torneio reais aceitos; quantidade 1e15,
-   100 mil entradas, `cardId` inválido, zona desconhecida, `id` divergente, ~5 MB repetitivos,
+   501 entradas numa zona, `cardId` inválido, zona desconhecida, `id` divergente, ~5 MB repetitivos,
    campo desconhecido, links com código ou imagem de outra conta, envio de imagem sem link,
    recusados).
 4. Faça o deploy da 0.14.2. Versões anteriores do app veem uma recusa como erro de servidor e

@@ -28,7 +28,7 @@ describe('esquema do torneio', () => {
   it('lê o que grava (ida e volta)', () => {
     const t = sample();
     const parsed = parseStoredTournament(JSON.parse(JSON.stringify(t)));
-    expect(parsed).toEqual({ ok: true, tournament: t, migrated: false });
+    expect(parsed).toEqual({ ok: true, tournament: t });
   });
 
   it('campos opcionais ausentes viram vazios', () => {
@@ -59,7 +59,6 @@ describe('esquema do torneio', () => {
     delete raw.finished;
     const parsed = parseStoredTournament(raw);
     expect(parsed.ok && parsed.tournament.finished).toBe(false);
-    expect(parsed.ok && parsed.migrated).toBe(true);
     expect(parsed.ok && parsed.tournament.schemaVersion).toBe(2);
   });
 

@@ -65,11 +65,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: var(--space-4);
-  box-shadow: var(--shadow-1);
 }
 
 @media (min-width: 960px) {
@@ -142,8 +139,6 @@
   gap: var(--space-2);
   padding: var(--space-6) var(--space-4);
   border: 1px dashed var(--accent-line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
 }
 
 .welcome p {
@@ -280,11 +275,6 @@
     box-shadow 0.135s ease;
 }
 
-/* Espaço reservado enquanto a imagem não carrega: brilho estático, sem animação. */
-.card-image--pending {
-  background: linear-gradient(160deg, var(--surface-2), var(--surface-3));
-}
-
 .card-image--missing {
   display: flex;
   flex-direction: column;
@@ -324,10 +314,6 @@
   opacity: 0.35;
   animation: rule-ink 1.6s ease-in-out infinite;
   animation-delay: calc(var(--line) * 140ms);
-}
-
-.ruled-loading span:nth-child(odd) {
-  width: 100%;
 }
 
 .ruled-loading span:nth-child(even) {

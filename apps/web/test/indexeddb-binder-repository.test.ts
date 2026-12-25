@@ -17,14 +17,15 @@ import { IndexedDbDeckRepository } from '../src/persistence/indexeddb-deck-repos
 import { IndexedDbTierlistRepository } from '../src/persistence/indexeddb-tierlist-repository';
 import { IndexedDbTournamentRepository } from '../src/persistence/indexeddb-tournament-repository';
 import { IndexedDbWantlistRepository } from '../src/persistence/indexeddb-wantlist-repository';
+import { IndexedDbSyncBaseStore } from '../src/persistence/sync-base-store';
 import { TournamentPhotoStore } from '../src/persistence/tournament-photo-store';
 import {
   SYNC_BASES_STORE,
   TOURNAMENT_PHOTOS_STORE,
-  USER_DB_NAME,
   USER_DB_VERSION,
   createUserDbOpener,
 } from '../src/persistence/user-db';
+import { seedUserDb } from './seed-user-db';
 
 const NOW = '2026-12-03T00:00:00.000Z';
 // Ids reais (Spirit of Fire, DOA Alter #001; packages/core/test/fixtures/catalog-cards.json).
@@ -57,11 +58,11 @@ describe('IndexedDbBinderRepository', () => {
 });
 
 /** Banco como a versão 5 do app o deixava, com um registro de cada tipo. */
-async function seedV5(factory: IDBFactory, records: Record<string, unknown>): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const request = factory.open(USER_DB_NAME, 5);
-    request.onupgradeneeded = () => {
-      const db = request.result;
+const seedV5 = (factory: IDBFactory, records: Record<string, unknown>) =>
+  seedUserDb(
+    factory,
+    5,
+    (db) => {
       for (const store of ['decks', 'wantlists', 'tierlists', 'tournaments'])
         db.createObjectStore(store, { keyPath: 'id' });
       db.createObjectStore(SYNC_BASES_STORE, { keyPath: ['userId', 'kind', 'id'] }).createIndex(
@@ -69,21 +70,9 @@ async function seedV5(factory: IDBFactory, records: Record<string, unknown>): Pr
         'userId',
       );
       db.createObjectStore(TOURNAMENT_PHOTOS_STORE, { keyPath: 'photoId' });
-    };
-    request.onsuccess = () => {
-      const db = request.result;
-      const stores = Object.keys(records);
-      const tx = db.transaction(stores, 'readwrite');
-      for (const store of stores) tx.objectStore(store).put(records[store]);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => reject(tx.error);
-    };
-    request.onerror = () => reject(request.error);
-  });
-}
+    },
+    records,
+  );
 
 describe('atualização do banco do usuário (v5 → v6)', () => {
   it('cria o store de binders e preserva decks, wantlists, tierlists, torneios, fotos e bases', async () => {
@@ -154,11 +143,6 @@ describe('atualização do banco do usuário (v5 → v6)', () => {
 
     const db = await open();
     expect(db.version).toBe(USER_DB_VERSION);
-    expect(USER_DB_VERSION).toBe(6);
-    const kept = await new Promise((resolve) => {
-      const request = db.transaction(SYNC_BASES_STORE).objectStore(SYNC_BASES_STORE).getAll();
-      request.onsuccess = () => resolve(request.result);
-    });
-    expect(kept).toEqual([syncBase]);
+    expect<unknown>(await new IndexedDbSyncBaseStore(open).list('u1')).toEqual([syncBase]);
   });
 });

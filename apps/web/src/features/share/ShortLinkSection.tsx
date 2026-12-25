@@ -17,6 +17,7 @@ import { InlineConfirm } from '../../ui/InlineConfirm';
 import type { DeckImageInput } from '../export/deck-image';
 import { CopyButton } from '../export/copy-button';
 import { track } from '../../usage/usage';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type EmbedTab = 'html' | 'markdown' | 'bbcode';
 
@@ -243,7 +244,7 @@ export function ShortLinkSection({
       </h3>
       {link === 'loading' ? (
         <p className="muted small" role="status">
-          {t.loading}
+          {m.common.loading}
         </p>
       ) : link === 'failed' ? (
         <div className="alert alert--error small" role="alert">
@@ -318,11 +319,7 @@ export function ShortLinkSection({
           {notice}
         </p>
       )}
-      {error && (
-        <p className="alert alert--error small" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} small />
       {snippets && (
         <details className="short-link__more">
           <summary>{t.embedTitle}</summary>

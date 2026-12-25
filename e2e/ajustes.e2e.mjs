@@ -7,10 +7,17 @@ import {
   BASE,
   SHOTS,
   collectErrors,
+  createDeck,
   createReport,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
+  noOverflow,
+  openCard,
+  phone,
+  readStored,
+  searchCard,
   waitFor,
+  writeStored,
   zoneCount,
 } from './lib.mjs';
 
@@ -28,16 +35,6 @@ const SIDEBOARD_20 = ORACLE.cases.find((c) => c.id === 'standard-sideboard-16-po
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
-
-async function importDeck(page, text, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(text);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 const sideboardTitle = (page) =>
   page.locator('.deck-zone', { has: page.locator('#zone-sideboard') }).locator('.deck-zone__title');
@@ -91,11 +88,7 @@ const sideboardTitle = (page) =>
 }
 
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-  });
+  const ctx = await browser.newContext(phone(390, 844));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'F05 celular');
   await importDeck(page, SIDEBOARD_20, 'F05 celular');
@@ -117,30 +110,6 @@ const sideboardTitle = (page) =>
 }
 
 // ---------- F06: menu "Adicionar em…" no detalhe da carta ----------
-const gridItem = (page, name) =>
-  page
-    .locator('.card-grid__item')
-    .filter({ has: page.locator('.card-tile__name', { hasText: new RegExp(`^${name}$`) }) });
-
-async function openCard(page, name) {
-  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill(name);
-  await gridItem(page, name).first().waitFor({ timeout: 30000 });
-  await gridItem(page, name).first().locator('.card-tile').click();
-  const dialog = page.locator('dialog.card-dialog[open]');
-  await dialog.waitFor();
-  return dialog;
-}
-
-async function createDeck(page, name, formatLabel) {
-  await page.goto(`${BASE}#/decks`);
-  await page.getByRole('button', { name: 'Novo deck' }).first().click();
-  const modal = page.locator('dialog.modal[open]');
-  await modal.getByLabel('Nome').fill(name);
-  await modal.getByRole('radio', { name: formatLabel }).check();
-  await modal.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-  await page.locator('.card-grid').waitFor({ timeout: 30000 });
-}
 
 const focusedText = (page) => page.evaluate(() => document.activeElement?.textContent ?? '');
 
@@ -149,6 +118,7 @@ const focusedText = (page) => page.evaluate(() => document.activeElement?.textCo
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'F06 desktop');
   await createDeck(page, 'F06 menu', 'Standard');
+  await page.locator('.card-grid').waitFor({ timeout: 30000 });
 
   let dialog = await openCard(page, 'Creative Tinder');
   const toggle = dialog.getByRole('button', { name: 'Adicionar em…' });
@@ -221,6 +191,7 @@ const focusedText = (page) => page.evaluate(() => document.activeElement?.textCo
 
   // Pantheon: sem sideboard.
   await createDeck(page, 'F06 pantheon', 'Pantheon');
+  await page.locator('.card-grid').waitFor({ timeout: 30000 });
   dialog = await openCard(page, 'Creative Tinder');
   await dialog.getByRole('button', { name: 'Adicionar em…' }).click();
   const pantheonItem = dialog.getByRole('menuitem', { name: /^Sideboard/ });
@@ -233,11 +204,7 @@ const focusedText = (page) => page.evaluate(() => document.activeElement?.textCo
   await page.keyboard.press('Escape');
 
   // Wantlist: o menu não aparece.
-  await page.goto(`${BASE}#/wants`);
-  await page.getByRole('button', { name: 'Nova wantlist' }).first().click();
-  await page.locator('dialog.modal[open]').getByLabel('Nome').fill('F06 wants');
-  await page.getByRole('button', { name: 'Criar wantlist' }).click();
-  await page.locator('.card-grid').waitFor({ timeout: 30000 });
+  await createWantlist(page, 'F06 wants');
   dialog = await openCard(page, 'Creative Tinder');
   ok(
     'F06: wantlist sem o menu "Adicionar em…"',
@@ -261,16 +228,14 @@ const storedMode = (page) => page.evaluate(() => localStorage.getItem('ga-deckbu
   await page.evaluate(() => localStorage.setItem('ga-deckbuilder:edit-mode', 'view'));
 
   await createDeck(page, 'F01 modos', 'Standard');
+
+  await page.locator('.card-grid').waitFor({ timeout: 30000 });
   ok(
     'F01: deck novo abre em Editar (mesmo com Visualizar salvo)',
     await isChecked(modeRadio(page, 'Editar')),
   );
   ok('F01: Editar mostra o catálogo', await page.locator('.editor-catalog').isVisible());
-  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill('Creative Tinder');
-  await page
-    .getByRole('button', { name: 'Adicionar Creative Tinder em Main Deck', exact: true })
-    .first()
-    .click();
+  await quickAdd(page, 'Creative Tinder', 'Main Deck');
   await page.waitForTimeout(300);
 
   await modeRadio(page, 'Visualizar').click();
@@ -335,17 +300,9 @@ const storedMode = (page) => page.evaluate(() => localStorage.getItem('ga-deckbu
 
   // Wantlist: mesma preferência.
   await modeRadio(page, 'Visualizar').click();
-  await page.goto(`${BASE}#/wants`);
-  await page.getByRole('button', { name: 'Nova wantlist' }).first().click();
-  await page.locator('dialog.modal[open]').getByLabel('Nome').fill('F01 wants');
-  await page.getByRole('button', { name: 'Criar wantlist' }).click();
-  await page.locator('.card-grid').waitFor({ timeout: 30000 });
+  await createWantlist(page, 'F01 wants');
   ok('F01: wantlist nova (vazia) abre em Editar', await isChecked(modeRadio(page, 'Editar')));
-  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill('Creative Tinder');
-  await page
-    .getByRole('button', { name: 'Adicionar Creative Tinder em F01 wants', exact: true })
-    .first()
-    .click();
+  await quickAdd(page, 'Creative Tinder', 'F01 wants');
   await page.locator('.want-entry').first().waitFor();
   await modeRadio(page, 'Visualizar').click();
   ok(
@@ -380,11 +337,7 @@ const storedMode = (page) => page.evaluate(() => localStorage.getItem('ga-deckbu
 }
 
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-  });
+  const ctx = await browser.newContext(phone(390, 844));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'F01 celular');
   await importDeck(page, SIDEBOARD_20, 'F01 celular');
@@ -393,12 +346,7 @@ const storedMode = (page) => page.evaluate(() => localStorage.getItem('ga-deckbu
   await modeRadio(page, 'Visualizar').tap();
   ok('F01 celular: abas Buscar/Deck escondidas', !(await page.locator('.editor-tabs').isVisible()));
   ok('F01 celular: deck visível', await page.locator('.editor-deck').isVisible());
-  const overflow = await horizontalOverflow(page);
-  ok(
-    'F01 celular: sem rolagem horizontal',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, 'F01 celular: sem rolagem horizontal');
   await page.screenshot({ path: `${SHOTS}ajustes-f01-celular.png`, fullPage: false });
   await modeRadio(page, 'Editar').tap();
   ok('F01 celular: Editar volta com as abas', await page.locator('.editor-tabs').isVisible());
@@ -429,8 +377,7 @@ async function createWantlist(page, name) {
 }
 
 async function quickAdd(page, card, wantlist) {
-  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill(card);
-  await gridItem(page, card).first().waitFor({ timeout: 30000 });
+  await searchCard(page, card);
   await page
     .getByRole('button', { name: `Adicionar ${card} em ${wantlist}`, exact: true })
     .first()
@@ -485,33 +432,15 @@ async function quickAdd(page, card, wantlist) {
   // Registro gravado antes do F04 (mesmo esquema 1), com uma carta que saiu do catálogo.
   await page.waitForTimeout(800);
   const id = decodeURIComponent(new URL(page.url()).hash.split('/')[2] ?? '');
-  await page.evaluate(async (wantlistId) => {
-    const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('ga-deckbuilder-user');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const store = (mode) => db.transaction('wantlists', mode).objectStore('wantlists');
-    const record = await new Promise((resolve) => {
-      const get = store('readonly').get(wantlistId);
-      get.onsuccess = () => resolve(get.result);
-    });
-    const entries = [
-      ...record.entries,
-      {
-        cardId: 'sumiu12345',
-        editionId: null,
-        quantity: 2,
-        nameSnapshot: 'Carta Removida',
-        note: '',
-      },
-    ];
-    await new Promise((resolve) => {
-      const put = store('readwrite').put({ ...record, entries });
-      put.onsuccess = () => resolve(null);
-    });
-    db.close();
-  }, id);
+  const record = await readStored(page, 'wantlists', id);
+  record.entries.push({
+    cardId: 'sumiu12345',
+    editionId: null,
+    quantity: 2,
+    nameSnapshot: 'Carta Removida',
+    note: '',
+  });
+  await writeStored(page, 'wantlists', record);
   await page.reload();
   await page.locator('.want-entry').first().waitFor();
   const removed = page.locator('.want-entry', { hasText: 'Carta Removida' });
@@ -544,11 +473,7 @@ async function quickAdd(page, card, wantlist) {
 }
 
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-  });
+  const ctx = await browser.newContext(phone(390, 844));
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'F04 celular');
   await createWantlist(page, 'F04 celular');
@@ -561,12 +486,7 @@ async function quickAdd(page, card, wantlist) {
     (await sectionOf(page, 'Material Deck').isVisible()) &&
       (await sectionOf(page, 'Main Deck').isVisible()),
   );
-  const overflow = await horizontalOverflow(page);
-  ok(
-    'F04 celular: sem rolagem horizontal (aviso longo quebra linha)',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, 'F04 celular: sem rolagem horizontal (aviso longo quebra linha)');
   await page.locator('.want-section').last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}ajustes-f04-celular.png` });
   ok('F04 celular: sem erros no console', errors.length === 0, errors.join(' | '));
@@ -581,16 +501,13 @@ async function quickAdd(page, card, wantlist) {
   await page.goto(BASE);
   await page.evaluate(() => localStorage.removeItem('ga-deckbuilder:catalog-collapsed'));
   await createDeck(page, 'Catálogo recolhível', 'Standard');
+  await page.locator('.card-grid').waitFor({ timeout: 30000 });
 
   const toggle = page.locator('.catalog-collapse');
   const search = page.getByRole('searchbox', { name: 'Buscar cartas' });
   const deckWidth = () =>
     page.evaluate(() => document.querySelector('.editor-deck').getBoundingClientRect().width);
-  await search.fill('Creative Tinder');
-  await page
-    .getByRole('button', { name: 'Adicionar Creative Tinder em Main Deck', exact: true })
-    .first()
-    .click();
+  await quickAdd(page, 'Creative Tinder', 'Main Deck');
   await page.waitForTimeout(300);
 
   ok(
@@ -678,6 +595,7 @@ async function quickAdd(page, card, wantlist) {
   await page.goto(BASE);
   await page.evaluate(() => localStorage.setItem('ga-deckbuilder:catalog-collapsed', 'collapsed'));
   await createDeck(page, 'Catálogo recolhível celular', 'Standard');
+  await page.locator('.card-grid').waitFor({ timeout: 30000 });
   ok(
     'Recolher celular: sem botão; a aba de busca mostra o catálogo mesmo com a escolha salva',
     !(await page.locator('.catalog-collapse').isVisible()) &&

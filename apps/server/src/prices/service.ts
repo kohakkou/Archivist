@@ -6,9 +6,9 @@ import {
   type PriceMeta,
   type PriceSnapshot,
 } from '@ga-deckbuilder/core';
-import type { EncodedSnapshot, Logger } from '../catalog/service';
+import { describe, type EncodedSnapshot, type Logger } from '../catalog/service';
 import type { SnapshotStore } from '../catalog/store';
-import { buildPriceSnapshot, describe, summarizeReport, type PriceSource } from './sync';
+import { buildPriceSnapshot, fetchFx, summarizeReport, type PriceSource } from './sync';
 
 export interface PriceServiceOptions {
   /** `false` (`PRICES_ENABLED=false`): nada é baixado e as rotas respondem 503. */
@@ -18,7 +18,7 @@ export interface PriceServiceOptions {
   readonly fetchSource: () => Promise<PriceSource>;
   /** `last-updated.txt` do TCGCSV: só baixa tudo de novo se ele mudou. */
   readonly fetchLastUpdated: () => Promise<string>;
-  readonly fetchFx: () => Promise<FxRates | null>;
+  readonly fetchFx: () => Promise<FxRates>;
   readonly store: SnapshotStore<PriceSnapshot>;
   readonly saveReport?: (report: PriceMatchReport) => Promise<void>;
   /** Intervalo entre verificações e idade a partir da qual o snapshot é velho. */
@@ -167,12 +167,9 @@ export class PriceService {
   private async sync(catalog: CatalogSnapshot): Promise<void> {
     const started = this.options.now().getTime();
     const source = await this.options.fetchSource();
-    let fx: FxRates | null = null;
-    try {
-      fx = await this.options.fetchFx();
-    } catch (error) {
-      this.options.logger.warn(`Câmbio indisponível, preços só em USD: ${describe(error)}`);
-    }
+    const fx = await fetchFx({ getUsdRates: this.options.fetchFx }, (message) =>
+      this.options.logger.warn(message),
+    );
     this.source = source;
     this.fx = fx;
     const seconds = ((this.options.now().getTime() - started) / 1000).toFixed(1);

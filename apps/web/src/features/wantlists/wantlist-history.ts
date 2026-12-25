@@ -1,5 +1,5 @@
 import type { Wantlist } from '@ga-deckbuilder/core';
-import { createHistoryOps, type EditHistory } from '../../lib/edit-history';
+import { createHistoryOps } from '../../lib/edit-history';
 
 /**
  * Desfazer/refazer do editor de wantlist (motor em `lib/edit-history.ts`):
@@ -10,5 +10,3 @@ export const wantlistHistory = createHistoryOps<Wantlist, 'name' | 'entries' | '
   'entries',
   'notes',
 ]);
-
-export type WantlistHistory = EditHistory<Pick<Wantlist, 'name' | 'entries' | 'notes'>>;

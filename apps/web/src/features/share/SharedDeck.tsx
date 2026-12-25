@@ -28,6 +28,7 @@ import { useFormatOptions } from '../decks/formats';
 import { lazyNamed, useOpenedOnce } from '../../ui/lazy';
 import { CopyButton } from '../export/copy-button';
 import { shareUrl } from './share-link';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /** Sem escolhas manuais: no código, cada carta já vem pelo id oficial. */
 const NO_CHOICES = new Map<number, null>();
@@ -38,13 +39,13 @@ export type Shared =
   | { readonly kind: 'ok'; readonly deck: Deck; readonly skipped: number }
   | { readonly kind: 'invalid' };
 
+const ExportDialog = lazyNamed(() => import('../export/ExportDialog'), 'ExportDialog');
+
 /**
  * Deck de um código de compartilhamento, montado com o catálogo (`null`
  * enquanto o catálogo carrega). Usado pela tela do deck compartilhado e pela
  * impressão de proxies de um deck compartilhado.
  */
-const ExportDialog = lazyNamed(() => import('../export/ExportDialog'), 'ExportDialog');
-
 export function useSharedDeck(code: string): Shared | null {
   const { data } = useCatalogContext();
   const { m, locale } = useI18n();
@@ -92,7 +93,7 @@ export function SharedDeck({ code }: { readonly code: string }) {
     if (phase === 'error') return <CatalogUnavailable />;
     return (
       <p className="muted" role="status">
-        {t.loading}
+        {m.importer.catalogLoading}
       </p>
     );
   }
@@ -151,7 +152,7 @@ function SharedDeckView({ deck, skipped }: { readonly deck: Deck; readonly skipp
         </div>
         <div className="shared-deck__actions">
           <button type="button" className="button" disabled={saving} onClick={() => void save()}>
-            {saving ? t.saving : t.save}
+            {saving ? m.save.saving : t.save}
           </button>
           <button
             type="button"
@@ -160,7 +161,7 @@ function SharedDeckView({ deck, skipped }: { readonly deck: Deck; readonly skipp
           >
             {m.editor.export}
           </button>
-          <CopyButton text={shareUrl(deck)} label={t.copyLink} secondary />
+          <CopyButton text={shareUrl(deck)} label={m.exporter.copyLink} secondary />
         </div>
       </header>
       {/* Quem recebe o link pode levar a lista ao Omnidex ou gerar a imagem sem salvar o deck. */}
@@ -186,11 +187,7 @@ function SharedDeckView({ deck, skipped }: { readonly deck: Deck; readonly skipp
         owned={owned}
         missingOnly
       />
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       {skipped > 0 && (
         <p className="alert alert--warning small" role="status">
           {t.skipped(skipped)}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/store';
 import { track } from '../../usage/usage';
 import { currentTheme } from '../../ui/theme';
@@ -10,13 +10,8 @@ import {
   type DeckImageResult,
   type ImagePreset,
 } from './deck-image';
-import {
-  IMAGE_SCALE,
-  currentImageFonts,
-  type ImageFonts,
-  type ImageTheme,
-  showCanvas,
-} from './image-kit';
+import { CanvasActions, CanvasAlerts, useCanvasExport } from './canvas-export';
+import { IMAGE_SCALE, type ImageFonts, type ImageTheme } from './image-kit';
 
 export { CopyButton } from './copy-button';
 
@@ -25,26 +20,6 @@ export { CopyButton } from './copy-button';
  * baixar arquivo e a prévia/geração da imagem (formatos, tema, aviso de
  * imagens faltando, baixar e compartilhar).
  */
-
-export function download(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Nome de arquivo seguro a partir de um nome (deck, wantlist). */
-export function fileBase(name: string, fallback: string): string {
-  const base = name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^\w-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase();
-  return base || fallback;
-}
 
 /** Tema em uso no site (`ui/theme.ts`) como padrão da imagem; Nightframe usa a imagem escura. */
 function currentSiteTheme(): ImageTheme {
@@ -94,71 +69,19 @@ export function ImageExportView({
   tooSmallText,
   footnote,
 }: ImageExportViewProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
   const [preset, setPreset] = useState<ImagePreset>('feed');
   const [theme, setTheme] = useState<ImageTheme>(currentSiteTheme);
-  const [state, setState] = useState<
-    | { phase: 'rendering' }
-    | { phase: 'ready'; missing: readonly string[]; tileWidth: number }
-    | { phase: 'error'; message: string }
-  >({ phase: 'rendering' });
-  const [actionError, setActionError] = useState<string | null>(null);
   const t = useI18n().m.exporter;
 
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    let cancelled = false;
-    setState({ phase: 'rendering' });
-    // Cada geração desenha no próprio canvas: uma já cancelada não pinta por cima da nova.
-    const draft = document.createElement('canvas');
-    const fonts = currentImageFonts();
-    document.fonts.ready
-      .then(() =>
-        render
-          ? render(draft, preset, fonts, theme)
-          : renderDeckImage(draft, input!, preset, fonts, theme),
-      )
-      .then(
-        (result) => {
-          if (!cancelled) {
-            showCanvas(draft, element);
-            setState({
-              phase: 'ready',
-              missing: result.missingImages,
-              tileWidth: result.tileWidth,
-            });
-          }
-        },
-        (error: unknown) => {
-          if (!cancelled) {
-            setState({
-              phase: 'error',
-              message: error instanceof Error ? error.message : t.imageError,
-            });
-          }
-        },
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [input, render, preset, theme, t]);
-
-  const toBlob = () =>
-    new Promise<Blob>((resolve, reject) => {
-      const element = canvas.current;
-      if (!element) return reject(new Error(t.imageUnavailable));
-      element.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error(t.pngFailed))),
-        'image/png',
-      );
-    });
+  const draw = useCallback(
+    (element: HTMLCanvasElement, fonts: ImageFonts) =>
+      render
+        ? render(element, preset, fonts, theme)
+        : renderDeckImage(element, input!, preset, fonts, theme),
+    [input, render, preset, theme],
+  );
+  const { canvas, state, result } = useCanvasExport(draw);
   const fileName = `${base}-${IMAGE_PRESETS[preset].ratio.replace(':', 'x')}.png`;
-  const canShare =
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] });
-
-  const ready = state.phase === 'ready';
   // Tamanho real do arquivo: o preset em 2× (`IMAGE_SCALE`).
   const width = IMAGE_PRESETS[preset].width * IMAGE_SCALE;
   const height = IMAGE_PRESETS[preset].height * IMAGE_SCALE;
@@ -208,70 +131,20 @@ export function ImageExportView({
           ))}
         </fieldset>
         {children}
-        {!catalogLoaded && <p className="alert small">{t.noCatalog}</p>}
-        {state.phase === 'error' && (
-          <p className="alert alert--error" role="alert">
-            {state.message}
-          </p>
-        )}
-        {ready && state.missing.length > 0 && (
-          <p className="alert small" role="status">
-            {t.missingImages(state.missing)}
-          </p>
-        )}
-        {ready && state.tileWidth < MIN_TILE_WIDTH && (
+        <CanvasAlerts state={state} catalogLoaded={catalogLoaded} />
+        {result && result.tileWidth < MIN_TILE_WIDTH && (
           <p className="alert small" role="status">
             {tooSmallText ?? t.tooSmall}
           </p>
         )}
         {footnote}
-        <div className="export-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={!ready}
-            onClick={() => {
-              setActionError(null);
-              void toBlob().then(
-                (blob) => {
-                  track('feature', 'export-image');
-                  download(blob, fileName);
-                },
-                (error: unknown) => {
-                  console.error(error);
-                  setActionError(t.downloadFailed);
-                },
-              );
-            }}
-          >
-            {t.downloadImage}
-          </button>
-          {canShare && (
-            <button
-              type="button"
-              className="button button--secondary"
-              disabled={!ready}
-              onClick={() => {
-                setActionError(null);
-                void toBlob()
-                  .then((blob) =>
-                    navigator.share({
-                      files: [new File([blob], fileName, { type: 'image/png' })],
-                      title: name,
-                    }),
-                  )
-                  .catch((error: unknown) => {
-                    if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                      setActionError(t.shareFailed);
-                    }
-                  });
-              }}
-            >
-              {t.share}
-            </button>
-          )}
-        </div>
-        {actionError && <p className="alert small">{actionError}</p>}
+        <CanvasActions
+          canvas={canvas}
+          ready={result !== null}
+          name={name}
+          fileName={fileName}
+          onDownload={() => track('feature', 'export-image')}
+        />
         <p className="muted small">{t.sizeNote(`${width}×${height}`)}</p>
       </div>
     </div>

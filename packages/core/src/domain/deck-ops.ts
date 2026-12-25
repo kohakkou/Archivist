@@ -1,12 +1,5 @@
 import type { CardId, EditionId, FormatId } from './card';
-import {
-  DECK_SCHEMA_VERSION,
-  canChangeFormat,
-  zonesForFormat,
-  type Deck,
-  type DeckEntry,
-  type DeckId,
-} from './deck';
+import { canChangeFormat, zonesForFormat, type Deck, type DeckEntry, type DeckId } from './deck';
 import type { ZoneId } from './zones';
 
 /**
@@ -205,11 +198,7 @@ export function moveCard(
   const added = addCard(
     afterRemove,
     to,
-    {
-      cardId,
-      name: target?.nameSnapshot ?? source.nameSnapshot,
-      editionId: target?.editionId ?? source.editionId,
-    },
+    { cardId, name: source.nameSnapshot, editionId: source.editionId },
     moved,
   );
   if (target && target.editionId === null && source.editionId !== null) {
@@ -303,7 +292,6 @@ export interface DuplicateDeckInput {
 export function duplicateDeck(deck: Deck, { id, name, now }: DuplicateDeckInput): Deck {
   return {
     ...deck,
-    schemaVersion: DECK_SCHEMA_VERSION,
     id,
     name: normalizeDeckName(name),
     favorite: false,

@@ -269,7 +269,7 @@ function StatsBody({ stats }: { readonly stats: ReturnType<typeof zoneStats> }) 
         note={t.copiesNote}
         rows={stats.copies.map((c) => ({
           key: String(c.copies),
-          label: t.copies(c.copies),
+          label: m.deckView.copies(c.copies),
           count: c.cards,
         }))}
       />

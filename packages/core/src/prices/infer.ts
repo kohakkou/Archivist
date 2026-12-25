@@ -64,7 +64,22 @@ export function productNameMatches(product: TcgProduct, normalizedCardName: stri
   );
 }
 
-const isFirstEditionPrefix = (prefix: string) => prefix.endsWith(' 1st');
+/** Grupo → número normalizado → produtos (selados, sem número, ficam de fora). */
+export function indexByGroup(products: readonly TcgProduct[]) {
+  const byGroup = new Map<number, Map<string, TcgProduct[]>>();
+  for (const product of products) {
+    if (product.number === null) continue;
+    let numbers = byGroup.get(product.groupId);
+    if (!numbers) byGroup.set(product.groupId, (numbers = new Map()));
+    const key = normalizeCollectorNumber(product.number);
+    const list = numbers.get(key);
+    if (list) list.push(product);
+    else numbers.set(key, [product]);
+  }
+  return byGroup;
+}
+
+export const isFirstEditionPrefix = (prefix: string) => prefix.endsWith(' 1st');
 
 export function inferSetMap(input: {
   readonly cards: readonly CatalogCard[];
@@ -87,16 +102,7 @@ export function inferSetMap(input: {
   }
   if (missing.size === 0) return { setMap, inferred: [] };
 
-  const byGroup = new Map<number, Map<string, TcgProduct[]>>();
-  for (const product of input.products) {
-    if (product.number === null) continue;
-    let numbers = byGroup.get(product.groupId);
-    if (!numbers) byGroup.set(product.groupId, (numbers = new Map()));
-    const key = normalizeCollectorNumber(product.number);
-    const list = numbers.get(key);
-    if (list) list.push(product);
-    else numbers.set(key, [product]);
-  }
+  const byGroup = indexByGroup(input.products);
   const matchedIn = (editions: { number: string; name: string }[], groups: readonly number[]) =>
     editions.filter((e) =>
       groups.some((g) =>

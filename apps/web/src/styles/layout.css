@@ -155,10 +155,6 @@
 @media (max-width: 599px) {
   .app-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'brand brand theme'
-      'nav status lang';
     gap: var(--space-2) var(--space-2);
     padding: var(--space-2) var(--space-3);
   }
@@ -173,19 +169,12 @@
     height: 24px;
   }
 
-  .app-nav {
-    grid-area: nav;
-    margin-right: 0;
-  }
-
   .app-header__end {
     display: contents;
   }
 
   .catalog-status {
     grid-area: status;
-    flex-wrap: nowrap;
-    align-items: center;
     white-space: nowrap;
   }
 
@@ -209,18 +198,6 @@
 
   .theme-menu {
     grid-area: theme;
-  }
-
-  /* Só o globo: o nome do idioma aparece ao abrir a lista. */
-  .language-select select {
-    width: 40px;
-    padding: 0;
-    color: transparent;
-  }
-
-  .language-select select option {
-    color: var(--text);
-    background: var(--surface);
   }
 }
 
@@ -323,11 +300,8 @@
 }
 
 .panel {
-  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: var(--space-4);
-  box-shadow: var(--shadow-1);
 }
 
 .panel > :last-child {
@@ -336,7 +310,6 @@
 
 /* ---------- Status ---------- */
 
-.status,
 .catalog-status {
   display: flex;
   align-items: baseline;
@@ -424,20 +397,6 @@
     gap: var(--space-2);
   }
 
-  /* Idioma só com o globo, como no celular (o nome aparece ao abrir a lista): com o botão
-   * da conta, o nome do idioma por extenso empurrava o cabeçalho ~80 px para fora da tela
-   * em 768 px (medido em produção, 2026-12-05; e2e/account.e2e.mjs confere). */
-  .app-header .language-select select {
-    width: 40px;
-    padding: 0;
-    color: transparent;
-  }
-
-  .app-header .language-select select option {
-    color: var(--text);
-    background: var(--surface);
-  }
-
   /* Texto longo do status (ex.: "Carregando catálogo…") encolhe com reticências em vez de
    * empurrar o tema para fora da tela; o leitor de tela recebe o texto inteiro. */
   .app-header .catalog-status {
@@ -450,6 +409,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+/* Só o globo: o nome do idioma aparece ao abrir a lista. Também em 760–1339 px: com o botão da
+ * conta, o nome por extenso empurrava o cabeçalho ~80 px para fora da tela em 768 px (medido em
+ * produção, 2026-12-05; e2e/account.e2e.mjs confere). */
+@media (max-width: 599px), (min-width: 760px) and (max-width: 1339px) {
+  .language-select select {
+    width: 40px;
+    padding: 0;
+    color: transparent;
+  }
+
+  .language-select select option {
+    color: var(--text);
+    background: var(--surface);
   }
 }
 

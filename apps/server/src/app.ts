@@ -14,7 +14,7 @@ export type PriceProvider = Pick<PriceService, 'getMeta' | 'getEncoded' | 'statu
 export interface AppOptions {
   /** Formulário de contato; ausente = `/api/feedback` responde 503. */
   readonly feedback?: FeedbackDeps;
-  /** Contagens anônimas de uso (docs/ADMIN.md); ausente = `/api/usage` responde 503. */
+  /** Contagens anônimas de uso (docs/ADMIN.md); ausente = `/api/usage` responde 204 e nada é contado. */
   readonly usage?: UsageDeps;
   /** IP da conexão (o `Bun.serve` informa; `app.handle` sozinho não sabe). */
   readonly ipOf?: (request: Request) => string | null;
@@ -129,5 +129,3 @@ export function createApp(catalog: CatalogProvider, options: AppOptions = {}) {
       )
   );
 }
-
-export type App = ReturnType<typeof createApp>;

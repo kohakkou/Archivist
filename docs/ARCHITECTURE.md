@@ -112,7 +112,7 @@ apps/server ──► @ga-deckbuilder/prices-api ──► gatcg-api (HttpClient
 api.gatcg.com ──(51 páginas, ~48 s)──► server: syncCatalog ──► CatalogService (memória + disco)
                                                                     │  GET /api/catalog/meta
                                                                     │  GET /api/catalog (gzip, ETag)
-web: loadCatalog ◄──────────────────────────────────────────────────┘
+web: loadVersioned ◄────────────────────────────────────────────────┘
   └─ IndexedDB (cache local) ──► UI
 ```
 
@@ -121,7 +121,7 @@ web: loadCatalog ◄────────────────────
    sincronização periodicamente. Falhas mantêm o snapshot anterior; se ainda não
    houver snapshot nenhum, tenta de novo em 30 s, dobrando até 15 min. Detalhes em
    `API-INTEGRATION.md` §5.
-2. **Frontend** (`loadCatalog`, em `core`): entrega imediatamente o snapshot do IndexedDB, consulta
+2. **Frontend** (`loadVersioned`, em `core`): entrega imediatamente o snapshot do IndexedDB, consulta
    `/api/catalog/meta` e só baixa `/api/catalog` (~640 KB gzip) se a versão mudou. Sem
    servidor, segue com o cache ("modo offline"); sem cache e sem servidor, mostra erro com
    opção de tentar novamente.
@@ -169,8 +169,8 @@ Protector entrava sem ter essa edição).
 | `core/domain/deck-ops.ts` | Operações puras de deck (adicionar, quantidade, mover, renomear, formato, duplicar) | 3 |
 | `core/domain/deck-schema.ts` | Leitura validada e migração de decks salvos (`schemaVersion`) | 3 |
 | `core/domain/deck-repository.ts` | Contrato `DeckRepository`, controle de revisão, implementação em memória | 3 |
-| `core/catalog` | `CatalogSnapshot`/`CatalogMeta`, guardas estruturais, `loadCatalog` | 1 |
-| `core/interchange/types.ts` | Contratos `DeckExporter`, `DeckImporter`, `CardLookup` | 0 (impl. na 5) |
+| `core/catalog` | `CatalogSnapshot`/`CatalogMeta`, guardas estruturais, `loadVersioned` | 1 |
+| `core/interchange/types.ts` | Tipos comuns: `ImportPreview`, `ExportResult`, `CardLookup` | 0 (impl. na 5) |
 | `gatcg-api` | HTTP (timeout, retry, erros tipados), validação de JSON, mapeamento | 0 |
 | `server/catalog` | Sincronização completa, serviço com refresh periódico, snapshot em disco | 1 |
 | `server/app.ts` | Rotas REST (`/api/health`, `/api/catalog/meta`, `/api/catalog`) | 1 |
@@ -479,8 +479,8 @@ um tamanho de fonte só na imagem inteira (testado em `web/test/image-names.test
   menu "Mais" (`ui/MoreMenu.tsx`, padrão de divulgação: botões comuns, Esc/clique fora fecham) e
   o formato mostra só o nome. **Duplicar e Excluir** (2026-11-19) ficam sempre no menu "Mais",
   também no desktop (ações raras e, no caso de Excluir, destrutivas). Antes de duplicar o editor
-  grava o pendente (`saveNow`); antes de excluir, grava e desliga o salvamento automático
-  (`stopSaving`), para que uma gravação atrasada não recrie o deck. Nos testes, `editorAction()`
+  grava o pendente (`saveNow`); antes de excluir também, para que o "Desfazer" devolva a
+  versão mais recente. Nos testes, `editorAction()`
   (`e2e/lib.mjs`) clica na ação à vista ou abre o menu.
 - **Página inicial:** sem nenhum deck, o botão principal é "Novo deck" (mesmo diálogo da lista,
   `CreateDeckDialog`); com decks, "Seus decks".
@@ -1056,7 +1056,7 @@ Detalhes e passo a passo em `docs/ADMIN.md`.
   erros (`errors/report-errors.ts`) e ações-chave (`deck-actions.ts`, `ImportDeck.tsx`,
   `ExportDialog.tsx` pelo `feature` do `CopyButton`, `export-ui.tsx`, `SampleHand.tsx`,
   `ShortLinkSection.tsx`).
-- **Página** (`features/admin/`): rota `#/admin` carregada sob demanda, sem link no app. Pede
+- **Página** (`features/admin/`): rota `#/admin` carregada sob demanda, com link só no menu da conta de quem é admin. Pede
   `admin_dashboard` com a sessão da conta; gráficos em SVG e CSS puros (sem biblioteca), cada um
   com a tabela de dados recolhida.
 - **Segurança:** a decisão de quem vê é do banco, não da tela. Esconder a rota é só conforto.

@@ -10,17 +10,17 @@ import {
   type TierlistId,
   type TierlistSubject,
 } from '@ga-deckbuilder/core';
-import { useAccount } from '../../account/account';
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { navigate, routeHref } from '../../routing';
-import { BannerArt } from '../../ui/BannerArt';
-import { BrandMark } from '../../ui/BrandMark';
 import { ChipGroup } from '../../ui/ChipGroup';
+import { RecordNameForm } from '../../ui/RecordNameForm';
+import { UnreadableCard } from '../../ui/UnreadableCard';
+import { RecordCard } from '../../ui/RecordCard';
+import { RecordListPage } from '../shared/RecordListPage';
 import { Modal } from '../../ui/Modal';
 import { NameProblem, useNameProblem } from '../../ui/NameProblem';
 import { editionImageUrl } from '../catalog-browser/format';
-import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import {
   BULK_ADD_LIMIT,
   createNewTierlist,
@@ -33,8 +33,7 @@ import {
 import { useTierlistList } from './useTierlistList';
 import { requestDeletion, useHiddenByDeletion } from '../../ui/pending-deletion';
 import { SEARCH_MAX_LENGTH } from '../../ui/search';
-import { CopyIcon, PencilIcon, TrashIcon } from '../../ui/icons';
-import { listCallNumber } from '../decks/call-number';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type DialogState =
   | { readonly kind: 'none' }
@@ -43,17 +42,16 @@ type DialogState =
 
 /** Seção Tierlists (`#/tierlists`): classificações salvas neste navegador. */
 export function TierlistList() {
-  const { phase, records: allRecords, message, refresh } = useTierlistList();
+  const list = useTierlistList();
   // Itens com exclusão pendente (aviso com "Desfazer") já somem da lista.
   const hiddenByDeletion = useHiddenByDeletion();
-  const records = allRecords.filter(
+  const records = list.records.filter(
     (r) => !hiddenByDeletion.has(r.kind === 'tierlist' ? r.tierlist.id : r.id),
   );
   const [dialog, setDialog] = useState<DialogState>({ kind: 'none' });
   const [actionError, setActionError] = useState<string | null>(null);
   const { m } = useI18n();
   const t = m.tierlists;
-  const signedIn = useAccount().status === 'signed-in';
   const close = () => setDialog({ kind: 'none' });
 
   /** Excluir: some na hora, com "Desfazer" no aviso (ui/pending-deletion.ts). */
@@ -70,58 +68,20 @@ export function TierlistList() {
       await action();
     } catch (error) {
       setActionError(describeTierlistError(error));
-      refresh();
+      list.refresh();
     }
   };
 
   return (
-    <section className="deck-list" aria-labelledby="tierlist-list-title">
-      <div className="page-header">
-        <h2 id="tierlist-list-title">{t.title}</h2>
-        {/* Lista vazia: o convite do centro já cria a primeira (sem dois botões iguais). */}
-        {!(phase === 'ready' && records.length === 0) && (
-          <div className="page-header__actions">
-            <button type="button" className="button" onClick={() => setDialog({ kind: 'create' })}>
-              {t.newTierlist}
-            </button>
-          </div>
-        )}
-      </div>
-      <p className="muted small">{signedIn ? t.introSynced : t.intro}</p>
-
-      {actionError && (
-        <p className="alert alert--error" role="alert">
-          {actionError}
-        </p>
-      )}
-      {phase === 'loading' && <p className="muted">{t.loading}</p>}
-      {phase === 'error' && (
-        <div className="alert alert--error" role="alert">
-          <p>{message}</p>
-          <button type="button" className="button button--secondary" onClick={refresh}>
-            {m.common.retry}
-          </button>
-          <ReportProblemButton />
-        </div>
-      )}
-      {phase === 'ready' && records.length === 0 && (
-        <div className="welcome">
-          <BrandMark className="welcome__mark" />
-          <h3 className="welcome__title">{t.emptyTitle}</h3>
-          <p className="muted">{t.emptyText}</p>
-          <div className="welcome__options">
-            <button
-              type="button"
-              className="welcome__option"
-              onClick={() => setDialog({ kind: 'create' })}
-            >
-              <span className="welcome__option-title">{t.newTierlist}</span>
-              <span className="muted small">{t.createHint}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
+    <RecordListPage
+      titleId="tierlist-list-title"
+      texts={t}
+      newLabel={t.newTierlist}
+      list={list}
+      empty={records.length === 0}
+      actionError={actionError}
+      onCreate={() => setDialog({ kind: 'create' })}
+    >
       <ul className="deck-cards">
         {records.map((record) =>
           record.kind === 'tierlist' ? (
@@ -133,27 +93,12 @@ export function TierlistList() {
               onDelete={() => askDelete(record.tierlist.id, record.tierlist.name)}
             />
           ) : (
-            <li key={record.id} className="deck-card deck-card--unreadable">
-              <div className="deck-card__body">
-                <p className="deck-card__name">{t.unreadable}</p>
-                <p className="small">
-                  {record.problem === 'future-version'
-                    ? m.deckList.futureVersion
-                    : m.deckList.corrupted}
-                </p>
-                <p className="muted small">{record.message}</p>
-              </div>
-              <div className="deck-card__actions">
-                <button
-                  type="button"
-                  className="button button--ghost button--danger-text"
-                  onClick={() => askDelete(record.id, t.unreadable)}
-                >
-                  <TrashIcon />
-                  {m.common.delete}
-                </button>
-              </div>
-            </li>
+            <UnreadableCard
+              key={record.id}
+              record={record}
+              title={t.unreadable}
+              onDelete={() => askDelete(record.id, t.unreadable)}
+            />
           ),
         )}
       </ul>
@@ -169,7 +114,11 @@ export function TierlistList() {
 
       <Modal open={dialog.kind === 'rename'} title={t.renameTitle} onClose={close}>
         {dialog.kind === 'rename' && (
-          <RenameForm
+          <RecordNameForm
+            field="tierlist"
+            maxLength={TIERLIST_NAME_MAX_LENGTH}
+            describeError={describeTierlistError}
+            submitLabel={m.common.save}
             initial={dialog.tierlist.name}
             onCancel={close}
             onSubmit={async (name) => {
@@ -179,7 +128,7 @@ export function TierlistList() {
           />
         )}
       </Modal>
-    </section>
+    </RecordListPage>
   );
 }
 
@@ -192,7 +141,7 @@ function TierlistCard(props: {
 }) {
   const { tierlist } = props;
   const { data } = useCatalogContext();
-  const { m, dateTime } = useI18n();
+  const { m } = useI18n();
   const t = m.tierlists;
   const items = allTierItems(tierlist);
   const firstCard = items.map((i) => data?.byId.get(i.cardId)).find(Boolean);
@@ -201,47 +150,17 @@ function TierlistCard(props: {
   const total = countTierItems(tierlist);
   const ranked = total - tierlist.unranked.length;
   return (
-    <li className="deck-card">
-      <div className="deck-card__banner">
-        <BannerArt imageUrl={imageUrl} />
-        <span className="deck-card__format">
-          {tierlist.subject.kind === 'champions' ? t.subjectChampions : t.subjectCards}
-        </span>
-      </div>
-      <div className="deck-card__body">
-        <p className="catalog-card__call" aria-hidden="true">
-          {listCallNumber(m.deckList.callCodes.tierlist, tierlist.id, tierlist.name)}
-        </p>
-        <a className="deck-card__name" href={routeHref({ name: 'tierlist', id: tierlist.id })}>
-          {tierlist.name}
-        </a>
-        <p className="deck-card__champion small">
-          {tierlist.tiers.map((tier) => tier.label).join(' · ')}
-        </p>
-        <div className="deck-card__meta">
-          <span className="small">{t.counts(ranked, total)}</span>
-          <span className="muted small">{m.deckList.changed(dateTime(tierlist.updatedAt))}</span>
-        </div>
-      </div>
-      <div className="deck-card__actions">
-        <button type="button" className="button button--ghost" onClick={props.onRename}>
-          <PencilIcon />
-          {m.deckList.rename}
-        </button>
-        <button type="button" className="button button--ghost" onClick={props.onDuplicate}>
-          <CopyIcon />
-          {m.deckList.duplicate}
-        </button>
-        <button
-          type="button"
-          className="button button--ghost button--danger-text"
-          onClick={props.onDelete}
-        >
-          <TrashIcon />
-          {m.common.delete}
-        </button>
-      </div>
-    </li>
+    <RecordCard
+      {...props}
+      kind="tierlist"
+      record={tierlist}
+      href={routeHref({ name: 'tierlist', id: tierlist.id })}
+      imageUrl={imageUrl}
+      badge={tierlist.subject.kind === 'champions' ? t.subjectChampions : t.subjectCards}
+      summary={tierlist.tiers.map((tier) => tier.label).join(' · ')}
+    >
+      <span className="small">{t.counts(ranked, total)}</span>
+    </RecordCard>
   );
 }
 
@@ -288,8 +207,6 @@ function CreateForm({ onCancel }: { readonly onCancel: () => void }) {
         .map((level) => ({ value: level, label: String(level) })),
     [cards],
   );
-  const facetOptions = (list: readonly { value: string; label: string }[]) =>
-    list.map((f) => ({ value: f.value, label: f.label }));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -364,21 +281,21 @@ function CreateForm({ onCancel }: { readonly onCancel: () => void }) {
           )}
           {kind === 'cards' && (
             <ChipGroup
-              legend={t.types}
-              options={facetOptions(data.facets.types)}
+              legend={m.filters.type}
+              options={data.facets.types}
               selected={types}
               onChange={setTypes}
             />
           )}
           <ChipGroup
-            legend={t.elements}
-            options={facetOptions(data.facets.elements)}
+            legend={m.filters.element}
+            options={data.facets.elements}
             selected={elements}
             onChange={setElements}
           />
           <ChipGroup
-            legend={t.classes}
-            options={facetOptions(data.facets.classes)}
+            legend={m.filters.class}
+            options={data.facets.classes}
             selected={classes}
             onChange={setClasses}
           />
@@ -403,72 +320,13 @@ function CreateForm({ onCancel }: { readonly onCancel: () => void }) {
             ? t.tooMany(matches.length, BULK_ADD_LIMIT)
             : t.matches(matches.length)}
       </p>
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorAlert message={error} />
       <div className="form-actions">
         <button type="button" className="button button--secondary" onClick={onCancel}>
           {m.common.cancel}
         </button>
         <button type="submit" className="button" disabled={busy || !!problem}>
           {t.create}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function RenameForm(props: {
-  readonly initial: string;
-  readonly onCancel: () => void;
-  readonly onSubmit: (name: string) => Promise<void>;
-}) {
-  const [name, setName] = useState(props.initial);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const problemId = useId();
-  const problem = useNameProblem(name, 'tierlist', props.initial);
-  const { m } = useI18n();
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await props.onSubmit(name);
-    } catch (e) {
-      setError(describeTierlistError(e));
-      setBusy(false);
-    }
-  };
-  return (
-    <form className="form" onSubmit={(e) => void submit(e)}>
-      <label className="field">
-        <span className="field__label">{m.deckList.nameLabel}</span>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={TIERLIST_NAME_MAX_LENGTH}
-          required
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problemId}
-          autoFocus
-        />
-        <NameProblem id={problemId} message={problem} />
-      </label>
-      {error && (
-        <p className="alert alert--error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
-        <button type="button" className="button button--secondary" onClick={props.onCancel}>
-          {m.common.cancel}
-        </button>
-        <button type="submit" className="button" disabled={busy}>
-          {m.common.save}
         </button>
       </div>
     </form>

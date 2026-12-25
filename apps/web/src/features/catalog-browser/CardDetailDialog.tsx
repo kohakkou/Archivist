@@ -135,7 +135,7 @@ function CardDetail({
   const [showBack, setShowBack] = useState(false);
   // A carta ampliada inclina e reflete a luz seguindo o ponteiro.
   const frame = useRef<HTMLDivElement>(null);
-  usePointerLight(frame, { maxTilt: 6 });
+  usePointerLight(frame, 6);
   const { facets } = data;
   const { m, locale } = useI18n();
   const t = m.card;
@@ -366,11 +366,11 @@ function AddToDeck({ card, deck }: { readonly card: CatalogCard; readonly deck: 
   return (
     <div className="card-detail__add">
       <button type="button" className="button" onClick={() => deck.onAdd(card)}>
-        {m.card.addTo(destination.label)}
+        {m.catalog.addTo(destination.label)}
       </button>
       {menu}
       <span className="muted small" aria-live="polite">
-        {m.card.countIn(deck.countFor(card), destination.label)}
+        {m.catalog.inZone(deck.countFor(card), destination.label)}
       </span>
     </div>
   );

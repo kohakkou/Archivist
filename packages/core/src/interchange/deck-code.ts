@@ -24,7 +24,6 @@ import { INTERCHANGE_MESSAGES } from './messages';
  */
 
 export const DECK_CODE_PREFIX = 'GADB1';
-export const DECK_CODE_FORMAT_ID = 'deck-code';
 
 const ZONE_LETTERS: Readonly<Record<ZoneId, string>> = {
   material: 'M',
@@ -76,7 +75,6 @@ export function isDeckCode(input: string): boolean {
 
 function invalid(message: string): ImportPreview {
   return {
-    formatId: DECK_CODE_FORMAT_ID,
     candidates: [],
     issues: [{ severity: 'error', code: 'INVALID_CODE', message }],
   };
@@ -149,5 +147,5 @@ export function parseDeckCode(
   if (candidates.length === 0) {
     issues.push({ severity: 'error', code: 'EMPTY', message: t.emptyCode });
   }
-  return { formatId: DECK_CODE_FORMAT_ID, candidates, issues, deckName: name, deckFormat: format };
+  return { candidates, issues, deckName: name, deckFormat: format };
 }

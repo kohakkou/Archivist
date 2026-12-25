@@ -25,7 +25,7 @@ export type AddTarget = 'deck' | 'sideboard' | 'maybeboard';
 export const ADD_TARGETS: readonly AddTarget[] = ['deck', 'sideboard', 'maybeboard'];
 
 /** Ordem de exibição das zonas (como nas decklists do Omnidex: Material primeiro). */
-const DISPLAY_ORDER: readonly ZoneId[] = [
+export const DISPLAY_ORDER: readonly ZoneId[] = [
   'material',
   'main',
   'pantheon',

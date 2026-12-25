@@ -5,17 +5,23 @@ type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
 const TIMEOUT_MS = 8000;
 
-/**
- * Grava no Supabase chamando `submit_feedback` (migration
- * `20261119000000_feedback.sql`) com a chave secreta, que nunca sai do servidor.
- * Aceita as chaves novas (`sb_secret_…`, só no cabeçalho `apikey`) e a antiga
- * `service_role` (JWT, também em `Authorization`).
- */
-export function createSupabaseFeedbackStore(options: {
+export interface SupabaseRpcOptions {
   readonly url: string;
   readonly secretKey: string;
   readonly fetch?: Fetch;
-}): FeedbackStore {
+}
+
+/**
+ * Chama uma função de envio do Supabase com a chave secreta, que nunca sai do servidor.
+ * Aceita as chaves novas (`sb_secret_…`, só no cabeçalho `apikey`) e a antiga
+ * `service_role` (JWT, também em `Authorization`).
+ */
+export async function submitRpc(
+  options: SupabaseRpcOptions,
+  name: string,
+  params: Record<string, unknown>,
+  timeoutMs: number,
+): Promise<SubmitOutcome> {
   const doFetch: Fetch = options.fetch ?? ((input, init) => fetch(input, init));
   const base = options.url.replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
   const headers: Record<string, string> = {
@@ -24,34 +30,40 @@ export function createSupabaseFeedbackStore(options: {
   };
   if (!options.secretKey.startsWith('sb_'))
     headers['authorization'] = `Bearer ${options.secretKey}`;
+  const response = await doFetch(`${base}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(params),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Supabase respondeu ${response.status}: ${(await response.text()).slice(0, 200)}`,
+    );
+  }
+  const result: unknown = await response.json();
+  if (result === 'ok') return 'ok';
+  if (result === 'rate_limited') return 'rate-limited';
+  throw new Error(`Resposta inesperada de ${name}: ${JSON.stringify(result).slice(0, 100)}`);
+}
 
+/** Grava com `submit_feedback` (migration `20261119000000_feedback.sql`). */
+export function createSupabaseFeedbackStore(options: SupabaseRpcOptions): FeedbackStore {
   return {
-    async submit(report: FeedbackReport, origin: string): Promise<SubmitOutcome> {
-      const response = await doFetch(`${base}/rest/v1/rpc/submit_feedback`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
+    submit: (report, origin) =>
+      submitRpc(
+        options,
+        'submit_feedback',
+        {
           p_kind: report.kind,
           p_message: report.message,
           p_email: report.email,
           p_context: report.context,
           p_deck_code: report.deckCode,
           p_origin: origin,
-        }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!response.ok) {
-        throw new Error(
-          `Supabase respondeu ${response.status}: ${(await response.text()).slice(0, 200)}`,
-        );
-      }
-      const result: unknown = await response.json();
-      if (result === 'ok') return 'ok';
-      if (result === 'rate_limited') return 'rate-limited';
-      throw new Error(
-        `Resposta inesperada de submit_feedback: ${JSON.stringify(result).slice(0, 100)}`,
-      );
-    },
+        },
+        TIMEOUT_MS,
+      ),
   };
 }
 

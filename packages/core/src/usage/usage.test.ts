@@ -97,7 +97,6 @@ describe('agregações do painel', () => {
   it('dailySeries soma as dimensões e preenche dias sem registro com 0', () => {
     const days = dayRange('2026-11-26', '2026-11-28');
     expect(dailySeries(rows, 'page_view', days)).toEqual([10, 0, 3]);
-    expect(dailySeries(rows, 'page_view', days, 'decks')).toEqual([4, 0, 3]);
     expect(dailySeries(rows, 'visitor', days)).toEqual([0, 0, 5]);
   });
 

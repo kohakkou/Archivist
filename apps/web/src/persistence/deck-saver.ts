@@ -1,4 +1,4 @@
-import { DeckRepositoryError, type Deck, type DeckRepository } from '@ga-deckbuilder/core';
+import { DeckRepositoryError } from '@ga-deckbuilder/core';
 import { describeDeckError } from '../i18n/deck-errors';
 
 /**
@@ -14,7 +14,7 @@ import { describeDeckError } from '../i18n/deck-errors';
  * - Registro de versão mais nova (`not-writable`) fica somente leitura.
  *
  * O saver é o dono da revisão gravada; o registro mantido pela UI não precisa
- * acompanhá-la. `DeckSaver` é o saver configurado para decks.
+ * acompanhá-la.
  */
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'conflict' | 'read-only';
@@ -57,8 +57,6 @@ export interface RecordSaverOptions<T> {
   /** Mensagem no idioma atual para um erro de gravação (padrão: a dos decks). */
   readonly describeError?: (error: unknown) => string;
 }
-
-export type DeckSaverOptions = RecordSaverOptions<Deck>;
 
 export class RecordSaver<T extends Revisioned> {
   private status: SaveStatus;
@@ -190,26 +188,5 @@ export class RecordSaver<T extends Revisioned> {
   private setStatus(patch: Partial<SaveStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const listener of this.listeners) listener();
-  }
-}
-
-/** Saver de decks (mensagens de erro de deck). */
-export class DeckSaver extends RecordSaver<Deck> {
-  constructor(
-    repository: DeckRepository,
-    savedRevision: number | null,
-    options: DeckSaverOptions = {},
-  ) {
-    super(
-      {
-        save: (deck, expected) => repository.save(deck, expected),
-        currentRevision: async (id) => {
-          const record = await repository.get(id);
-          return record?.kind === 'deck' ? record.deck.revision : null;
-        },
-      },
-      savedRevision,
-      options,
-    );
   }
 }

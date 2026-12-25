@@ -258,13 +258,6 @@ describe('searchCatalog: edição exibida', () => {
     const standard = editionOf('Companion Fatestone', {});
     expect(fatestone?.otherFaces[0]?.imagePath).not.toBe(standard?.otherFaces[0]?.imagePath);
   });
-
-  it('searchCards devolve as mesmas cartas, na mesma ordem', () => {
-    const query = { ...EMPTY_QUERY, setPrefix: 'SP2', rarities: [3] };
-    expect(searchCards(editionIndex, query).map((c) => c.id)).toEqual(
-      searchCatalog(editionIndex, query).map((r) => r.card.id),
-    );
-  });
 });
 
 describe('busca por tipo, classe e subtipo (F02)', () => {

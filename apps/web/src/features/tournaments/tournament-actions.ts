@@ -1,5 +1,4 @@
 import {
-  DeckRepositoryError,
   TOURNAMENT_LIMITS,
   TournamentOperationError,
   createTournament,
@@ -8,6 +7,7 @@ import {
   type Tournament,
   type TournamentId,
 } from '@ga-deckbuilder/core';
+import { describeRepositoryError } from '../../i18n/repository-errors';
 import { messages } from '../../i18n/store';
 import { publishTournamentEvent } from '../../persistence/tournament-events';
 import { newDeckId, nowIso, tournamentPhotos, tournamentRepository } from '../../services';
@@ -61,19 +61,7 @@ export async function deleteTournament(id: TournamentId): Promise<void> {
 export function describeTournamentError(error: unknown): string {
   const t = messages().tournaments.errors;
   if (error instanceof TournamentOperationError) return t[error.code];
-  if (error instanceof DeckRepositoryError) {
-    switch (error.kind) {
-      case 'conflict':
-        return error.reason === 'deleted' ? t.deletedElsewhere : t.changedElsewhere;
-      case 'not-writable':
-        return t.notWritable;
-      case 'not-found':
-        return t.notFound;
-      case 'storage':
-        return error.message;
-    }
-  }
-  return error instanceof Error ? error.message : messages().common.unexpectedError;
+  return describeRepositoryError(error, t);
 }
 
 /** Hoje, no fuso do aparelho, como `YYYY-MM-DD` (o `<input type="date">` usa esse formato). */

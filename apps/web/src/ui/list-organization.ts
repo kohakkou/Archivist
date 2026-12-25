@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseListOrganization, type GroupBy, type SortBy } from '@ga-deckbuilder/core';
+import { defaultStorage, type PrefStorage } from '../lib/pref-storage';
 
 /**
  * Agrupar e ordenar a lista do deck (spec 05, docs/ARCHITECTURE.md §5.17).
@@ -16,16 +17,6 @@ export interface ListOrganization {
 export const LIST_ORGANIZATION_KEY = 'ga-deckbuilder:list-organization';
 
 export const DEFAULT_LIST_ORGANIZATION: ListOrganization = { groupBy: 'none', sortBy: 'default' };
-
-type PrefStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-function defaultStorage(): PrefStorage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
 
 /** Preferência salva; o padrão se não houver, se for inválida ou se o armazenamento falhar. */
 export function readListOrganization(

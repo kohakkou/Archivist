@@ -1,7 +1,9 @@
 import type { CatalogOption } from '../catalog/types';
 import type { CardEdition, CatalogCard, EditionId } from '../domain/card';
 import {
+  indexByGroup,
   inferSetMap,
+  isFirstEditionPrefix,
   normalizeCollectorNumber,
   normalizeTcgName,
   productNameMatches,
@@ -53,7 +55,7 @@ import type {
  * Não há "Aurora" em nenhum nome: o Curio Foil Aurora de Radiant Origins é listado como
  * `(Curio Foil)`. Tabela explícita, nunca um "contém Curio".
  */
-export const CURIO_SUFFIXES: readonly string[] = ['Curio Foil', 'Interference Curio Foil'];
+const CURIO_SUFFIXES: readonly string[] = ['Curio Foil', 'Interference Curio Foil'];
 
 export type MatchOutcome = 'matched' | 'no-price' | UnmatchedReason;
 
@@ -67,8 +69,6 @@ export interface MatchInput {
   readonly groups?: readonly TcgGroup[];
   /** Padrão: `GA_SET_TO_TCGPLAYER_GROUPS`. */
   readonly setMap?: SetGroupMap;
-  /** Inferir o grupo de sets ausentes da tabela (padrão: `true`). */
-  readonly inferNewSets?: boolean;
 }
 
 export interface UnmatchedEdition {
@@ -144,8 +144,6 @@ function productRarity(product: TcgProduct): string | null {
   return product.rarity?.trim().toLowerCase() ?? null;
 }
 
-const isFirstEditionPrefix = (prefix: string) => prefix.endsWith(' 1st');
-
 const isCurioProduct = (product: TcgProduct) =>
   nameTags(product.name).some((tag) => CURIO_SUFFIXES.includes(tag));
 
@@ -173,25 +171,16 @@ const OUTCOMES: readonly MatchOutcome[] = [
 
 export function matchEditions(input: MatchInput): MatchResult {
   const table = input.setMap ?? GA_SET_TO_TCGPLAYER_GROUPS;
-  const { setMap, inferred } =
-    input.inferNewSets === false
-      ? { setMap: table, inferred: [] }
-      : inferSetMap({ cards: input.cards, products: input.products, setMap: table });
+  const { setMap, inferred } = inferSetMap({
+    cards: input.cards,
+    products: input.products,
+    setMap: table,
+  });
   const rarityLabels = new Map(
     input.rarityOptions.map((o) => [Number(o.value), o.text.trim().toLowerCase()]),
   );
 
-  // Grupo → número normalizado → produtos (selados, sem número, ficam de fora).
-  const byGroup = new Map<number, Map<string, TcgProduct[]>>();
-  for (const product of input.products) {
-    if (product.number === null) continue;
-    let numbers = byGroup.get(product.groupId);
-    if (!numbers) byGroup.set(product.groupId, (numbers = new Map()));
-    const key = normalizeCollectorNumber(product.number);
-    const list = numbers.get(key);
-    if (list) list.push(product);
-    else numbers.set(key, [product]);
-  }
+  const byGroup = indexByGroup(input.products);
   const pricesByProduct = new Map<number, TcgPrice[]>();
   for (const price of input.prices) {
     const list = pricesByProduct.get(price.productId);

@@ -9,7 +9,7 @@ import {
 import { useCatalogContext } from '../../catalog/CatalogContext';
 import { useI18n } from '../../i18n/store';
 import { useMoney, usePrices } from '../../prices/PricesContext';
-import { ConversionNote, CurrencySelect, usePriceDate } from './price-ui';
+import { PriceNotes } from './price-ui';
 
 /**
  * Preço da wantlist (lista de compras), no editor da wantlist. Versão
@@ -22,7 +22,6 @@ export function WantPricePanel({ wantlist }: { readonly wantlist: Wantlist }) {
   const { format } = useMoney();
   const { m } = useI18n();
   const t = m.prices;
-  const updated = usePriceDate();
 
   const result = useMemo(
     () =>
@@ -70,31 +69,7 @@ export function WantPricePanel({ wantlist }: { readonly wantlist: Wantlist }) {
           {result.cheapestCopies > 0 && (
             <p className="price-note">{t.wantCheapest(result.cheapestCopies)}</p>
           )}
-          {result.foilFallbackCopies > 0 && (
-            <p className="price-note">{t.foilFallback(result.foilFallbackCopies)}</p>
-          )}
-          {result.lowFallbackCopies > 0 && (
-            <p className="price-note">{t.lowFallback(result.lowFallbackCopies)}</p>
-          )}
-          {result.missing.length > 0 && (
-            <details className="small price-missing-list">
-              <summary>{t.missing(result.missingCopies)}</summary>
-              <ul>
-                {result.missing.map((entry, i) => (
-                  <li key={`${entry.cardId}:${i}`}>
-                    {entry.quantity}× {entry.name}{' '}
-                    <span className="muted">— {t.missingReason[entry.reason]}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          <ConversionNote />
-          <p className="price-note">{t.wantBasis}</p>
-          <div className="price-card__foot">
-            <span className="price-card__date">{updated && t.updated(updated)}</span>
-            <CurrencySelect />
-          </div>
+          <PriceNotes total={result} basis={t.wantBasis} />
         </>
       )}
     </details>

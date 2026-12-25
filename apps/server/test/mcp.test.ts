@@ -111,8 +111,7 @@ function records(overrides: Partial<UserRecords> = {}): UserRecords {
   };
 }
 
-const okVerifier: TokenVerifier = async (token) =>
-  token === 'good' ? { userId: 'user-1', clientId: 'client-1' } : null;
+const okVerifier: TokenVerifier = async (token) => token === 'good';
 
 function deps(overrides: Partial<McpDeps> = {}): McpDeps {
   const reader: RecordsReader = async (_token, kinds) => {
@@ -463,8 +462,8 @@ describe('verificação do token no Supabase', () => {
         return Response.json({ id: 'user-1' });
       },
     });
-    expect(await verify(token)).toEqual({ userId: 'user-1', clientId: 'client-1' });
-    expect(await verify(token)).toEqual({ userId: 'user-1', clientId: 'client-1' });
+    expect(await verify(token)).toBe(true);
+    expect(await verify(token)).toBe(true);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe('https://proj.supabase.co/auth/v1/user');
     expect((calls[0]!.init.headers as Record<string, string>)['authorization']).toBe(
@@ -486,9 +485,9 @@ describe('verificação do token no Supabase', () => {
         return Response.json({ id: 'user-1' });
       },
     });
-    expect(await verify(jwt({ sub: 'user-1', exp: nowSeconds + 60 }))).toBeNull();
-    expect(await verify(jwt({ sub: 'user-1', client_id: 'c', exp: nowSeconds - 1 }))).toBeNull();
-    expect(await verify('not-a-jwt')).toBeNull();
+    expect(await verify(jwt({ sub: 'user-1', exp: nowSeconds + 60 }))).toBe(false);
+    expect(await verify(jwt({ sub: 'user-1', client_id: 'c', exp: nowSeconds - 1 }))).toBe(false);
+    expect(await verify('not-a-jwt')).toBe(false);
     expect(fetched).toBe(0);
   });
 
@@ -500,8 +499,8 @@ describe('verificação do token no Supabase', () => {
         now: () => Date.parse(NOW),
         fetch: async () => response(),
       });
-    expect(await make(() => new Response('', { status: 401 }))(token)).toBeNull();
-    expect(await make(() => Response.json({ id: 'user-2' }))(token)).toBeNull();
+    expect(await make(() => new Response('', { status: 401 }))(token)).toBe(false);
+    expect(await make(() => Response.json({ id: 'user-2' }))(token)).toBe(false);
     await expect(make(() => new Response('', { status: 500 }))(token)).rejects.toThrow();
   });
 

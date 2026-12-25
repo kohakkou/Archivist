@@ -19,11 +19,7 @@ function fakeApi(
     requestedPages,
     getMeta: () =>
       Promise.resolve({
-        message: 'Grand Archive TCG API server.',
-        db: 'production-live',
         commit_hash: 'b6c9f03d9928de8601b6b0ad8dde8f28349c0bdc',
-        deploy_hash: 'dpl_4nr5ZduBpyv6c25WZSgkVxykzHCa',
-        request_received: 1794545925,
       }),
     getOptions: () =>
       Promise.resolve({
@@ -43,23 +39,18 @@ function fakeApi(
         tweak({
           cards: slice,
           rejected: [],
-          page,
-          pageSize,
           totalCards: cards.length,
           totalPages,
-          hasMore: page < totalPages,
         }),
       );
     },
   };
 }
 
-const hash = (content: string) => String(content.length);
-
 describe('syncCatalog', () => {
   it('busca todas as páginas e monta o snapshot', async () => {
     const api = fakeApi(realCards, 1);
-    const snapshot = await syncCatalog({ api, concurrency: 2, now: () => NOW, hash });
+    const snapshot = await syncCatalog({ api, concurrency: 2, now: () => NOW });
 
     expect(api.requestedPages.sort()).toEqual([1, 2, 3, 4]);
     expect(snapshot.cards).toHaveLength(realCards.length);
@@ -89,9 +80,9 @@ describe('syncCatalog', () => {
     const api = fakeApi(realCards.slice(0, 3), 10, (page) => ({
       ...page,
       totalCards: 4,
-      rejected: [{ index: 3, slug: 'lost-in-thought', reason: 'search.data[3].cost: inválido' }],
+      rejected: [{ slug: 'lost-in-thought', reason: 'search.data[3].cost: inválido' }],
     }));
-    const snapshot = await syncCatalog({ api, concurrency: 1, now: () => NOW, hash });
+    const snapshot = await syncCatalog({ api, concurrency: 1, now: () => NOW });
     expect(snapshot.rejectedCards).toEqual([
       { slug: 'lost-in-thought', reason: 'search.data[3].cost: inválido' },
     ]);
@@ -99,7 +90,7 @@ describe('syncCatalog', () => {
 
   it('falha se a contagem não bater com total_cards', async () => {
     const api = fakeApi(realCards, 2, (page) => ({ ...page, cards: page.cards.slice(0, 1) }));
-    await expect(syncCatalog({ api, concurrency: 1, now: () => NOW, hash })).rejects.toThrow(
+    await expect(syncCatalog({ api, concurrency: 1, now: () => NOW })).rejects.toThrow(
       CatalogSyncError,
     );
   });
@@ -107,14 +98,14 @@ describe('syncCatalog', () => {
   it('falha se houver IDs duplicados entre páginas', async () => {
     const duplicated = [realCards[0], realCards[0]] as CatalogCard[];
     const api = fakeApi(duplicated, 1);
-    await expect(syncCatalog({ api, concurrency: 1, now: () => NOW, hash })).rejects.toThrow(
+    await expect(syncCatalog({ api, concurrency: 1, now: () => NOW })).rejects.toThrow(
       'duplicados',
     );
   });
 
   it('falha se a API não informar formatos', async () => {
     const api = { ...fakeApi(realCards, 2), getOptions: () => Promise.resolve({}) };
-    await expect(syncCatalog({ api, concurrency: 1, now: () => NOW, hash })).rejects.toThrow(
+    await expect(syncCatalog({ api, concurrency: 1, now: () => NOW })).rejects.toThrow(
       'gameFormat',
     );
   });

@@ -34,6 +34,15 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.7.0 (2026-12-25)
+
+-   **Código:** revisão geral do site. O que decks, wantlists, tierlists, binders e torneios
+    repetiam (editor com salvamento automático, listas, avisos, exportação de imagem) agora é um
+    código só, e o que ninguém usava saiu. Nenhum dado, link ou backup muda.
+-   **Exclusão da conta:** quando as imagens ou fotos da conta não puderem ser apagadas, isso fica
+    registrado no console em vez de passar em silêncio.
+-   **Testes:** verificações que passavam mesmo com o recurso quebrado agora falham quando devem.
+
 ## 3.6.0 (2026-12-25)
 
 -   **Sincronização:** uma queda de rede no meio de um conflito não cria mais várias cópias do

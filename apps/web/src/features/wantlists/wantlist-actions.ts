@@ -15,9 +15,9 @@ import {
   type Wantlist,
   type WantlistId,
 } from '@ga-deckbuilder/core';
-import { describeWantlistError } from '../../i18n/wantlist-errors';
 import { messages } from '../../i18n/store';
 import { publishWantlistEvent } from '../../persistence/wantlist-events';
+import { copyName } from '../../lib/copy-name';
 import { newDeckId, nowIso, wantlistRepository } from '../../services';
 
 /**
@@ -44,15 +44,10 @@ export function renameExistingWantlist(wantlist: Wantlist, name: string): Promis
   return save(touchWantlist(renamed, nowIso()), wantlist.revision);
 }
 
-export function copyWantlistName(name: string): string {
-  const suffix = messages().deckList.copySuffix;
-  return name.slice(0, WANTLIST_NAME_MAX_LENGTH - suffix.length) + suffix;
-}
-
 export function duplicateExistingWantlist(wantlist: Wantlist): Promise<Wantlist> {
   const copy = duplicateWantlist(wantlist, {
     id: newDeckId(),
-    name: copyWantlistName(wantlist.name),
+    name: copyName(wantlist.name, WANTLIST_NAME_MAX_LENGTH),
     now: nowIso(),
   });
   return save(copy, null);
@@ -131,5 +126,3 @@ export async function sendMissingToWantlist(
   });
   return { wantlist, added };
 }
-
-export { describeWantlistError };
