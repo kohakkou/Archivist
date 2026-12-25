@@ -22,7 +22,6 @@ export default tseslint.config(
   },
   {
     files: ['apps/web/**/*.{ts,tsx}'],
-    languageOptions: { globals: { ...globals.browser } },
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
@@ -42,10 +41,6 @@ export default tseslint.config(
         },
       ],
     },
-  },
-  {
-    files: ['**/*.config.{js,ts}', 'packages/**/*.ts', 'apps/server/**/*.ts'],
-    languageOptions: { globals: { ...globals.node } },
   },
   {
     // Modelo do service worker (o build troca __PRECACHE__ pela lista de arquivos).

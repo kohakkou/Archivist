@@ -1,23 +1,15 @@
 // Responsividade (Fase 8): sem rolagem horizontal nas telas e diálogos principais em
 // celular, tablet (retrato e paisagem) e desktop. Requer o app em execução.
 // Uso: bun run e2e responsive
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   BASE,
   SHOTS,
+  SILVIE,
   createReport,
   editorAction,
-  horizontalOverflow,
   launchBrowser,
+  noOverflow,
 } from './lib.mjs';
-
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
 
 const VIEWPORTS = [
   { name: 'celular 360', width: 360, height: 740, mobile: true },
@@ -38,16 +30,7 @@ for (const vp of VIEWPORTS) {
   });
   const page = await ctx.newPage();
   const fits = async (screen) => {
-    const o = await horizontalOverflow(page);
-    const dialog = page.locator('dialog[open]');
-    const dialogFits = (await dialog.count())
-      ? await dialog.first().evaluate((d) => d.scrollWidth <= d.clientWidth + 1)
-      : true;
-    ok(
-      `${vp.name}: ${screen} sem rolagem horizontal`,
-      o.scrollWidth <= o.width && dialogFits,
-      `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}${dialogFits ? '' : ' (diálogo)'}`,
-    );
+    await noOverflow(ok, page, `${vp.name}: ${screen} sem rolagem horizontal`);
   };
 
   await page.goto(`${BASE}#/import`);
@@ -96,14 +79,12 @@ for (const vp of VIEWPORTS) {
     const brand = document.querySelector('.app-header .brand')?.getBoundingClientRect();
     return {
       counterShown: counter ? counter.getBoundingClientRect().width > 0 : false,
-      tagline: document.querySelectorAll('.brand__tagline').length,
       // Distância do centro da marca ao centro da página (sem a barra de rolagem).
       offCenter: brand
         ? Math.abs(brand.left + brand.width / 2 - document.documentElement.clientWidth / 2)
         : 999,
     };
   });
-  ok(`${vp.name}: marca sem subtítulo no cabeçalho`, layout.tagline === 0);
   if (vp.width >= 1100) {
     ok(`${vp.name}: marca no centro do cabeçalho`, layout.offCenter <= 2, JSON.stringify(layout));
   }

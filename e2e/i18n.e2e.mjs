@@ -2,27 +2,17 @@
 // e nenhum texto em português sobrando nas telas e diálogos principais (texto
 // visível, rótulos acessíveis, títulos e placeholders). Também roda o axe em inglês.
 // Requer o app em execução. Uso: bun run e2e i18n
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import {
   BASE,
   SHOTS,
+  SILVIE,
+  audit,
   collectErrors,
   createReport,
   editorAction,
   launchBrowser,
   waitFor,
 } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
 
 /**
  * Marcas de português: letras acentuadas típicas e palavras comuns da interface
@@ -80,17 +70,6 @@ async function noPortuguese(name, selector) {
   ok(`${name}: sem textos em português`, lines.length === 0, lines.slice(0, 5).join(' | '));
 }
 
-async function audit(context = 'document') {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (c) => {
-    const target = c === 'document' ? document : document.querySelector(c);
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, context);
-}
-
 // ---------- Primeiro acesso: inglês ----------
 await page.goto(`${BASE}#/decks`);
 await page.locator('.deck-list').waitFor({ timeout: 30000 });
@@ -123,7 +102,7 @@ ok(
 );
 await page.locator('.import-page details summary').click();
 await noPortuguese('importação com prévia');
-check('importação com prévia', await audit());
+check('importação com prévia', await audit(page));
 await page.getByLabel('Deck name').fill('Silvie English');
 await page.getByRole('button', { name: 'Create deck' }).click();
 await page.locator('.deck-editor').waitFor();
@@ -138,7 +117,7 @@ ok(
   ),
 );
 await noPortuguese('editor (imagens, estatísticas)');
-check('editor (imagens, estatísticas)', await audit());
+check('editor (imagens, estatísticas)', await audit(page));
 await page.getByRole('radio', { name: 'List' }).click();
 await noPortuguese('editor (lista)');
 
@@ -197,7 +176,7 @@ await page.getByRole('button', { name: 'Folder & tags' }).first().click();
 await noPortuguese('diálogo Organizar', 'dialog[open]');
 await page.locator('dialog.modal[open]').getByRole('button', { name: 'Cancel' }).click();
 await noPortuguese('lista de decks');
-check('lista de decks', await audit());
+check('lista de decks', await audit(page));
 await page.screenshot({ path: `${SHOTS}i18n-decks-en.png` });
 
 // Catálogo com filtros.

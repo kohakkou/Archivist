@@ -5,17 +5,23 @@
 // `user_records` é simulada em memória com a mesma regra de versão do banco
 // (supabase/migrations/). O login em si (redirecionamento para o provedor)
 // não é testado aqui. Requer `bun run dev` (servidor da API). Uso: bun run e2e account
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import {
+  WEB_DIR,
+  filtersOf,
+  pick,
+  seedSession,
+  sessionJson,
+  startVite,
+  supabaseRoute,
+} from './account-server.mjs';
 import {
   BASE,
   SHOTS,
   collectErrors,
   createReport,
-  horizontalOverflow,
   launchBrowser,
+  noOverflow,
   waitFor,
 } from './lib.mjs';
 
@@ -41,45 +47,6 @@ const USER = {
   created_at: '2026-11-18T00:00:00Z',
 };
 
-// ---------------------------------------------------------------- servidor
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const webDir = join(root, 'apps', 'web');
-const viteBin = join(
-  dirname(createRequire(join(webDir, 'package.json')).resolve('vite/package.json')),
-  'bin',
-  'vite.js',
-);
-const vite = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort'], {
-  cwd: webDir,
-  env: {
-    ...process.env,
-    VITE_SUPABASE_URL: SUPABASE,
-    VITE_SUPABASE_PUBLISHABLE_KEY: 'e2e-publishable-key',
-  },
-  stdio: 'ignore',
-});
-const stopVite = () => {
-  try {
-    vite.kill();
-  } catch {
-    // já encerrado
-  }
-};
-process.on('exit', stopVite);
-
-async function waitForServer(url, timeout = 30000) {
-  const end = Date.now() + timeout;
-  while (Date.now() < end) {
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {
-      // ainda subindo
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  throw new Error(`Vite não respondeu em ${url}`);
-}
-
 // ---------------------------------------------------------- Supabase falso
 /** Tabela `user_records` (só da conta de teste), com a regra de versão do banco. */
 const rows = new Map();
@@ -97,54 +64,7 @@ const requests = [];
 const unexpected = [];
 const key = (kind, id) => `${kind}\u0000${id}`;
 
-function filtersOf(url) {
-  const filters = [];
-  for (const [name, raw] of url.searchParams) {
-    if (['select', 'order', 'offset', 'limit', 'columns'].includes(name)) continue;
-    const [op, ...rest] = raw.split('.');
-    const value = rest.join('.');
-    if (op === 'eq') filters.push((row) => String(row[name]) === value);
-    else if (op === 'in') {
-      const list = value
-        .replace(/^\(|\)$/g, '')
-        .split(',')
-        .map((v) => v.replace(/^"|"$/g, ''));
-      filters.push((row) => list.includes(String(row[name])));
-    } else unexpected.push(`filtro ${name}=${raw}`);
-  }
-  return (row) => filters.every((f) => f(row));
-}
-
-function pick(row, url) {
-  const select = url.searchParams.get('select');
-  if (!select || select === '*') return { ...row };
-  return Object.fromEntries(select.split(',').map((c) => [c.trim(), row[c.trim()]]));
-}
-
-async function fakeSupabase(route) {
-  const request = route.request();
-  const url = new URL(request.url());
-  const method = request.method();
-  const json = (status, body, headers = {}) =>
-    route.fulfill({
-      status,
-      headers: {
-        'content-type': 'application/json',
-        'access-control-allow-origin': '*',
-        ...headers,
-      },
-      body: body === undefined ? '' : JSON.stringify(body),
-    });
-  if (method === 'OPTIONS') {
-    return route.fulfill({
-      status: 204,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': '*',
-        'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-      },
-    });
-  }
+async function fakeSupabase({ request, url, method, json }) {
   requests.push(`${method} ${url.pathname}`);
   if (url.pathname === '/auth/v1/logout') return json(204);
   if (url.pathname === '/rest/v1/user_profiles') {
@@ -169,9 +89,16 @@ async function fakeSupabase(route) {
     }
   }
   // Imagens dos links curtos (spec 03): a exclusão da conta lista a pasta e apaga o que houver.
-  if (url.pathname === '/storage/v1/object/list/share-previews') return json(200, []);
+  if (url.pathname === '/storage/v1/object/list/share-previews') {
+    return json(200, [{ name: 'e2e.jpg' }]);
+  }
   // Fotos das listas dos torneios (spec 09): idem, no bucket privado.
-  if (url.pathname === '/storage/v1/object/list/tournament-photos') return json(200, []);
+  if (url.pathname === '/storage/v1/object/list/tournament-photos') {
+    return json(200, [{ name: 'e2e.jpg' }]);
+  }
+  if (method === 'DELETE' && /^\/storage\/v1\/object\/[a-z-]+$/.test(url.pathname)) {
+    return json(200, []);
+  }
   if (url.pathname === '/rest/v1/rpc/am_i_admin') {
     if (adminMode === 'missing') {
       return json(404, {
@@ -204,7 +131,7 @@ async function fakeSupabase(route) {
   const all = [...rows.values()];
   if (method === 'GET') {
     let result = all
-      .filter(filtersOf(url))
+      .filter(filtersOf(url, unexpected))
       .sort((a, b) => key(a.kind, a.id).localeCompare(key(b.kind, b.id)));
     const offset = Number(url.searchParams.get('offset') ?? 0);
     const limit = Number(url.searchParams.get('limit') ?? result.length);
@@ -260,7 +187,7 @@ async function fakeSupabase(route) {
   if (method === 'PATCH') {
     const patch = request.postDataJSON();
     const updated = [];
-    for (const row of all.filter(filtersOf(url))) {
+    for (const row of all.filter(filtersOf(url, unexpected))) {
       const next = { ...row, ...patch, version: row.version + 1 };
       rows.set(key(row.kind, row.id), next);
       updated.push(pick(next, url));
@@ -271,38 +198,16 @@ async function fakeSupabase(route) {
   return json(405, { message: 'method not allowed' });
 }
 
-/** Sessão salva como o cliente do Supabase a deixa depois do login. */
-function sessionJson() {
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated', aud: 'authenticated' })}.e2e`;
-  return JSON.stringify({
-    access_token: jwt,
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: exp,
-    refresh_token: 'e2e-refresh',
-    user: USER,
-  });
-}
-
 // ------------------------------------------------------------------- apoio
 const deckNames = (page) => page.locator('.deck-card__name').allTextContents();
 
 async function newDevice(browser, { signedIn }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-  await context.route(`${SUPABASE}/**`, fakeSupabase);
+  await context.route(`${SUPABASE}/**`, supabaseRoute(fakeSupabase));
   // Em desenvolvimento cada módulo é um arquivo e o registro de recursos (250 entradas por
   // padrão) enche antes das chamadas que o teste procura.
   await context.addInitScript(() => performance.setResourceTimingBufferSize(2000));
-  if (signedIn) {
-    await context.addInitScript((session) => {
-      if (!localStorage.getItem('e2e-seeded')) {
-        localStorage.setItem('archivist-auth', session);
-        localStorage.setItem('e2e-seeded', '1');
-      }
-    }, sessionJson());
-  }
+  if (signedIn) await seedSession(context, USER);
   const page = await context.newPage();
   return { context, page };
 }
@@ -323,7 +228,7 @@ async function waitSynced(page) {
 }
 
 // ------------------------------------------------------------------- testes
-await waitForServer(APP);
+const stopVite = await startVite(PORT, SUPABASE);
 const browser = await launchBrowser();
 try {
   // Sem configuração (servidor padrão do e2e): nenhum botão de conta.
@@ -366,7 +271,7 @@ try {
   // "Entra" (sessão salva, como na volta do provedor) e envia o que já existia.
   await a.page.evaluate(
     (session) => localStorage.setItem('archivist-auth', session),
-    sessionJson(),
+    sessionJson(USER),
   );
   await a.page.reload();
   await waitSynced(a.page);
@@ -415,7 +320,7 @@ try {
     (await a.page.locator('.account__photo [role=alert]').textContent()) ===
       'Escolha um arquivo de imagem.',
   );
-  await photoInput.setInputFiles(join(webDir, 'public', 'apple-touch-icon.png'));
+  await photoInput.setInputFiles(join(WEB_DIR, 'public', 'apple-touch-icon.png'));
   await a.page.locator('.account__toggle img.account__avatar--photo').waitFor({ timeout: 10000 });
   const photoSize = await a.page
     .locator('.account__toggle img.account__avatar--photo')
@@ -557,17 +462,10 @@ try {
 
   // Deck novo em B chega em A ("Sincronizar agora").
   await createDeck(b.page, 'Feito no celular');
-  await waitFor(
-    b.page,
-    () => document.querySelector('.account__toggle')?.dataset.sync === 'ok',
-    null,
-    { timeout: 15000 },
-  );
-  await new Promise((r) => setTimeout(r, 3000)); // envio de B após a pausa de 2 s
-  ok(
-    'deck novo de B chega à nuvem',
-    [...rows.values()].some((r) => r.data?.name === 'Feito no celular'),
-  );
+  const inCloud = () => [...rows.values()].some((r) => r.data?.name === 'Feito no celular');
+  const deadline = Date.now() + 15000;
+  while (!inCloud() && Date.now() < deadline) await b.page.waitForTimeout(50);
+  ok('deck novo de B chega à nuvem', inCloud());
   await toggle.click();
   await a.page.getByRole('button', { name: 'Sincronizar agora' }).click();
   await a.page
@@ -708,8 +606,7 @@ try {
   // Celular: avatar e painel cabem na tela.
   await b.page.setViewportSize({ width: 360, height: 760 });
   await b.page.locator('.account__toggle').click();
-  const o = await horizontalOverflow(b.page);
-  ok('360: conta sem rolagem horizontal', o.scrollWidth <= o.width, JSON.stringify(o));
+  await noOverflow(ok, b.page, '360: conta sem rolagem horizontal');
   const panel = await b.page.locator('.account__panel').boundingBox();
   ok(
     '360: painel dentro da tela',
@@ -726,8 +623,7 @@ try {
   const confirm = dialog.getByRole('button', { name: 'Excluir conta', exact: true });
   ok('excluir: botão bloqueado até confirmar', await confirm.isDisabled());
   await dialog.getByLabel('Entendo que isso não pode ser desfeito').check();
-  const o2 = await horizontalOverflow(b.page);
-  ok('excluir: diálogo sem rolagem horizontal no celular', o2.scrollWidth <= o2.width);
+  await noOverflow(ok, b.page, 'excluir: diálogo sem rolagem horizontal no celular');
   await b.page.waitForTimeout(300); // fim da animação de abertura
   await b.page.screenshot({ path: `${SHOTS}account-delete.png` });
 
@@ -787,14 +683,18 @@ try {
   );
   await c.context.close();
 
-  ok(
-    'excluir a conta apaga antes as imagens dos links curtos (lista a pasta pelo Storage)',
-    requests.some((r) => r === 'POST /storage/v1/object/list/share-previews'),
-  );
-  ok(
-    'excluir a conta apaga antes as fotos das listas dos torneios (bucket privado, pelo Storage)',
-    requests.some((r) => r === 'POST /storage/v1/object/list/tournament-photos'),
-  );
+  const accountDeleted = requests.lastIndexOf('POST /rest/v1/rpc/delete_my_account');
+  for (const [what, bucket] of [
+    ['as imagens dos links curtos', 'share-previews'],
+    ['as fotos das listas dos torneios', 'tournament-photos'],
+  ]) {
+    const filesDeleted = requests.lastIndexOf(`DELETE /storage/v1/object/${bucket}`);
+    ok(
+      `excluir a conta apaga antes ${what} (pelo Storage)`,
+      filesDeleted !== -1 && filesDeleted < accountDeleted,
+      `${filesDeleted} / ${accountDeleted}`,
+    );
+  }
   ok('só chamadas esperadas ao Supabase', unexpected.length === 0, unexpected.join(' | '));
   // O 404 da função ausente e o 400 do limite (simulados de propósito) aparecem no console.
   // No painel, o StrictMode do React (só em desenvolvimento) monta a tela duas vezes e cancela
@@ -803,7 +703,7 @@ try {
     (e) => !/\/api\/(catalog|prices)\/meta net::ERR_ABORTED/.test(e),
   );
   const errors = [...errorsA, ...errorsB, ...admErrors, ...errorsMiss].filter(
-    (e) => !/status of (404|400)/.test(e),
+    (e) => !(/status of (404|400)/.test(e) && e.includes(`(${SUPABASE}/`)),
   );
   ok('sem erros de console', errors.length === 0, errors.slice(0, 3).join(' || '));
   await a.context.close();

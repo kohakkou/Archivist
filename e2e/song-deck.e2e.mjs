@@ -2,62 +2,23 @@
 // Casella, Volant Songstress (Lv.1) no Material Deck, recebe as Songs pelo
 // "Adicionar ao deck", fica gravada (esquema 6) e a validação acusa Songs sem a
 // Casella. Requer `bun run dev` em execução. Uso: bun run e2e song-deck
-import { BASE, collectErrors, createReport, launchBrowser, waitFor, zoneCount } from './lib.mjs';
+import {
+  addButton,
+  collectErrors,
+  createDeck,
+  createReport,
+  launchBrowser,
+  searchInEditor,
+  waitFor,
+  waitStored,
+  zoneCount,
+} from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
 
 const CASELLA = 'Casella, Volant Songstress';
-
-const storedDeck = (page, id) =>
-  page.evaluate(
-    (deckId) =>
-      new Promise((resolve, reject) => {
-        const open = indexedDB.open('ga-deckbuilder-user');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const get = open.result.transaction('decks').objectStore('decks').get(deckId);
-          get.onsuccess = () => {
-            open.result.close();
-            resolve(get.result ?? null);
-          };
-        };
-      }),
-    id,
-  );
-
-async function waitStored(page, id, predicate, timeout = 5000) {
-  const start = Date.now();
-  let deck = null;
-  while (Date.now() - start < timeout) {
-    deck = await storedDeck(page, id);
-    if (deck && predicate(deck)) return deck;
-    await page.waitForTimeout(100);
-  }
-  return deck;
-}
-
-const deckIdOf = (page) => decodeURIComponent(new URL(page.url()).hash.split('/')[2] ?? '');
-
-async function createDeck(page, name, formatLabel) {
-  await page.goto(`${BASE}#/decks`);
-  await page.getByRole('button', { name: 'Novo deck' }).click();
-  const modal = page.locator('dialog.modal[open]');
-  await modal.getByLabel('Nome').fill(name);
-  await modal.getByRole('radio', { name: formatLabel }).check();
-  await modal.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-  return deckIdOf(page);
-}
-
-async function searchInEditor(page, text) {
-  await page.getByRole('searchbox', { name: 'Buscar cartas' }).fill(text);
-  await waitFor(page, () => !document.querySelector('.catalog-results[aria-busy="true"]'));
-}
-
-const addButton = (page, card, zoneLabel) =>
-  page.getByRole('button', { name: `Adicionar ${card} em ${zoneLabel}`, exact: true }).first();
 
 const songZone = (page) => page.locator('#zone-song');
 

@@ -2,27 +2,18 @@
 // Visualizar), arrastar entre zonas com agrupamento, deck compartilhado, celular
 // sem rolagem horizontal e axe nos três temas.
 // Requer `bun run dev` em execução. Uso: bun run e2e agrupar
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import {
-  BASE,
+  SILVIE,
+  audit,
   collectErrors,
   createReport,
+  dragTo,
   editorAction,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
+  noOverflow,
   zoneCount,
 } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
 
 const report = createReport();
 const { ok } = report;
@@ -54,52 +45,15 @@ const groupsOf = (page, id) =>
         copies: [...g.querySelectorAll('.deck-tile__qty, .deck-entry .deck-entry__qty')]
           .map((q) => Number(q.textContent))
           .reduce((a, b) => a + b, 0),
-        names: [...g.querySelectorAll('img[alt], .deck-entry__name')].map(
-          (e) => e.getAttribute('alt') ?? e.textContent,
-        ),
       })),
     );
-
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const target = document.querySelector(sel);
-    // Sem o elemento, o axe auditaria a página inteira e o teste passaria por engano.
-    if (!target) return [`elemento não encontrado: ${sel}`];
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
-
-async function dragTo(page, source, target) {
-  await source.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(100);
-  const from = await source.boundingBox();
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 3);
-  await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 3 + 10, { steps: 4 });
-  const to = await target.boundingBox();
-  const x = to.x + to.width / 2;
-  const y = to.y + Math.min(to.height / 2, 40);
-  await page.mouse.move(x, y, { steps: 8 });
-  await page.mouse.move(x + 2, y + 2);
-  await page.mouse.up();
-}
 
 // ---------- Desktop: editor ----------
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 2000 } });
 const page = await ctx.newPage();
 const errors = collectErrors(page, 'desktop');
 
-await page.goto(`${BASE}#/import`);
-await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-await page.locator('.import-textarea').fill(SILVIE);
-await page.locator('.import-summary').waitFor();
-await page.getByLabel('Nome do deck').fill('Agrupar');
-await page.getByRole('button', { name: 'Criar deck' }).click();
-await page.locator('.deck-editor').waitFor();
+await importDeck(page, SILVIE, 'Agrupar');
 await zone(page, 'main').locator('.deck-tile').first().waitFor();
 await page.waitForLoadState('networkidle');
 
@@ -138,9 +92,9 @@ await organize(page, { group: 'cost', sort: 'quantity' });
   const groups = await groupsOf(page, 'main');
   const quantities = await zone(page, 'main')
     .locator('.deck-group')
-    .first()
-    .locator('.deck-tile__qty')
-    .evaluateAll((q) => q.map((e) => Number(e.textContent)));
+    .evaluateAll((all) =>
+      all.map((g) => [...g.querySelectorAll('.deck-tile__qty')].map((e) => Number(e.textContent))),
+    );
   ok(
     'Custo: grupos de reserva em ordem crescente',
     groups.every((g) => g.key.startsWith('cost:') || g.key.startsWith('none')) &&
@@ -154,18 +108,23 @@ await organize(page, { group: 'cost', sort: 'quantity' });
   );
   ok(
     'Ordenar por quantidade: mais cópias primeiro',
-    JSON.stringify(quantities) === JSON.stringify([...quantities].sort((a, b) => b - a)),
-    quantities.join(','),
+    // Um grupo de quantidades iguais não prova nada: algum precisa misturá-las.
+    quantities.some((q) => new Set(q).size > 1) &&
+      quantities.every((q) => q.every((n, i) => i === 0 || q[i - 1] >= n)),
+    quantities.map((q) => q.join(',')).join(' | '),
   );
 }
 
 // Lista: os mesmos grupos, como subtítulos entre as linhas.
+const imageGroups = (await groupsOf(page, 'main')).map((g) => [g.key, g.count]);
 await page.getByRole('radio', { name: 'Lista' }).click();
 {
   const groups = await groupsOf(page, 'main');
   ok(
     'Lista: mesmos grupos e contagens',
-    groups.length > 0 && groups.every((g) => g.count === g.copies),
+    groups.length > 0 &&
+      groups.every((g) => g.count === g.copies) &&
+      JSON.stringify(groups.map((g) => [g.key, g.count])) === JSON.stringify(imageGroups),
     JSON.stringify(groups.map((g) => [g.key, g.count, g.copies])),
   );
 }
@@ -258,12 +217,7 @@ await dialog.getByRole('button', { name: 'Fechar' }).click();
   await mobile.getByLabel('Agrupar por', { exact: true }).selectOption('element');
   await mobile.getByLabel('Ordenar por', { exact: true }).selectOption('name');
   await zone(mobile, 'main').locator('.deck-group').first().waitFor();
-  const overflow = await horizontalOverflow(mobile);
-  ok(
-    'celular: sem rolagem horizontal com grupos e painel aberto',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, mobile, 'celular: sem rolagem horizontal com grupos e painel aberto');
   await mobile.keyboard.press('Escape');
   ok('celular: Esc fecha o painel', (await toggle.getAttribute('aria-expanded')) === 'false');
   ok('celular: sem erros no console', mobileErrors.length === 0, mobileErrors.join(' | '));

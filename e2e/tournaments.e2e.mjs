@@ -5,34 +5,19 @@
 // botão "+", alvos de toque) e axe.
 // Requer `bun run dev` em execução. Uso: bun run e2e tournaments
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import {
   BASE,
+  audit,
   collectErrors,
   createReport,
-  horizontalOverflow,
   launchBrowser,
+  noOverflow,
   waitFor,
 } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
-
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const target = document.querySelector(sel);
-    if (!target) return [`elemento não encontrado: ${sel}`];
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
 
 const dialog = (page) => page.locator('dialog.modal[open]');
 const roundCards = (page) => page.locator('.round-card');
@@ -239,11 +224,13 @@ async function save(page, form, count) {
     for (let i = 0; i < 30; i++) g.fillText(`4x Carta ${i}`, 80, 120 + i * 72);
     return c.toDataURL('image/png').split(',')[1];
   });
-  await page.locator('.list-used__upload input[type=file]').setInputFiles({
-    name: 'lista.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(png, 'base64'),
-  });
+  const pickPhoto = () =>
+    page.locator('.list-used__upload input[type=file]').setInputFiles({
+      name: 'lista.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(png, 'base64'),
+    });
+  await pickPhoto();
   const photo = page.getByRole('img', { name: 'Foto da lista usada' });
   await photo.waitFor({ timeout: 15000 });
   const dims = await photo.evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight }));
@@ -259,13 +246,7 @@ async function save(page, form, count) {
   const sectionHeight = () => section.evaluate((e) => Math.round(e.getBoundingClientRect().height));
   const source = await photo.getAttribute('src');
   const before = await sectionHeight();
-  const pickAgain = () =>
-    page.locator('.list-used__upload input[type=file]').setInputFiles({
-      name: 'outra.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(png, 'base64'),
-    });
-  await pickAgain();
+  await pickPhoto();
   await section.getByText('Substituir a lista atual?').waitFor();
   const confirming = await sectionHeight();
   await page.keyboard.press('Escape');
@@ -275,7 +256,7 @@ async function save(page, form, count) {
     before === confirming && (await photo.getAttribute('src')) === source,
     `${before} → ${confirming}`,
   );
-  await pickAgain();
+  await pickPhoto();
   await section.getByRole('button', { name: 'Substituir a lista atual' }).click();
   await waitFor(
     page,
@@ -295,8 +276,6 @@ async function save(page, form, count) {
   const question = section.getByText('Remover esta foto? Não dá para desfazer.');
   await question.waitFor();
   const removing = await sectionHeight();
-  if (process.env.E2E_SHOT)
-    await section.screenshot({ path: `${process.env.E2E_SHOT}/list-remove.png` });
   await page.keyboard.press('Escape');
   await question.waitFor({ state: 'detached' });
   await waitFor(page, () => document.activeElement?.textContent === 'Remover foto');
@@ -311,7 +290,7 @@ async function save(page, form, count) {
   ok('remover a foto: confirmar remove', (await removeButton.count()) === 0);
 
   // Guarda uma foto de novo, para os passos seguintes.
-  await pickAgain();
+  await pickPhoto();
   await photo.waitFor({ timeout: 15000 });
 
   // Persistência.
@@ -376,13 +355,16 @@ async function save(page, form, count) {
       pngDownload.suggestedFilename().endsWith('.png'),
     pngDownload.suggestedFilename(),
   );
+  const drawn = () => exp.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+  const withName = await drawn();
   await exp.getByRole('switch', { name: 'Nome do torneio' }).uncheck();
   await exp.getByText('Gerando imagem…').waitFor({ state: 'detached', timeout: 20000 });
   ok(
     'imagem: desligar uma chave refaz a prévia sem erro',
     !(await exp.getByRole('switch', { name: 'Nome do torneio' }).isChecked()) &&
       (await exp.locator('.alert--error').count()) === 0 &&
-      (await sizeNote.isVisible()),
+      (await sizeNote.isVisible()) &&
+      (await drawn()) !== withName,
   );
   const imageViolations = await audit(page, 'dialog[open]');
   ok('axe: exportar imagem', imageViolations.length === 0, imageViolations.join(' | '));
@@ -497,12 +479,7 @@ async function save(page, form, count) {
   await form.getByRole('button', { name: 'Salvar rodada' }).tap();
   await waitFor(page, () => document.querySelectorAll('.round-card').length === 1);
   ok('celular: registrar rodada pelo toque', true);
-  const overflow = await horizontalOverflow(page);
-  ok(
-    'celular: sem rolagem horizontal',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, 'celular: sem rolagem horizontal');
   const bar = await page.locator('.tournament-bar').evaluate((b) => {
     const nav = document.querySelector('.app-nav').getBoundingClientRect();
     return Math.round(nav.top - b.getBoundingClientRect().bottom);

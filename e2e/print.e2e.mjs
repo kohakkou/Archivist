@@ -2,53 +2,22 @@
 // páginas, opções, mídia de impressão com a carta medida em mm, PDF gerado pelo navegador,
 // deck compartilhado, celular e axe.
 // Requer `bun run dev` em execução. Uso: bun run e2e print
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import {
   BASE,
+  SILVIE,
+  audit,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
+  importDeck,
   launchBrowser,
+  noOverflow,
 } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
 const PX_PER_MM = 96 / 25.4;
-
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const target = document.querySelector(sel);
-    if (!target) return [`elemento não encontrado: ${sel}`];
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
-
-async function openDeck(page, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(SILVIE);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 const summary = (page) => page.locator('.print-summary__count').textContent();
 const printButton = (page) => page.getByRole('button', { name: 'Imprimir', exact: true });
@@ -58,7 +27,7 @@ const printButton = (page) => page.getByRole('button', { name: 'Imprimir', exact
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'desktop');
-  await openDeck(page, 'Imprimir');
+  await importDeck(page, SILVIE, 'Imprimir');
 
   // Entrada pelo menu "Mais" do deck.
   await editorAction(page, 'Imprimir proxies', 'link');
@@ -96,7 +65,7 @@ const printButton = (page) => page.getByRole('button', { name: 'Imprimir', exact
   await page.getByLabel(/^Sideboard/).check();
   ok(
     'marcar o Sideboard soma as cartas dele',
-    /^8\d cartas/.test(await summary(page)),
+    /^81 cartas em /.test(await summary(page)),
     await summary(page),
   );
   await page.getByLabel(/^Sideboard/).uncheck();
@@ -212,15 +181,10 @@ const printButton = (page) => page.getByRole('button', { name: 'Imprimir', exact
   const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, hasTouch: true });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'celular');
-  await openDeck(page, 'Imprimir celular');
+  await importDeck(page, SILVIE, 'Imprimir celular');
   await editorAction(page, 'Imprimir proxies', 'link');
   await page.locator('.print-sheets').waitFor();
-  const overflow = await horizontalOverflow(page);
-  ok(
-    'celular: sem rolagem horizontal',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, 'celular: sem rolagem horizontal');
   ok('celular: prévia das folhas visível', await page.locator('.print-sheet').first().isVisible());
   ok('celular: sem erros no console', errors.length === 0, errors.join(' | '));
   await ctx.close();

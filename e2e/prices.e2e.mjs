@@ -2,12 +2,7 @@
 // edição, balão "não encontrada" (mouse, teclado e toque), menor anúncio, total do deck no
 // editor (Maybeboard fora do total: core/prices/deck-price.test.ts), troca de moeda (lembrada), preços indisponíveis sem quebrar o app e axe nos três
 // temas, preço da wantlist. Requer o app em execução com /api/prices disponível. Uso: bun run e2e prices
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { BASE, SHOTS, collectErrors, createReport, launchBrowser, waitFor } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+import { BASE, SHOTS, audit, collectErrors, createReport, launchBrowser, waitFor } from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
@@ -15,34 +10,7 @@ const browser = await launchBrowser();
 
 /** Valor em dinheiro formatado em pt-BR (US$ 0,10; R$ 0,60). */
 const MONEY = /(US\$|R\$)\s?\d/;
-
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  // Espera as animações acabarem, com limite: transições dentro de um <details> fechado
-  // (ex.: "Adicionar a uma wantlist") não rodam e nunca terminam.
-  await page.evaluate(() =>
-    Promise.race([
-      Promise.all(
-        document
-          .getAnimations()
-          // Só as do relógio: as guiadas pela rolagem (cabeçalho, planisfério) não terminam sozinhas.
-          .filter(
-            (a) =>
-              a.timeline instanceof DocumentTimeline &&
-              a.effect?.getComputedTiming().iterations !== Infinity,
-          )
-          .map((a) => a.finished.catch(() => undefined)),
-      ),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]),
-  );
-  return page.evaluate(async (ctx) => {
-    const result = await window.axe.run(document.querySelector(ctx), {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `[${v.impact}] ${v.id}: ${v.nodes[0]?.target.join(' ')}`);
-  }, selector);
-}
+const USD = /US\$\s?\d/;
 
 async function newPage(viewport, { currency = 'USD', theme = 'dark', touch = false } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
@@ -144,7 +112,7 @@ async function findLowOnlyEdition() {
   const hvnText = await rows.innerText();
   ok(
     'HVN #035: Normal e Foil com valores em US$',
-    /Normal/.test(hvnText) && /Foil/.test(hvnText) && MONEY.test(hvnText),
+    /Normal/.test(hvnText) && /Foil/.test(hvnText) && USD.test(hvnText),
     hvnText.replace(/\s+/g, ' '),
   );
   const link = block.getByRole('link', { name: /Ver no TCGplayer/ });
@@ -247,11 +215,11 @@ async function findLowOnlyEdition() {
   const total = panel.locator('tfoot');
   await total.waitFor();
   const totalText = await total.innerText();
-  ok('editor: total do deck em US$', MONEY.test(totalText), totalText.replace(/\s+/g, ' '));
+  ok('editor: total do deck em US$', USD.test(totalText), totalText.replace(/\s+/g, ' '));
   ok('editor: 4 de 4 cópias com preço', /4 de 4/.test(totalText));
   ok(
     'resumo na faixa do deck',
-    /(US\$|R\$)/.test(await page.locator('.deck-summary__item--price').innerText()),
+    USD.test(await page.locator('.deck-summary__item--price').innerText()),
   );
 
   const currency = panel.getByRole('combobox', { name: 'Moeda' });
@@ -284,13 +252,6 @@ async function findLowOnlyEdition() {
       .inputValue()) === 'BRL',
   );
 
-  await page.evaluate(() => {
-    try {
-      localStorage.removeItem('ga-deckbuilder:currency');
-    } catch {
-      // ignore
-    }
-  });
   // ---------- 3. Wantlist: preço de referência (não vai para a exportação) ----------
   await page.goto(`${BASE}#/wants`);
   await page.getByRole('button', { name: 'Nova wantlist' }).first().click();

@@ -2,7 +2,16 @@
 // barrada ao criar e renomear, nomes antigos que continuam carregando, exportação pedindo
 // para renomear, link compartilhado com nome recusado e importação que troca o nome sem
 // descartar o deck. Requer o app em execução. Uso: bun run e2e names
-import { BASE, collectErrors, createReport, editorAction, launchBrowser, waitFor } from './lib.mjs';
+import {
+  BASE,
+  collectErrors,
+  createReport,
+  editorAction,
+  launchBrowser,
+  storedDeck,
+  waitFor,
+  writeStored,
+} from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
@@ -57,23 +66,7 @@ ok(
 );
 
 // ---------- Deck antigo (gravado antes do filtro) ----------
-await page.evaluate(async (id) => {
-  const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('ga-deckbuilder-user');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  const store = (mode) => db.transaction('decks', mode).objectStore('decks');
-  const deck = await new Promise((resolve) => {
-    const get = store('readonly').get(id);
-    get.onsuccess = () => resolve(get.result);
-  });
-  await new Promise((resolve) => {
-    const put = store('readwrite').put({ ...deck, name: 'Porra Aggro' });
-    put.onsuccess = () => resolve(null);
-  });
-  db.close();
-}, deckId);
+await writeStored(page, 'decks', { ...(await storedDeck(page, deckId)), name: 'Porra Aggro' });
 await page.goto(`${BASE}#/decks`);
 await page.locator('.deck-list').waitFor();
 // A lista abre com os nomes que já tinha e relê o banco em seguida.

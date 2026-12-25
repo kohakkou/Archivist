@@ -4,13 +4,15 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   BASE,
+  SHOTS,
   collectErrors,
   createReport,
   editorAction,
-  horizontalOverflow,
   launchBrowser,
-  SHOTS,
+  noOverflow,
   waitFor,
+  phone,
+  storedDeck,
   zoneCount,
 } from './lib.mjs';
 
@@ -183,20 +185,11 @@ async function paste(page, text) {
 
 // ---------- 5. Celular ----------
 {
-  const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
-    isMobile: true,
-    hasTouch: true,
-  });
+  const ctx = await browser.newContext(phone(360, 740));
   const page = await ctx.newPage();
   await openImport(page);
   await paste(page, silvie);
-  const o = await horizontalOverflow(page);
-  ok(
-    'mobile-360: importação sem rolagem horizontal',
-    o.scrollWidth <= o.width,
-    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
-  );
+  await noOverflow(ok, page, 'mobile-360: importação sem rolagem horizontal');
   await page.screenshot({ path: `${SHOTS}mobile-360-import.png`, fullPage: true });
   await ctx.close();
 }
@@ -266,7 +259,18 @@ async function paste(page, text) {
     message.slice(0, 160),
   );
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
-  ok('cancelar não altera nada', page.url().includes('#/import/'));
+  await dialog.waitFor({ state: 'detached' });
+  const kept = await storedDeck(page, deckId);
+  // 7 no Sideboard: "2 Reduce to Ashes" ficou sem carta escolhida nesta importação.
+  const copies = (zone) => (kept.zones[zone] ?? []).reduce((sum, e) => sum + e.quantity, 0);
+  ok(
+    'cancelar não altera nada',
+    page.url().includes('#/import/') &&
+      copies('material') === 12 &&
+      copies('main') === 60 &&
+      copies('sideboard') === 7,
+    `${copies('material')}/${copies('main')}/${copies('sideboard')}`,
+  );
 
   await page.getByRole('button', { name: 'Substituir deck…' }).click();
   await dialog.getByRole('button', { name: 'Substituir' }).click();

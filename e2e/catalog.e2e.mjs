@@ -107,8 +107,6 @@ const resultsCount = async (page) => {
     allRendered === CARDS,
     `${allRendered} em ${Date.now() - tScroll} ms`,
   );
-  const domNodes = await page.evaluate(() => document.getElementsByTagName('*').length);
-  console.log(`      nós DOM com tudo renderizado: ${domNodes}`);
 
   // Busca fluida: tempo entre tecla e atualização de resultados
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -157,7 +155,7 @@ const resultsCount = async (page) => {
   // Busca no texto
   await search.fill('Divine Relic');
   await waitFor(page, () => !document.querySelector('.catalog-results[aria-busy="true"]'));
-  const byName = await resultsCount(page).catch(() => 0);
+  const byName = await resultsCount(page);
   await page.getByLabel('Buscar também no texto').check();
   await page.waitForTimeout(300);
   const byText = await resultsCount(page);
@@ -214,18 +212,29 @@ const resultsCount = async (page) => {
   // Ordenação
   await page.getByRole('combobox', { name: 'Ordenar por' }).selectOption('cost');
   await page.waitForTimeout(300);
-  const costAsc = await page.$$eval('.card-tile__name', (n) =>
-    n.slice(0, 3).map((x) => x.textContent),
-  );
+  const costs = await page.evaluate(async () => {
+    const { cards } = await (await fetch('/api/catalog')).json();
+    return Object.fromEntries(cards.map((c) => [c.name, c.cost?.value ?? null]));
+  });
+  const shownCosts = () =>
+    page
+      .$$eval('.card-tile__name', (n) => n.map((x) => x.textContent))
+      .then((names) => names.map((name) => costs[name]));
+  // X e "sem custo" têm lugar próprio na ordem: compara só os custos numéricos.
+  const inOrder = (list, fits) => {
+    const numbers = list.filter((c) => typeof c === 'number');
+    return numbers.length > 1 && numbers.every((n, i) => i === 0 || fits(numbers[i - 1], n));
+  };
+  const costAsc = await shownCosts();
   await page.getByRole('button', { name: /Ordem crescente/ }).click();
   await page.waitForTimeout(300);
-  const costDesc = await page.$$eval('.card-tile__name', (n) =>
-    n.slice(0, 3).map((x) => x.textContent),
-  );
+  const costDesc = await shownCosts();
   ok(
     'ordenação por custo e inversão',
-    costAsc.join() !== costDesc.join(),
-    `asc: ${costAsc.join(' | ')} — desc: ${costDesc.join(' | ')}`,
+    costAsc[0] < costDesc.find((c) => typeof c === 'number') &&
+      inOrder(costAsc, (a, b) => a <= b) &&
+      inOrder(costDesc, (a, b) => a >= b),
+    `asc: ${costAsc.join(' ')} — desc: ${costDesc.join(' ')}`,
   );
   await page.getByRole('combobox', { name: 'Ordenar por' }).selectOption('name');
   await page.getByRole('button', { name: /Ordem decrescente/ }).click();
@@ -413,7 +422,7 @@ const resultsCount = async (page) => {
     () => !/offline|verificando/.test(document.querySelector('.catalog-status')?.textContent ?? ''),
     null,
     { timeout: 15000 },
-  ).catch(() => {});
+  );
   const backOnline = await page.locator('.catalog-status').textContent();
   ok('"Tentar novamente" sai do modo offline', !/offline/.test(backOnline), backOnline.trim());
 
@@ -500,31 +509,25 @@ for (const vp of [
   await page.goto(BASE);
   await page.locator('#results-title').waitFor({ timeout: 30000 });
   await page.waitForTimeout(800);
-  const overflow = async () => {
-    const o = await horizontalOverflow(page);
-    return { scrollW: o.scrollWidth, w: o.width, offenders: o.offenders };
-  };
-  let o = await overflow();
+  let o = await horizontalOverflow(page);
   ok(
     `${vp.name}: sem rolagem horizontal (grade)`,
-    o.scrollW <= o.w,
-    `${o.scrollW}/${o.w} ${o.offenders.join(', ')}`,
+    o.scrollWidth <= o.width,
+    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
   );
   await page.screenshot({ path: OUT + `${vp.name}-grid.png` });
   const toggle = page.locator('.filters-toggle');
-  if (await toggle.isVisible()) {
-    await toggle.click();
-    await page.waitForTimeout(200);
-    const filtersVisible = await page.locator('#catalog-filters').isVisible();
-    o = await overflow();
-    ok(
-      `${vp.name}: filtros abrem sem rolagem horizontal`,
-      filtersVisible && o.scrollW <= o.w,
-      `${o.scrollW}/${o.w} ${o.offenders.join(', ')}`,
-    );
-    await page.screenshot({ path: OUT + `${vp.name}-filters.png`, fullPage: false });
-    await toggle.click();
-  }
+  await toggle.click();
+  await page.waitForTimeout(200);
+  const filtersVisible = await page.locator('#catalog-filters').isVisible();
+  o = await horizontalOverflow(page);
+  ok(
+    `${vp.name}: filtros abrem sem rolagem horizontal`,
+    filtersVisible && o.scrollWidth <= o.width,
+    `${o.scrollWidth}/${o.width} ${o.offenders.join(', ')}`,
+  );
+  await page.screenshot({ path: OUT + `${vp.name}-filters.png`, fullPage: false });
+  await toggle.click();
   await page.locator('.card-tile').first().click();
   await page.waitForTimeout(400);
   const dlg = await page.evaluate(() => {

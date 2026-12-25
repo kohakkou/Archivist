@@ -2,28 +2,11 @@
 // editar tiers, desfazer, persistência, exportar imagem/texto/código, link compartilhado com
 // "Salvar uma cópia", celular e axe nos três temas.
 // Requer `bun run dev` em execução. Uso: bun run e2e tierlists
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { BASE, collectErrors, createReport, horizontalOverflow, launchBrowser } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+import { BASE, audit, collectErrors, createReport, launchBrowser, noOverflow } from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
-
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const target = document.querySelector(sel);
-    if (!target) return [`elemento não encontrado: ${sel}`];
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
 
 /** Rola até o centro (fora do cabeçalho fixo do desktop) e clica. */
 async function tap(locator) {
@@ -228,12 +211,7 @@ const live = (page) => page.locator('.tier-board [aria-live="polite"]').textCont
     .getByRole('button', { name: /Mover para A/ })
     .click();
   ok('celular: mover pelo menu (toque)', (await rowCount(page, 1)) === 1);
-  const overflow = await horizontalOverflow(page);
-  ok(
-    'celular: sem rolagem horizontal',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, 'celular: sem rolagem horizontal');
   await page.locator('.tier-unranked__toggle').click();
   ok(
     'celular: a gaveta "Sem tier" recolhe',

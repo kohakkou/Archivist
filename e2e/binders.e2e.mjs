@@ -4,53 +4,31 @@
 // desfazer), axe nos três temas e larguras de 360/390/768 e 760–1099 px.
 // Requer `bun run dev` (com /api/prices, para o valor). Uso: bun run e2e binders
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import {
   BASE,
   SHOTS,
+  audit,
+  closeDialog,
   collectErrors,
   createReport,
-  horizontalOverflow,
+  gridItem,
   launchBrowser,
+  noOverflow,
+  openCard,
+  searchCard,
   waitFor,
 } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
 
 const MONEY = /(US\$|R\$)\s?\d/;
-
-async function audit(page, selector = 'body') {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  await page.evaluate(() =>
-    Promise.race([
-      Promise.all(
-        document
-          .getAnimations()
-          // Só as do relógio: as guiadas pela rolagem (cabeçalho, planisfério) não terminam sozinhas.
-          .filter(
-            (a) =>
-              a.timeline instanceof DocumentTimeline &&
-              a.effect?.getComputedTiming().iterations !== Infinity,
-          )
-          .map((a) => a.finished.catch(() => undefined)),
-      ),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]),
-  );
-  return page.evaluate(async (ctx) => {
-    const result = await window.axe.run(document.querySelector(ctx), {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map(
-      (v) => `[${v.impact}] ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3)}`,
-    );
-  }, selector);
-}
+/** Primeiro valor em dinheiro do texto, como número (R$ 1.234,56 → 1234.56); 0 sem valor. */
+const amountIn = (text) => {
+  const [, digits] = /(?:US\$|R\$)\s?([\d.]+,\d+)/.exec(text) ?? [];
+  return digits ? Number(digits.replaceAll('.', '').replace(',', '.')) : 0;
+};
 
 /** Linhas do binder aberto: "qtd nome | edição | acabamento | condição | observação". */
 async function entries(page) {
@@ -65,30 +43,6 @@ async function entries(page) {
       return [`${qty} ${name}`, edition, finish, condition, note].filter(Boolean).join(' | ');
     }),
   );
-}
-
-const gridItem = (page, name) =>
-  page
-    .locator('.card-grid__item')
-    .filter({ has: page.locator('.card-tile__name', { hasText: new RegExp(`^${name}$`) }) });
-
-async function search(page, text) {
-  const input = page.getByRole('searchbox', { name: 'Buscar cartas' });
-  await input.fill(text);
-  await gridItem(page, text).waitFor();
-}
-
-async function openCard(page, name) {
-  await search(page, name);
-  await gridItem(page, name).locator('.card-tile').click();
-  const dialog = page.locator('dialog.card-dialog[open]');
-  await dialog.waitFor();
-  return dialog;
-}
-
-async function closeDialog(page) {
-  await page.keyboard.press('Escape');
-  await waitFor(page, () => !document.querySelector('dialog[open]'));
 }
 
 {
@@ -121,7 +75,7 @@ async function closeDialog(page) {
 
   // ---------- "+" na busca: 1 cópia, edição padrão, Normal, NM ----------
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   const plus = gridItem(page, 'Slime Eruption').getByRole('button', {
     name: 'Adicionar Slime Eruption em Coleção',
   });
@@ -217,16 +171,12 @@ async function closeDialog(page) {
   const valueText = (await value.textContent()) ?? '';
   ok(
     'valor de referência no cabeçalho (ou aviso de preços indisponíveis)',
-    MONEY.test(valueText) ||
-      valueText.includes('sem preço ainda') ||
-      valueText.includes('indisponíveis'),
+    MONEY.test(valueText) || valueText.includes('sem preço ainda'),
     valueText,
   );
-  if (MONEY.test(valueText)) {
-    await page.locator('.binder-value__info .points-tip__button').focus();
-    const tip = await page.locator('.binder-value__tip').textContent();
-    ok('balão: base do valor (TCGplayer) e condição não altera', tip.includes('TCGplayer'), tip);
-  }
+  await page.locator('.binder-value__info .points-tip__button').focus();
+  const tip = await page.locator('.binder-value__tip').textContent();
+  ok('balão: base do valor (TCGplayer) e condição não altera', tip.includes('TCGplayer'), tip);
 
   // ---------- Persistência ----------
   await page.waitForTimeout(800);
@@ -246,7 +196,6 @@ async function closeDialog(page) {
   );
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await page.getByLabel('Ordenar por', { exact: true }).selectOption('quantity');
-  ok('ordenação aplicada sem perder entradas', (await entries(page)).length === 2);
 
   // ---------- Exportação: texto ----------
   await page.getByRole('button', { name: 'Exportar / importar' }).click();
@@ -316,6 +265,12 @@ async function closeDialog(page) {
   await preview.getByRole('button', { name: 'Importar 3 cópias' }).click();
   await waitFor(page, () => !document.querySelector('dialog.modal[open]'));
   const imported = await entries(page);
+  // Continua a ordem por quantidade escolhida antes da exportação.
+  ok(
+    'ordenar por quantidade: mais cópias primeiro',
+    imported.map((e) => e.split(' ')[0]).join() === '4,3,2',
+    imported.join(';'),
+  );
   ok(
     'importar soma quantidades (Spirit 3 → 4) e adiciona as novas',
     imported.some((e) => /^4 Spirit of Fire \| .* \| Foil \| Lightly Played/.test(e)) &&
@@ -324,9 +279,9 @@ async function closeDialog(page) {
   );
   const pricedText = (await page.locator('.binder-value').textContent()) ?? '';
   ok(
-    'valor de referência soma as entradas com preço (Lost in Thought, Normal)',
-    MONEY.test(pricedText) || pricedText.includes('indisponíveis'),
-    pricedText.slice(0, 160),
+    'valor de referência sobe com as entradas importadas',
+    amountIn(pricedText) > amountIn(valueText),
+    `${valueText.slice(0, 80)} → ${pricedText.slice(0, 80)}`,
   );
   await page.getByRole('button', { name: 'Desfazer' }).click();
   ok('a importação é desfazível', (await entries(page)).length === 2);
@@ -366,8 +321,8 @@ async function closeDialog(page) {
   const cardText = await card.textContent();
   ok('cartão com contagens', cardText.includes('9 cópias · 3 cartas diferentes'), cardText);
   ok(
-    'cartão com valor (se houver preços)',
-    MONEY.test(cardText) || !MONEY.test(pricedText),
+    'cartão com o mesmo valor do binder aberto',
+    amountIn(cardText) === amountIn(pricedText),
     cardText,
   );
   await card.getByRole('button', { name: 'Renomear' }).click();
@@ -434,11 +389,11 @@ for (const theme of ['light', 'dark', 'midnight']) {
   const page = await ctx.newPage();
   await page.goto(`${BASE}#/binders`);
   await page.getByRole('button', { name: 'Novo binder' }).first().waitFor();
-  check(`[${theme}] lista vazia de binders`, await audit(page));
+  check(`[${theme}] lista vazia de binders`, await audit(page, 'body'));
   await page.getByRole('button', { name: 'Novo binder' }).first().click();
   await page.getByRole('button', { name: 'Criar binder' }).click();
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   await gridItem(page, 'Slime Eruption')
     .getByRole('button', { name: /^Adicionar Slime Eruption em/ })
     .click();
@@ -448,10 +403,10 @@ for (const theme of ['light', 'dark', 'midnight']) {
     .first()
     .getByLabel('Acabamento de Slime Eruption')
     .selectOption('curio-foil');
-  check(`[${theme}] editor de binder`, await audit(page));
+  check(`[${theme}] editor de binder`, await audit(page, 'body'));
   await page.goto(`${BASE}#/binders`);
   await page.locator('.deck-card').first().waitFor();
-  check(`[${theme}] lista de binders`, await audit(page));
+  check(`[${theme}] lista de binders`, await audit(page, 'body'));
   await ctx.close();
 }
 
@@ -476,17 +431,12 @@ for (const width of [360, 390, 768]) {
   const searchTab = page.getByRole('tab', { name: 'Buscar cartas' });
   if (await searchTab.isVisible()) await searchTab.click();
   await page.locator('.card-grid').waitFor({ timeout: 30000 });
-  await search(page, 'Slime Eruption');
+  await searchCard(page, 'Slime Eruption');
   await page.getByRole('button', { name: 'Adicionar Slime Eruption em Minha coleção' }).click();
   const listTab = page.getByRole('tab', { name: 'Binder (1)' });
   if (await listTab.isVisible()) await listTab.click();
   await page.locator('.binder-entry').waitFor();
-  const overflow = await horizontalOverflow(page);
-  ok(
-    `${width}: editor sem rolagem horizontal`,
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
-  );
+  await noOverflow(ok, page, `${width}: editor sem rolagem horizontal`);
   if (phone) {
     ok(
       `${width}: barra do celular sem o link do Binder (fora do escopo)`,

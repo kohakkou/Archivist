@@ -2,46 +2,19 @@
 // cartas), nova mão, comprar por turno, tabela de chances, cartas relevantes, celular sem
 // rolagem horizontal e axe nos três temas.
 // Requer `bun run dev` em execução. Uso: bun run e2e sample-hand
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-import { BASE, collectErrors, createReport, horizontalOverflow, launchBrowser } from './lib.mjs';
-
-const require = createRequire(import.meta.url);
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const SILVIE = readFileSync(
-  fileURLToPath(
-    new URL('../packages/core/test/fixtures/omnidex/silvie-slime.standard.txt', import.meta.url),
-  ),
-  'utf8',
-).replace('Reduce to Ashes', 'Reduce to Ash');
+import {
+  SILVIE,
+  audit,
+  collectErrors,
+  createReport,
+  importDeck,
+  launchBrowser,
+  noOverflow,
+} from './lib.mjs';
 
 const report = createReport();
 const { ok } = report;
 const browser = await launchBrowser();
-
-async function audit(page, selector) {
-  if (!(await page.evaluate('typeof window.axe !== "undefined"'))) await page.evaluate(AXE);
-  return page.evaluate(async (sel) => {
-    const target = document.querySelector(sel);
-    // Sem o elemento, o axe auditaria a página inteira e o teste passaria por engano.
-    if (!target) return [`elemento não encontrado: ${sel}`];
-    const result = await window.axe.run(target, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-    });
-    return result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help}`);
-  }, selector);
-}
-
-async function openDeck(page, name) {
-  await page.goto(`${BASE}#/import`);
-  await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-  await page.locator('.import-textarea').fill(SILVIE);
-  await page.locator('.import-summary').waitFor();
-  await page.getByLabel('Nome do deck').fill(name);
-  await page.getByRole('button', { name: 'Criar deck' }).click();
-  await page.locator('.deck-editor').waitFor();
-}
 
 const handCount = (page) => page.locator('.sample-hand__block .sample-hand__cards li').count();
 const turnText = (page) => page.locator('.sample-hand__turn').textContent();
@@ -80,7 +53,7 @@ async function menuPlacementProblems(page, buttons) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'desktop');
-  await openDeck(page, 'Mão de exemplo');
+  await importDeck(page, SILVIE, 'Mão de exemplo');
 
   const item = page.locator('.deck-summary__item--hand');
   await item.click();
@@ -185,7 +158,7 @@ async function menuPlacementProblems(page, buttons) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1000 } });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'mesa');
-  await openDeck(page, 'Mesa');
+  await importDeck(page, SILVIE, 'Mesa');
   await page.locator('.deck-summary__item--hand').click();
   await page.getByRole('button', { name: 'Abrir mesa' }).click();
   const table = page.locator('dialog.play-table[open]');
@@ -305,7 +278,11 @@ async function menuPlacementProblems(page, buttons) {
     JSON.stringify(listMenu),
   );
   await page.keyboard.press('Escape');
-  ok('Esc no menu dentro da lista fecha só o menu', (await list.count()) === 1);
+  ok(
+    'Esc no menu dentro da lista fecha só o menu',
+    (await list.count()) === 1 &&
+      (await list.locator('.play-card-menu:not([hidden])').count()) === 0,
+  );
 
   // Detalhes da carta a partir da lista e da mesa.
   const details = page.locator('dialog.card-dialog[open]');
@@ -357,13 +334,7 @@ async function menuPlacementProblems(page, buttons) {
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'memória');
   const importText = async (text, name) => {
-    await page.goto(`${BASE}#/import`);
-    await page.locator('.import-textarea').waitFor({ timeout: 30000 });
-    await page.locator('.import-textarea').fill(text);
-    await page.locator('.import-summary').waitFor();
-    await page.getByLabel('Nome do deck').fill(name);
-    await page.getByRole('button', { name: 'Criar deck' }).click();
-    await page.locator('.deck-editor').waitFor();
+    await importDeck(page, text, name);
     await page.locator('.deck-summary__item--hand').click();
     await page.locator('.sample-hand').waitFor();
   };
@@ -400,16 +371,15 @@ async function menuPlacementProblems(page, buttons) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, hasTouch: true });
   const page = await ctx.newPage();
   const errors = collectErrors(page, 'celular');
-  await openDeck(page, 'Mão celular');
+  await importDeck(page, SILVIE, 'Mão celular');
   await page.getByRole('tab', { name: /^Deck/ }).click();
   await page.locator('.deck-summary__item--hand').click();
   await page.locator('.draw-odds').waitFor();
   ok('celular: mão inicial com 7 cartas', (await handCount(page)) === 7);
-  const overflow = await horizontalOverflow(page);
-  ok(
+  await noOverflow(
+    ok,
+    page,
     'celular: sem rolagem horizontal da página (a tabela rola dentro do bloco)',
-    overflow.scrollWidth <= overflow.width,
-    JSON.stringify(overflow),
   );
   await page.getByRole('button', { name: 'Abrir mesa' }).click();
   const table = page.locator('dialog.play-table[open]');
