@@ -47,6 +47,7 @@ contato e links curtos precisam de um projeto Supabase próprio
 | `bun run dev` | Servidor e app em modo desenvolvimento |
 | `bun run start` | Build de produção servido junto com a API numa porta só (http://localhost:3000) |
 | `bun run build:static` | Build estático com catálogo e preços embutidos (usado na Vercel) |
+| `bun run build:static:local` | O mesmo, com os dados que o servidor local já baixou (sem rede, para testes) |
 | `bun run check` | Type-check, lint, formatação, testes unitários e build; **deve passar antes de qualquer mudança** |
 | `bun run shot '#/decks'` | Capturas de qualquer página, por largura e tema (requer `bun run dev` rodando) |
 | `bun test` | Testes unitários |
