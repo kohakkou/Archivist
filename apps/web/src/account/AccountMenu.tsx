@@ -289,7 +289,7 @@ function SyncRow({ account }: { account: AccountState }) {
         // `aria-disabled` (e não `disabled`): o botão mantém o foco e o painel não fecha.
         aria-disabled={phase === 'syncing'}
         onClick={() => {
-          if (phase !== 'syncing') requestSync(0);
+          if (phase !== 'syncing') requestSync();
         }}
       >
         <span>{m.account.syncNow}</span>

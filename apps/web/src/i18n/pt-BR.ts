@@ -109,6 +109,8 @@ export const ptBR: Messages = {
     restored: (summary: string) => `Restaurado: ${summary}.`,
     failed: (n: number) =>
       `${plural(n, 'item não pôde', 'itens não puderam')} ser ${n === 1 ? 'salvo' : 'salvos'}. Tente de novo.`,
+    failedPhotos: (n: number) =>
+      `${plural(n, 'foto não pôde', 'fotos não puderam')} ser ${n === 1 ? 'salva' : 'salvas'}. Libere espaço neste aparelho e restaure o mesmo arquivo de novo.`,
     goToDecks: 'Ir para Meus decks',
     restoreLink: 'Restaurar um backup completo',
   },
@@ -359,9 +361,12 @@ export const ptBR: Messages = {
     } as Record<string, string>,
     deletedTitle: 'Conta excluída',
     deletedText: 'Sua conta e tudo o que estava salvo nela foram excluídos.',
-    deletedLocalKept: 'Os decks e listas deste navegador continuam aqui.',
-    deletedLocalWiped:
-      'Os decks, wantlists, binders e outras listas deste navegador também foram apagados.',
+    deletedLocal: {
+      kept: 'Os decks e listas deste navegador continuam aqui.',
+      wiped: 'Os decks, wantlists, binders e outras listas deste navegador também foram apagados.',
+      'wipe-failed':
+        'Não foi possível apagar todos os decks e listas deste navegador. Apague-os nas próprias listas ou limpe os dados deste site nas configurações do navegador.',
+    },
     syncIdle: 'Aguardando sincronização…',
     syncing: 'Sincronizando…',
     synced: (time: string) => `Sincronizado às ${time}`,
@@ -1015,6 +1020,8 @@ export const ptBR: Messages = {
       uploading: 'Enviando…',
       uploaded: 'Salva na conta',
       failed: 'Falha ao enviar, nova tentativa na próxima sincronização',
+      limit:
+        'Salva só neste aparelho: sua conta chegou ao limite de 200 fotos. Remova fotos antigas para abrir espaço.',
       missing: 'A foto ainda não está neste aparelho; ela é baixada da sua conta.',
     },
     photoErrors: {
@@ -1022,8 +1029,6 @@ export const ptBR: Messages = {
       'too-large': 'O arquivo é grande demais (máximo de 25 MB).',
       unreadable: 'Não foi possível ler esta imagem.',
       'cant-fit': 'Não foi possível deixar a foto pequena o bastante. Tente outra foto.',
-      limit: 'Esta conta chegou ao limite de fotos.',
-      download: 'Não foi possível baixar a foto agora.',
     },
     changePhoto: 'Trocar foto',
     removePhoto: 'Remover foto',
@@ -1243,6 +1248,7 @@ export const ptBR: Messages = {
     title: 'Link curto com prévia',
     intro:
       'Um link curto, com prévia do deck nos apps de mensagem. Ele guarda o deck como está agora, até você atualizar.',
+    loadFailed: 'Não foi possível conferir se este deck já tem um link.',
     signInFirst:
       'Entre na sua conta para ter um link curto, com prévia do deck nos apps de mensagem.',
     longLink: 'Link sem conta (longo)',
@@ -2200,7 +2206,7 @@ export const ptBR: Messages = {
     deny: 'Recusar',
     leaving: 'Voltando para o app…',
     expired: 'Este pedido de conexão expirou ou já foi respondido. Comece de novo pelo app.',
-    failed: 'Não foi possível concluir a conexão. Confira a internet e comece de novo pelo app.',
+    failed: 'Não foi possível concluir a conexão. Confira a internet e tente de novo.',
     unnamedApp: 'Um app',
   },
   metagame: {

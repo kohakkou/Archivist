@@ -231,8 +231,13 @@ export interface SyncSummary {
   readonly deleted: number;
   /** Conflitos resolvidos guardando as duas versões. */
   readonly conflicts: number;
-  /** Registros adiados (alterados durante a sincronização ou ilegíveis na nuvem). */
+  /** Registros alterados durante a sincronização: vale tentar de novo logo. */
   readonly deferred: number;
+  /**
+   * Registros ilegíveis na nuvem (corrompidos ou de versão mais nova do app). Ficam como
+   * estão; repetir a rodada em seguida daria o mesmo resultado.
+   */
+  readonly unreadable: number;
   /** Registros que a nuvem recusou (ficam só no navegador). */
   readonly refused: readonly RefusedRecord[];
 }
@@ -243,6 +248,7 @@ interface Counters {
   deleted: number;
   conflicts: number;
   deferred: number;
+  unreadable: number;
   refused: Map<string, RefusedRecord>;
 }
 
@@ -276,11 +282,13 @@ export async function syncAll(options: SyncOptions): Promise<SyncSummary> {
     deleted: 0,
     conflicts: 0,
     deferred: 0,
+    unreadable: 0,
     refused: new Map(),
   };
   for (let round = 0; round < 2; round++) {
     const before = counters.conflicts;
     counters.deferred = 0;
+    counters.unreadable = 0;
     await syncRound(options, counters);
     if (counters.conflicts === before) break;
   }
@@ -396,9 +404,13 @@ async function runStep(context: StepContext, step: SyncStep): Promise<void> {
     }
     case 'pull': {
       const record = remoteData.get(step.id);
-      const incoming = record && !record.deleted ? collection.parse(record.data) : null;
-      if (!record || !incoming) {
-        counters.deferred++;
+      if (!record || record.deleted) {
+        counters.deferred++; // excluído na nuvem agora mesmo: a próxima rodada decide
+        return;
+      }
+      const incoming = collection.parse(record.data);
+      if (!incoming) {
+        counters.unreadable++;
         return;
       }
       const current = values.get(step.id);
@@ -434,9 +446,13 @@ async function runStep(context: StepContext, step: SyncStep): Promise<void> {
     case 'reconcile': {
       const value = values.get(step.id)!;
       const record = remoteData.get(step.id);
-      const incoming = record && !record.deleted ? collection.parse(record.data) : null;
-      if (!record || !incoming) {
-        counters.deferred++;
+      if (!record || record.deleted) {
+        counters.deferred++; // excluído na nuvem agora mesmo: a próxima rodada decide
+        return;
+      }
+      const incoming = collection.parse(record.data);
+      if (!incoming) {
+        counters.unreadable++;
         return;
       }
       if (sameContent(value, incoming)) {
@@ -451,15 +467,11 @@ async function runStep(context: StepContext, step: SyncStep): Promise<void> {
       );
       collection.changed({ type: 'saved', id: copy.id, revision: copy.revision });
       counters.conflicts++;
-      let version: number | null;
-      try {
-        version = await remote.update(kind, step.id, value, record.version);
-      } catch (error) {
-        // A nuvem recusou a versão local: a da nuvem já está guardada na cópia. Marca a base
-        // para não criar outra cópia a cada rodada; a recusa é registrada pelo chamador.
-        if (refusalReason(error)) await setBase(record.version, value.revision);
-        throw error;
-      }
+      // A versão da nuvem já está guardada na cópia. Marca isso antes de enviar a local
+      // (revisão 0 = "ainda não enviada"): se o envio falhar ou for recusado, a próxima
+      // rodada só reenvia, sem criar outra cópia nem dar a versão local por sincronizada.
+      await setBase(record.version, 0);
+      const version = await remote.update(kind, step.id, value, record.version);
       if (version !== null) await setBase(version, value.revision);
       return;
     }

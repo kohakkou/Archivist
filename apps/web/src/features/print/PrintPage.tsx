@@ -11,6 +11,7 @@ import {
   type ZoneId,
 } from '@ga-deckbuilder/core';
 import { useCatalogContext, type CatalogData } from '../../catalog/CatalogContext';
+import { CatalogUnavailable } from '../../catalog/CatalogUnavailable';
 import { useI18n } from '../../i18n/store';
 import { deckRepository } from '../../services';
 import { routeHref, type PrintSource } from '../../routing';
@@ -44,17 +45,20 @@ export function PrintPage({ source }: { readonly source: PrintSource }) {
 }
 
 function SavedDeckPrint({ id }: { readonly id: string }) {
-  const [state, setState] = useState<Deck | 'loading' | 'missing'>('loading');
-  const t = useI18n().m.print;
+  const [state, setState] = useState<Deck | 'loading' | 'missing' | 'unreadable' | 'error'>(
+    'loading',
+  );
+  const { print: t, editor } = useI18n().m;
   useEffect(() => {
     let active = true;
     deckRepository
       .get(id)
       .then((record) => {
-        if (active) setState(record?.kind === 'deck' ? record.deck : 'missing');
+        if (active)
+          setState(!record ? 'missing' : record.kind === 'deck' ? record.deck : 'unreadable');
       })
       .catch(() => {
-        if (active) setState('missing');
+        if (active) setState('error');
       });
     return () => {
       active = false;
@@ -66,13 +70,18 @@ function SavedDeckPrint({ id }: { readonly id: string }) {
         {t.loading}
       </p>
     );
-  if (state === 'missing') return <Problem text={t.notFound} back={routeHref({ name: 'decks' })} />;
+  if (typeof state === 'string') {
+    const text = { missing: t.notFound, unreadable: editor.unreadable, error: editor.openError };
+    return <Problem text={text[state]} back={routeHref({ name: 'decks' })} />;
+  }
   return <PrintLoaded deck={state} back={routeHref({ name: 'deck', id })} />;
 }
 
 function SharedDeckPrint({ code }: { readonly code: string }) {
   const shared = useSharedDeck(code);
+  const { phase } = useCatalogContext();
   const t = useI18n().m.print;
+  if (!shared && phase === 'error') return <CatalogUnavailable />;
   if (!shared)
     return (
       <p className="muted" role="status">
@@ -97,8 +106,9 @@ function Problem({ text, back }: { readonly text: string; readonly back: string 
 }
 
 function PrintLoaded({ deck, back }: { readonly deck: Deck; readonly back: string }) {
-  const { data } = useCatalogContext();
+  const { data, phase } = useCatalogContext();
   const t = useI18n().m.print;
+  if (!data && phase === 'error') return <CatalogUnavailable />;
   if (!data)
     return (
       <p className="muted" role="status">

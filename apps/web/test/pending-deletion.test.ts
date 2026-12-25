@@ -4,6 +4,7 @@ import {
   deletionStateForTests,
   requestDeletion,
   resetPendingDeletionForTests,
+  showSavedAgain,
   undoDeletion,
 } from '../src/ui/pending-deletion';
 
@@ -67,6 +68,32 @@ describe('exclusão com Desfazer', () => {
     expect(deletionStateForTests().hidden.has('a')).toBe(true);
     undoDeletion();
     expect(deletionStateForTests().hidden.has('a')).toBe(false);
+  });
+
+  it('apagado e gravado de novo (backup, sincronização), volta a aparecer', async () => {
+    requestDeletion({ id: 'a', text: 'A', failedText: 'falhou A', commit: async () => {} });
+    showSavedAgain('a'); // ainda no "Desfazer": continua escondido
+    expect(deletionStateForTests().hidden.has('a')).toBe(true);
+    await commitDeletion();
+    expect(deletionStateForTests().hidden.has('a')).toBe(true);
+    showSavedAgain('a');
+    expect(deletionStateForTests().hidden.has('a')).toBe(false);
+  });
+
+  it('commitDeletion espera a exclusão terminar, mesmo a que já começou', async () => {
+    let deleted = false;
+    requestDeletion({
+      id: 'a',
+      text: 'A',
+      failedText: 'falhou A',
+      commit: async () => {
+        await tick();
+        deleted = true;
+      },
+    });
+    void commitDeletion();
+    await commitDeletion();
+    expect(deleted).toBe(true);
   });
 
   it('se a gravação falhar, o item volta e o aviso de falha aparece', async () => {

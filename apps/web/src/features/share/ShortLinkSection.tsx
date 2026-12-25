@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { embedSnippets, encodeDeckCode, shareSummary, type Deck } from '@ga-deckbuilder/core';
 import { accountClient, signIn, useAccount } from '../../account/account';
+import { SignInError } from '../../account/SignInError';
 import { PROVIDERS } from '../../account/config';
 import {
   SharedLinkError,
@@ -44,7 +45,8 @@ export function ShortLinkSection({
   const { data } = useCatalogContext();
   const { m, locale } = useI18n();
   const t = m.shortLinks;
-  const [link, setLink] = useState<SharedLinkRow | null | 'loading'>('loading');
+  const [link, setLink] = useState<SharedLinkRow | null | 'loading' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<'create' | 'update' | 'revoke' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,15 +77,22 @@ export function ShortLinkSection({
       .then((row) => active && setLink(row))
       .catch((e: unknown) => {
         if (!active) return;
-        setLink(null);
-        setError(describe(e));
+        // Não dá para saber se já há um link: criar agora poderia duplicá-lo.
+        console.warn('[links curtos]', e);
+        setLink('failed');
       });
     return () => {
       active = false;
     };
-    // Só ao abrir e ao trocar de deck ou de conta: o resto vem das próprias ações.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, deck.id]);
+  }, [userId, deck.id, attempt]);
+
+  // A conexão voltou: refaz a consulta que falhou.
+  useEffect(() => {
+    if (link !== 'failed') return;
+    const again = () => setAttempt((n) => n + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [link]);
 
   if (account.status === 'disabled') return <>{longLink}</>;
 
@@ -155,7 +164,7 @@ export function ShortLinkSection({
     }
   };
 
-  const ready = link !== 'loading' && link !== null ? link : null;
+  const ready = typeof link === 'object' ? link : null;
   const url = ready ? shortLinkUrl(ready.id) : null;
   const image = ready ? previewImageUrl(ready) : null;
   const snippets =
@@ -177,7 +186,7 @@ export function ShortLinkSection({
       <button
         type="button"
         className="button button--secondary"
-        disabled={busy !== null || !online}
+        disabled={busy !== null || !online || !data}
         onClick={() => void run('update', async (ops) => ops.update(ready.id, await content()))}
       >
         {busy === 'update' ? t.updating : t.update}
@@ -221,6 +230,7 @@ export function ShortLinkSection({
               </button>
             ))}
           </div>
+          <SignInError />
         </div>
       </>
     );
@@ -235,6 +245,17 @@ export function ShortLinkSection({
         <p className="muted small" role="status">
           {t.loading}
         </p>
+      ) : link === 'failed' ? (
+        <div className="alert alert--error small" role="alert">
+          <p>{t.loadFailed}</p>
+          <button
+            type="button"
+            className="button button--secondary button--compact"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            {m.common.retry}
+          </button>
+        </div>
       ) : ready && url ? (
         <>
           <input

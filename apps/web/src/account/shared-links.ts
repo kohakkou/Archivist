@@ -142,8 +142,9 @@ export function sharedLinks(client: SupabaseClient, userId: string) {
     },
 
     /**
-     * Cria a linha (o banco gera o id), envia a imagem e grava o caminho. Se a
-     * imagem não subir, a linha é apagada: nada fica pela metade.
+     * Cria a linha (o banco gera o id), envia a imagem e grava o caminho. Se algo
+     * falhar no meio, desfaz: apaga a imagem e a linha (melhor esforço: sem rede, a linha
+     * fica e aparece em "Meus links", sem imagem).
      */
     async create(content: LinkContent): Promise<SharedLinkRow> {
       const { data, error } = await table()
@@ -168,7 +169,13 @@ export function sharedLinks(client: SupabaseClient, userId: string) {
         if (updated.error) throw failure(updated.error);
         return toRow(updated.data as Record<string, unknown>);
       } catch (cause) {
-        await table().delete().eq('id', row.id);
+        const undone = await Promise.all([
+          storage().remove([pathOf(row.id)]),
+          table().delete().eq('id', row.id),
+        ]);
+        for (const { error } of undone) {
+          if (error) console.warn('[links curtos] sobrou do link que falhou:', error.message);
+        }
         throw cause instanceof SharedLinkError ? cause : failure(cause as Error);
       }
     },

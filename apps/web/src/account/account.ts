@@ -143,7 +143,9 @@ function loadClient(): Promise<SupabaseClient> {
       },
     });
     // Não chamar o cliente dentro deste callback (recomendação do Supabase): só agenda.
-    client.auth.onAuthStateChange((_event, session) => {
+    client.auth.onAuthStateChange((event, session) => {
+      // Sem sessão ao abrir pode ser só falta de rede com o token vencido: `initAccount` decide.
+      if (event === 'INITIAL_SESSION' && !session) return;
       setTimeout(() => applySession(session), 0);
     });
     return client;
@@ -160,6 +162,18 @@ export function hasStoredSession(): boolean {
     return localStorage.getItem(AUTH_STORAGE_KEY) !== null;
   } catch {
     return false;
+  }
+}
+
+/** Quem estava conectado, pela sessão salva (sem conferir com o servidor). */
+function storedUser(): AccountUser | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) ?? 'null') as {
+      user?: Session['user'];
+    } | null;
+    return stored?.user?.id ? accountUserFrom(stored.user) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -203,6 +217,18 @@ export function initAccount(): void {
         }
         cleanCallbackUrl();
       }
+      // Token vencido e sem conexão para renovar: a sessão salva continua valendo. Mostra a
+      // conta como "offline"; o cliente renova sozinho e `applySession` liga a sincronização.
+      const user = error && !data.session ? storedUser() : null;
+      if (user) {
+        setState({
+          status: 'signed-in',
+          user,
+          sync: { ...INITIAL_SYNC, phase: 'offline' },
+          avatar: cachedAvatar(user.id),
+        });
+        return;
+      }
       applySession(data.session);
     })
     .catch((error: unknown) => {
@@ -218,20 +244,23 @@ function userFrom(session: Session): AccountUser {
 function applySession(session: Session | null): void {
   if (!session) {
     stopSync();
+    // A foto não fica neste navegador depois de sair (computador compartilhado).
+    forgetAvatar();
     if (state.status !== 'signed-out' || state.user) {
       setState({ status: 'signed-out', user: null, sync: INITIAL_SYNC, avatar: null });
     }
     return;
   }
   const user = userFrom(session);
-  const changedUser = state.user?.id !== user.id;
+  // Pela sincronização, e não por `state.user`: aberta offline, a conta já aparece sem ela.
+  const starting = syncSession?.userId !== user.id;
   setState({
     status: 'signed-in',
     user,
     signInError: null,
-    ...(changedUser ? { sync: INITIAL_SYNC, avatar: cachedAvatar(user.id) } : {}),
+    ...(starting ? { sync: INITIAL_SYNC, avatar: cachedAvatar(user.id) } : {}),
   });
-  if (changedUser) {
+  if (starting) {
     startSync(user.id);
     void loadAvatar(user.id);
   }
@@ -255,11 +284,19 @@ function cachedAvatar(userId: string): string | null {
 }
 
 function cacheAvatar(userId: string, avatar: string | null): void {
+  if (!avatar) return forgetAvatar();
   try {
-    if (avatar) localStorage.setItem(AVATAR_CACHE_KEY, JSON.stringify({ userId, avatar }));
-    else localStorage.removeItem(AVATAR_CACHE_KEY);
+    localStorage.setItem(AVATAR_CACHE_KEY, JSON.stringify({ userId, avatar }));
   } catch {
     // Sem armazenamento: a foto vem do servidor a cada visita.
+  }
+}
+
+function forgetAvatar(): void {
+  try {
+    localStorage.removeItem(AVATAR_CACHE_KEY);
+  } catch {
+    // Sem armazenamento: não há cópia.
   }
 }
 
@@ -291,6 +328,8 @@ export async function saveAvatar(avatar: string | null): Promise<void> {
     .from('user_profiles')
     .upsert({ user_id: user.id, avatar }, { onConflict: 'user_id' });
   if (error) throw new Error(error.message);
+  // Saiu (ou trocou de conta) durante o envio: a foto não volta para este navegador.
+  if (state.user?.id !== user.id) return;
   cacheAvatar(user.id, avatar);
   setState({ avatar });
 }
@@ -321,13 +360,14 @@ export async function signOut(): Promise<void> {
   const client = await loadClient();
   stopSync();
   await client.auth.signOut({ scope: 'local' });
-  // A foto não fica neste navegador depois de sair (computador compartilhado).
-  if (state.user) cacheAvatar(state.user.id, null);
   applySession(null);
 }
 
 /** Por que a exclusão da conta falhou (a interface traduz). */
 export type DeleteAccountFailure = 'network' | 'not-set-up' | 'server';
+
+/** O que aconteceu com os dados deste navegador quando a conta foi excluída. */
+export type DeletedLocalData = 'kept' | 'wiped' | 'wipe-failed';
 
 export class DeleteAccountError extends Error {
   override readonly name = 'DeleteAccountError';
@@ -344,10 +384,17 @@ export class DeleteAccountError extends Error {
  * `delete_my_account` do banco; supabase/migrations/). Com `wipeLocal`, apaga
  * também os registros deste navegador; sem, eles continuam aqui.
  * Outros dispositivos saem da conta quando a sessão deles expirar.
+ *
+ * Só rejeita se a conta não foi excluída. Depois disso nada mais desfaz a exclusão: uma
+ * falha ao apagar os dados locais volta como `wipe-failed`.
  */
-export async function deleteAccount({ wipeLocal }: { wipeLocal: boolean }): Promise<void> {
+export async function deleteAccount({
+  wipeLocal,
+}: {
+  wipeLocal: boolean;
+}): Promise<DeletedLocalData> {
   const user = state.user;
-  if (!user) return;
+  if (!user) return 'kept';
   const client = await loadClient();
   stopSync();
   const remove = async () => {
@@ -375,9 +422,21 @@ export async function deleteAccount({ wipeLocal }: { wipeLocal: boolean }): Prom
     startSync(user.id); // nada foi excluído: a conta continua funcionando
     throw error;
   }
-  await bases.clear(user.id);
-  cacheAvatar(user.id, null);
-  if (wipeLocal) await wipeLocalData();
+  let local: DeletedLocalData = wipeLocal ? 'wiped' : 'kept';
+  try {
+    await bases.clear(user.id);
+  } catch (error) {
+    // Sobra só o controle de versões de uma conta que não existe mais.
+    console.warn('Sync bases not cleared', error);
+  }
+  if (wipeLocal) {
+    try {
+      await wipeLocalData();
+    } catch (error) {
+      console.error('Local data not wiped', error);
+      local = 'wipe-failed';
+    }
+  }
   try {
     await client.auth.signOut({ scope: 'local' });
   } catch {
@@ -389,6 +448,7 @@ export async function deleteAccount({ wipeLocal }: { wipeLocal: boolean }): Prom
     // Sem armazenamento: nada a remover.
   }
   applySession(null);
+  return local;
 }
 
 /**
@@ -451,11 +511,13 @@ interface SyncSession {
   running: boolean;
   again: boolean;
   failures: number;
+  /** Limite por minuto atingido: até este instante, nada automático tenta de novo. */
+  notBefore: number;
   /** Recusas da nuvem por `refusedKey`: não se reenvia o mesmo registro na mesma revisão. */
   refused: ReadonlyMap<string, RefusedRecord>;
 }
 
-let session: SyncSession | null = null;
+let syncSession: SyncSession | null = null;
 /** Verdadeiro enquanto a sincronização avisa a interface (para não se disparar sozinha). */
 let publishingOwnChange = false;
 
@@ -475,12 +537,12 @@ function own(publish: (change: SyncChange) => void) {
 function startSync(userId: string): void {
   stopSync();
   const onLocalChange = () => {
-    if (!publishingOwnChange) requestSync(CHANGE_DELAY_MS);
+    if (!publishingOwnChange) scheduleSync(CHANGE_DELAY_MS);
   };
   const onVisible = () => {
-    if (document.visibilityState === 'visible') requestSync(0);
+    if (document.visibilityState === 'visible') scheduleSync(0);
   };
-  const onOnline = () => requestSync(0);
+  const onOnline = () => scheduleSync(0);
   const unsubscribeDecks = subscribeDeckEvents(onLocalChange);
   const unsubscribeWantlists = subscribeWantlistEvents(onLocalChange);
   const unsubscribeTierlists = subscribeTierlistEvents(onLocalChange);
@@ -495,14 +557,15 @@ function startSync(userId: string): void {
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('online', onOnline);
   const poll = setInterval(() => {
-    if (document.visibilityState === 'visible') requestSync(0);
+    if (document.visibilityState === 'visible') scheduleSync(0);
   }, POLL_MS);
-  session = {
+  syncSession = {
     userId,
     timer: null,
     running: false,
     again: false,
     failures: 0,
+    notBefore: 0,
     refused: new Map(),
     dispose() {
       unsubscribeDecks();
@@ -517,31 +580,40 @@ function startSync(userId: string): void {
       if (this.timer) clearTimeout(this.timer);
     },
   };
-  requestSync(0);
+  scheduleSync(0);
 }
 
 function stopSync(): void {
-  session?.dispose();
-  session = null;
+  syncSession?.dispose();
+  syncSession = null;
+}
+
+/** Pedido da pessoa ("Sincronizar agora"): não espera o limite por minuto. */
+export function requestSync(): void {
+  if (syncSession) syncSession.notBefore = 0;
+  scheduleSync(0);
 }
 
 /** Agenda uma sincronização (ou antecipa uma já agendada). */
-export function requestSync(delayMs = 0): void {
-  const current = session;
+function scheduleSync(delayMs: number): void {
+  const current = syncSession;
   if (!current) return;
   if (current.running) {
     current.again = true;
     return;
   }
   if (current.timer) clearTimeout(current.timer);
-  current.timer = setTimeout(() => {
-    current.timer = null;
-    void runSync(current);
-  }, delayMs);
+  current.timer = setTimeout(
+    () => {
+      current.timer = null;
+      void runSync(current);
+    },
+    Math.max(delayMs, current.notBefore - Date.now()),
+  );
 }
 
 async function runSync(current: SyncSession): Promise<void> {
-  if (session !== current) return;
+  if (syncSession !== current) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     setSync({ phase: 'offline' });
     return;
@@ -574,14 +646,14 @@ async function runSync(current: SyncSession): Promise<void> {
           userId: current.userId,
           photos: tournamentPhotos,
           tournaments: localTournaments,
-        }).catch(() => 0);
+        }).catch((error: unknown) => console.warn('Tournament photos not synced', error));
         return result;
       });
     // Uma aba por vez (Web Locks): duas abas enviando o mesmo registro gerariam conflito falso.
     const summary = navigator.locks
       ? await navigator.locks.request('archivist-sync', work)
       : await work();
-    if (session !== current) return;
+    if (syncSession !== current) return;
     current.failures = 0;
     current.refused = new Map(
       summary.refused.map((record: RefusedRecord) => [
@@ -598,10 +670,12 @@ async function runSync(current: SyncSession): Promise<void> {
       conflicts: state.sync.conflicts + summary.conflicts,
       refused: summary.refused,
     });
+    if (summary.unreadable > 0)
+      console.warn('Sync: unreadable cloud records left alone:', summary.unreadable);
     // Algo ficou para depois (registro em edição): tenta de novo em breve.
     if (summary.deferred > 0) current.again = true;
   } catch (error) {
-    if (session !== current) return;
+    if (syncSession !== current) return;
     // `rejected`/`quota` valem por registro e são tratados dentro da rodada (syncAll); se
     // chegarem aqui (ex.: na leitura), contam como falha do servidor.
     const remoteKind = error instanceof SyncRemoteError ? error.kind : 'storage';
@@ -618,12 +692,13 @@ async function runSync(current: SyncSession): Promise<void> {
       kind === 'rate'
         ? RATE_LIMIT_RETRY_MS
         : RETRY_MS[Math.min(current.failures, RETRY_MS.length - 1)]!;
+    if (kind === 'rate') current.notBefore = Date.now() + delay;
     current.failures++;
     current.running = false;
-    requestSync(delay);
+    scheduleSync(delay);
     return;
   } finally {
     current.running = false;
   }
-  if (current.again) requestSync(CHANGE_DELAY_MS);
+  if (current.again) scheduleSync(CHANGE_DELAY_MS);
 }

@@ -85,6 +85,7 @@ describe('syncAll', () => {
       deleted: 0,
       conflicts: 0,
       deferred: 0,
+      unreadable: 0,
       refused: [],
     });
     expect([...remote.rows.keys()].length).toBe(2);
@@ -94,6 +95,7 @@ describe('syncAll', () => {
       deleted: 0,
       conflicts: 0,
       deferred: 0,
+      unreadable: 0,
       refused: [],
     });
   });
@@ -208,7 +210,7 @@ describe('syncAll', () => {
 
     // Outro dispositivo, com o app mais novo, grava um formato desconhecido.
     await remote.update('deck', 'd1', { ...deck('d1'), schemaVersion: 999 }, 1);
-    expect((await sync()).deferred).toBe(1);
+    expect(await sync()).toMatchObject({ unreadable: 1, deferred: 0 });
     expect((await getDeck(decks, 'd1')).schemaVersion).not.toBe(999);
     expect(await decks.get('bad')).toMatchObject({ kind: 'unreadable' });
   });
@@ -594,8 +596,63 @@ describe('registros recusados pela nuvem (spec 10)', () => {
     const first = await syncB();
     expect(first.refused.map((r) => r.id)).toEqual(['d1']);
     expect(await deckNames(b.decks)).toEqual(['Versão A (outro dispositivo)', 'Versão B']);
-    // Sem a lista de recusas (ex.: depois de recarregar a página): nenhuma cópia nova.
-    await syncB();
+    // Sem a lista de recusas (ex.: depois de recarregar a página): nenhuma cópia nova, e a
+    // recusa continua avisada (a versão local ainda não está na nuvem).
+    expect((await syncB()).refused.map((r) => r.id)).toEqual(['d1']);
     expect(await deckNames(b.decks)).toEqual(['Versão A (outro dispositivo)', 'Versão B']);
+
+    // A nuvem volta a aceitar: a versão local sobe sem precisar de outra edição.
+    const accepting = new RefusingRemote(() => null);
+    for (const [k, v] of refusing.rows) accepting.rows.set(k, v);
+    const summary = await syncAll({
+      userId: USER,
+      remote: accepting,
+      bases: b.bases,
+      collections: [deckSyncCollection(b.decks)],
+      newId: () => 'nunca',
+      copyName: (n) => n,
+    });
+    expect(summary).toMatchObject({ uploaded: 1, conflicts: 0, refused: [] });
+    expect([...accepting.rows.values()].find((r) => r.id === 'd1')?.data).toMatchObject({
+      name: 'Versão B',
+    });
+  });
+
+  it('conflito com a rede caindo no envio: uma cópia só, por mais que se tente', async () => {
+    const remote = new FlakyRemote();
+    const a = device(remote, 'a');
+    const b = device(remote, 'b');
+    await a.decks.save(deck('d1', 'Original'), null);
+    await a.sync();
+    await b.sync();
+    const inA = await getDeck(a.decks, 'd1');
+    await a.decks.save({ ...inA, name: 'Versão A' }, inA.revision);
+    await a.sync();
+    const inB = await getDeck(b.decks, 'd1');
+    await b.decks.save({ ...inB, name: 'Versão B' }, inB.revision);
+
+    remote.failing = true;
+    for (let i = 0; i < 3; i++) await expect(b.sync()).rejects.toThrow(SyncRemoteError);
+    remote.failing = false;
+    await b.sync();
+    expect(await deckNames(b.decks)).toEqual(['Versão A (other device)', 'Versão B']);
+    expect([...remote.rows.values()].find((r) => r.id === 'd1')?.data).toMatchObject({
+      name: 'Versão B',
+    });
+  });
+
+  it('registro ilegível na nuvem não conta como adiado (não há por que repetir já)', async () => {
+    const remote = new MemorySyncRemote();
+    await remote.insert('deck', 'novo', { schemaVersion: 999, id: 'novo' });
+    expect(await device(remote, 'a').sync()).toMatchObject({ unreadable: 1, deferred: 0 });
   });
 });
+
+/** Nuvem cuja gravação de atualizações cai por falta de rede enquanto `failing`. */
+class FlakyRemote extends MemorySyncRemote {
+  failing = false;
+  override update(...args: Parameters<MemorySyncRemote['update']>) {
+    if (this.failing) return Promise.reject(new SyncRemoteError('offline', 'network'));
+    return super.update(...args);
+  }
+}

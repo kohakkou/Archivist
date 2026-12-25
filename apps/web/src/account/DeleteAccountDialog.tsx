@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n/store';
 import { Modal } from '../ui/Modal';
-import { DeleteAccountError, deleteAccount } from './account';
+import { DeleteAccountError, deleteAccount, type DeletedLocalData } from './account';
 
 interface DeleteAccountDialogProps {
   readonly open: boolean;
@@ -12,7 +12,7 @@ type Phase =
   | { readonly kind: 'confirm' }
   | { readonly kind: 'deleting' }
   | { readonly kind: 'failed'; readonly message: string }
-  | { readonly kind: 'done'; readonly wiped: boolean };
+  | { readonly kind: 'done'; readonly local: DeletedLocalData };
 
 /**
  * Confirmação da exclusão da conta: explica o que é apagado, oferece apagar
@@ -38,7 +38,7 @@ export function DeleteAccountDialog({ open, onClose }: DeleteAccountDialogProps)
     return (
       <Modal open={open} title={t.deletedTitle} onClose={close}>
         <p role="status">{t.deletedText}</p>
-        <p>{phase.wiped ? t.deletedLocalWiped : t.deletedLocalKept}</p>
+        <p>{t.deletedLocal[phase.local]}</p>
         <div className="form-actions">
           <button type="button" className="button" onClick={close}>
             {m.common.close}
@@ -93,7 +93,7 @@ export function DeleteAccountDialog({ open, onClose }: DeleteAccountDialogProps)
           onClick={() => {
             setPhase({ kind: 'deleting' });
             deleteAccount({ wipeLocal })
-              .then(() => setPhase({ kind: 'done', wiped: wipeLocal }))
+              .then((local) => setPhase({ kind: 'done', local }))
               .catch((error: unknown) => {
                 const reason = error instanceof DeleteAccountError ? error.reason : 'server';
                 if (!(error instanceof DeleteAccountError)) {

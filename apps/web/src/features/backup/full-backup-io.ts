@@ -8,6 +8,7 @@ import {
 } from '@ga-deckbuilder/core';
 import { publishBinderEvent } from '../../persistence/binder-events';
 import { publishDeckEvent } from '../../persistence/deck-events';
+import { notifyPhotosChanged } from '../../persistence/photo-status';
 import type { RecordEvent } from '../../persistence/record-events';
 import { publishTierlistEvent } from '../../persistence/tierlist-events';
 import { publishTournamentEvent } from '../../persistence/tournament-events';
@@ -131,6 +132,8 @@ export interface RestoreResult {
   readonly saved: Readonly<Record<FullBackupKind, number>>;
   readonly failed: number;
   readonly photos: number;
+  /** Fotos que não gravaram (ex.: armazenamento cheio); restaurar de novo as traz. */
+  readonly failedPhotos: number;
 }
 
 const PUBLISH: Record<FullBackupKind, (event: RecordEvent) => void> = {
@@ -147,12 +150,13 @@ const PUBLISH: Record<FullBackupKind, (event: RecordEvent) => void> = {
  */
 export async function restoreFullBackup(plan: FullBackupRestorePlan): Promise<RestoreResult> {
   let photos = 0;
+  let failedPhotos = 0;
   for (const photo of plan.photos) {
     try {
       await tournamentPhotos.put(photo.photoId, base64ToBlob(photo.data, photo.mime), photo.mime);
       photos += 1;
     } catch {
-      /* foto que não grava: o torneio entra mesmo assim, sem a imagem */
+      failedPhotos += 1; // o torneio entra mesmo assim, sem a imagem
     }
   }
   const saved: Record<FullBackupKind, number> = {
@@ -183,5 +187,7 @@ export async function restoreFullBackup(plan: FullBackupRestorePlan): Promise<Re
   await each('tierlist', plan.add.tierlist, (v) => tierlistRepository.save(v, null));
   await each('tournament', plan.add.tournament, (v) => tournamentRepository.save(v, null));
   await each('binder', plan.add.binder, (v) => binderRepository.save(v, null));
-  return { saved, failed, photos };
+  // Torneios que já estavam aqui e só receberam a foto: atualiza quem os mostra.
+  if (photos > 0) notifyPhotosChanged();
+  return { saved, failed, photos, failedPhotos };
 }

@@ -112,6 +112,8 @@ export const en = {
     restoring: 'Restoring…',
     restored: (summary: string) => `Restored: ${summary}.`,
     failed: (n: number) => `${plural(n, 'item', 'items')} could not be saved. Try again.`,
+    failedPhotos: (n: number) =>
+      `${plural(n, 'photo', 'photos')} could not be saved. Free up space on this device and restore the same file again.`,
     goToDecks: 'Go to My decks',
     restoreLink: 'Restore a full backup',
   },
@@ -363,9 +365,12 @@ export const en = {
     } as Record<string, string>,
     deletedTitle: 'Account deleted',
     deletedText: 'Your account and everything saved in it were deleted.',
-    deletedLocalKept: 'The decks and lists in this browser are still here.',
-    deletedLocalWiped:
-      'The decks, wantlists, binders and other lists in this browser were deleted too.',
+    deletedLocal: {
+      kept: 'The decks and lists in this browser are still here.',
+      wiped: 'The decks, wantlists, binders and other lists in this browser were deleted too.',
+      'wipe-failed':
+        'Some decks and lists couldn’t be deleted from this browser. Delete them from their lists, or clear this site’s data in the browser settings.',
+    },
     syncIdle: 'Waiting to sync…',
     syncing: 'Syncing…',
     synced: (time: string) => `Synced at ${time}`,
@@ -1019,6 +1024,8 @@ export const en = {
       uploading: 'Uploading…',
       uploaded: 'Saved in your account',
       failed: 'Upload failed, will retry on the next sync',
+      limit:
+        'Saved on this device only: your account reached the limit of 200 photos. Remove old photos to make room.',
       missing: 'The photo isn’t on this device yet; it downloads from your account.',
     },
     photoErrors: {
@@ -1026,8 +1033,6 @@ export const en = {
       'too-large': 'The file is too large (25 MB max).',
       unreadable: 'Could not read this image.',
       'cant-fit': 'Could not make the photo small enough. Try another photo.',
-      limit: 'This account reached the photo limit.',
-      download: 'Could not download the photo now.',
     },
     changePhoto: 'Change photo',
     removePhoto: 'Remove photo',
@@ -1248,6 +1253,7 @@ export const en = {
     title: 'Short link with preview',
     intro:
       'A short link with a preview of the deck in chat apps. It keeps the deck as it is now until you update it.',
+    loadFailed: 'Could not check whether this deck already has a link.',
     signInFirst: 'Sign in for a short link with a preview of the deck in chat apps.',
     longLink: 'Link without an account (long)',
     loading: 'Loading…',
@@ -2213,8 +2219,7 @@ export const en = {
     leaving: 'Going back to the app…',
     expired:
       'This connection request has expired or was already answered. Start again from the app.',
-    failed:
-      'Could not finish the connection. Check your internet connection and start again from the app.',
+    failed: 'Could not finish the connection. Check your internet connection and try again.',
     unnamedApp: 'An app',
   },
   metagame: {

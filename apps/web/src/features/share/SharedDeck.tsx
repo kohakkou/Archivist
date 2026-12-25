@@ -9,6 +9,7 @@ import {
   type Deck,
 } from '@ga-deckbuilder/core';
 import { useCatalogContext } from '../../catalog/CatalogContext';
+import { CatalogUnavailable } from '../../catalog/CatalogUnavailable';
 import { useI18n } from '../../i18n/store';
 import { ReportProblemButton } from '../feedback/ReportProblemButton';
 import { navigate, routeHref } from '../../routing';
@@ -82,11 +83,13 @@ export function useSharedDeck(code: string): Shared | null {
 export function SharedDeck({ code }: { readonly code: string }) {
   const { m } = useI18n();
   const t = m.share;
+  const { phase } = useCatalogContext();
   const shared = useSharedDeck(code);
 
   useDocumentTitle(shared?.kind === 'ok' ? shared.deck.name : t.label);
 
   if (!shared) {
+    if (phase === 'error') return <CatalogUnavailable />;
     return (
       <p className="muted" role="status">
         {t.loading}
