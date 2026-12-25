@@ -156,7 +156,6 @@ export function parseCard(value: unknown, path = 'card'): CatalogCard {
 }
 
 export interface RejectedCard {
-  readonly index: number;
   readonly slug: string | null;
   readonly reason: string;
 }
@@ -165,11 +164,8 @@ export interface CardSearchPage {
   readonly cards: CatalogCard[];
   /** Cartas recebidas que não puderam ser interpretadas (não descartadas em silêncio). */
   readonly rejected: RejectedCard[];
-  readonly page: number;
-  readonly pageSize: number;
   readonly totalCards: number;
   readonly totalPages: number;
-  readonly hasMore: boolean;
 }
 
 /**
@@ -189,17 +185,14 @@ export function parseSearchPage(value: unknown): CardSearchPage {
       if (!(error instanceof ParseError)) throw error;
       const obj = typeof item === 'object' && item !== null ? (item as JsonObject) : null;
       const slug = typeof obj?.['slug'] === 'string' ? obj['slug'] : null;
-      rejected.push({ index, slug, reason: error.message });
+      rejected.push({ slug, reason: error.message });
     }
   });
   return {
     cards,
     rejected,
-    page: readNumber(obj, 'page', path),
-    pageSize: readNumber(obj, 'page_size', path),
     totalCards: readNumber(obj, 'total_cards', path),
     totalPages: readNumber(obj, 'total_pages', path),
-    hasMore: readBoolean(obj, 'has_more', path),
   };
 }
 
@@ -207,11 +200,7 @@ export function parseMeta(value: unknown): ApiMetaDto {
   const path = 'meta';
   const obj = readObject(value, path);
   return {
-    message: readString(obj, 'message', path),
-    db: readString(obj, 'db', path),
     commit_hash: readString(obj, 'commit_hash', path),
-    deploy_hash: readString(obj, 'deploy_hash', path),
-    request_received: readNumber(obj, 'request_received', path),
   };
 }
 
@@ -239,7 +228,7 @@ export function parseOptions(value: unknown): CatalogOptionGroups {
   return result;
 }
 
-/** Valida a forma estrutural do ruleset; a semântica é tratada na Fase 4. */
+/** Valida a forma estrutural do ruleset; a semântica fica em `core/src/rules`. */
 export function parseDeckRuleset(value: unknown): DeckRuleset {
   const path = 'ruleset';
   const obj = readObject(value, path);

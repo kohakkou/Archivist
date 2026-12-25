@@ -16,7 +16,7 @@ const sample = () =>
         { cardId: 'aaaaaaaaaa', name: 'A' },
         { cardId: 'bbbbbbbbbb', name: 'B' },
       ],
-    ).tierlist,
+    ),
     'aaaaaaaaaa',
     't1',
   );
@@ -27,7 +27,6 @@ describe('parseStoredTierlist', () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.tierlist).toEqual(sample());
-      expect(result.migrated).toBe(false);
     }
   });
 
@@ -52,7 +51,6 @@ describe('parseStoredTierlist', () => {
     const result = parseStoredTierlist(raw);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.migrated).toBe(true);
     expect(result.tierlist.placements['t1']!.map((i) => i.cardId)).toEqual(['aaaaaaaaaa']);
     expect(result.tierlist.unranked.map((i) => i.cardId)).toEqual(['bbbbbbbbbb', 'cccccccccc']);
   });

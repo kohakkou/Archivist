@@ -119,10 +119,9 @@ const SIDEBOARD_SOURCE_ORDER: readonly ZoneId[] = ['material', 'main', 'pantheon
  * a aceitaria. Define quantos pontos a carta vale e com quais cópias ela soma
  * no limite de cópias. `none` = nenhuma zona a aceita.
  *
- * Zonas do ruleset que o app ainda não modela (ex.: `song`, Song Deck,
- * 2026-12-05) também contam: o validador oficial aceita uma Song no sideboard
- * (3 pontos). Se a carta pode ser de uma delas, a origem fica `unknown` (a
- * validação fica incompleta) em vez de um `INCORRECT_DECK` falso.
+ * Zonas do ruleset que o app ainda não modela também contam: se a carta pode ser de uma
+ * delas, a origem fica `unknown` (a validação fica incompleta) em vez de um
+ * `INCORRECT_DECK` falso.
  */
 export function sideboardHomeZone(
   card: CatalogCard,

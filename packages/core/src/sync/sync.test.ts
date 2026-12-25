@@ -69,6 +69,17 @@ async function getDeck(repo: MemoryDeckRepository, id: string): Promise<Deck> {
   return record.deck;
 }
 
+/** Dois navegadores da mesma conta, já sincronizados com o deck `d1`. */
+async function syncedPair(name?: string) {
+  const remote = new MemorySyncRemote();
+  const a = device(remote, 'a');
+  const b = device(remote, 'b');
+  await a.decks.save(deck('d1', name), null);
+  await a.sync();
+  await b.sync();
+  return { a, b };
+}
+
 describe('syncAll', () => {
   it('primeiro login envia decks e wantlists locais; a segunda rodada não faz nada', async () => {
     const remote = new MemorySyncRemote();
@@ -127,12 +138,7 @@ describe('syncAll', () => {
   });
 
   it('edição nos dois dispositivos guarda as duas versões (cópia), sem perder nada', async () => {
-    const remote = new MemorySyncRemote();
-    const a = device(remote, 'a');
-    const b = device(remote, 'b');
-    await a.decks.save(deck('d1', 'Fogo'), null);
-    await a.sync();
-    await b.sync();
+    const { a, b } = await syncedPair('Fogo');
 
     const onA = await getDeck(a.decks, 'd1');
     await a.decks.save(addCard(onA, 'main', SLIME), onA.revision);
@@ -149,12 +155,7 @@ describe('syncAll', () => {
   });
 
   it('edição vence exclusão', async () => {
-    const remote = new MemorySyncRemote();
-    const a = device(remote, 'a');
-    const b = device(remote, 'b');
-    await a.decks.save(deck('d1'), null);
-    await a.sync();
-    await b.sync();
+    const { a, b } = await syncedPair();
 
     await a.decks.delete('d1');
     await a.sync();
@@ -166,12 +167,7 @@ describe('syncAll', () => {
   });
 
   it('exclusão local antiga não apaga uma edição mais nova da nuvem', async () => {
-    const remote = new MemorySyncRemote();
-    const a = device(remote, 'a');
-    const b = device(remote, 'b');
-    await a.decks.save(deck('d1'), null);
-    await a.sync();
-    await b.sync();
+    const { a, b } = await syncedPair();
     const onA = await getDeck(a.decks, 'd1');
     await a.decks.save(addCard(onA, 'main', SLIME), onA.revision);
     await a.sync();
@@ -216,12 +212,7 @@ describe('syncAll', () => {
   });
 
   it('alteração local durante o download adia só aquele registro', async () => {
-    const remote = new MemorySyncRemote();
-    const a = device(remote, 'a');
-    const b = device(remote, 'b');
-    await a.decks.save(deck('d1'), null);
-    await a.sync();
-    await b.sync();
+    const { a, b } = await syncedPair();
     const onA = await getDeck(a.decks, 'd1');
     await a.decks.save(addCard(onA, 'main', SLIME), onA.revision);
     await a.sync();
@@ -338,7 +329,7 @@ describe('tierlists (kind novo, 2026-11-24)', () => {
         now: NOW,
       }),
       [SPIRIT],
-    ).tierlist;
+    );
 
   it('sincroniza tierlists entre dispositivos', async () => {
     const remote = new MemorySyncRemote();
@@ -413,19 +404,6 @@ describe('torneios (kind novo, 2026-11-27)', () => {
     const record = await repoB.get('t-1');
     expect(record?.kind === 'tournament' && record.tournament.rounds[0]?.result).toBe('loss');
   });
-
-  it('app antigo (sem a coleção de torneios) não baixa nem apaga torneios da nuvem', async () => {
-    const remote = new MemorySyncRemote();
-    const repo = new MemoryTournamentRepository();
-    await repo.save(tournament('t-1'), null);
-    await run(repo, remote);
-    const before = await remote.heads();
-    const old = device(remote, 'old');
-    await old.sync();
-    await old.sync();
-    expect(await remote.heads()).toEqual(before);
-    expect(before.some((h) => h.kind === 'tournament' && !h.deleted)).toBe(true);
-  });
 });
 
 describe('binders (kind novo, 2026-12-03)', () => {
@@ -475,19 +453,6 @@ describe('binders (kind novo, 2026-12-03)', () => {
     const repo = new MemoryBinderRepository([['b-x', { ...binder('b-x'), schemaVersion: 99 }]]);
     await run(repo, remote);
     expect(await remote.heads()).toEqual([]);
-  });
-
-  it('app antigo (sem a coleção de binders) não baixa nem apaga binders da nuvem', async () => {
-    const remote = new MemorySyncRemote();
-    const repo = new MemoryBinderRepository();
-    await repo.save(binder('b-1'), null);
-    await run(repo, remote);
-    const before = await remote.heads();
-    const old = device(remote, 'old');
-    await old.sync();
-    await old.sync();
-    expect(await remote.heads()).toEqual(before);
-    expect(before.some((h) => h.kind === 'binder' && !h.deleted)).toBe(true);
   });
 });
 

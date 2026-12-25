@@ -32,7 +32,6 @@ export const TCGCSV_CONFIG = {
 export interface TcgcsvClientOptions {
   /** `NomeDoApp/x.y.z` (o TCGCSV pode bloquear User-Agents genéricos). */
   readonly userAgent: string;
-  readonly baseUrl?: string;
   readonly fetchFn?: FetchFn;
   /** Injetável para testes (espera entre requisições e backoff). */
   readonly sleep?: (ms: number) => Promise<void>;
@@ -43,14 +42,12 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 export class TcgcsvClient {
   private readonly http: HttpClient;
   private readonly sleep: (ms: number) => Promise<void>;
-  private readonly baseUrl: string;
   private requested = false;
 
   constructor(options: TcgcsvClientOptions) {
-    this.baseUrl = options.baseUrl ?? TCGCSV_CONFIG.baseUrl;
     this.sleep = options.sleep ?? defaultSleep;
     this.http = new HttpClient({
-      baseUrl: this.baseUrl,
+      baseUrl: TCGCSV_CONFIG.baseUrl,
       timeoutMs: TCGCSV_CONFIG.timeoutMs,
       retries: TCGCSV_CONFIG.retries,
       retryBaseDelayMs: TCGCSV_CONFIG.retryBaseDelayMs,
@@ -144,7 +141,7 @@ export class TcgcsvClient {
     return new ApiError(
       'invalid-response',
       `Formato inesperado: ${message}`,
-      new URL(path, this.baseUrl).toString(),
+      new URL(path, TCGCSV_CONFIG.baseUrl).toString(),
     );
   }
 }

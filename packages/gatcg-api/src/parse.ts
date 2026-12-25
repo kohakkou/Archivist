@@ -5,11 +5,9 @@
  */
 export class ParseError extends Error {
   override readonly name = 'ParseError';
-  readonly path: string;
 
   constructor(path: string, expected: string, received: unknown) {
     super(`${path}: esperado ${expected}, recebido ${typeLabel(received)}`);
-    this.path = path;
   }
 }
 

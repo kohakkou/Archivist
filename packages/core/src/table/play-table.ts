@@ -36,7 +36,6 @@ export interface TableState {
   /** Em cada zona, a ordem de exibição; no deck, o índice 0 é o topo. */
   readonly zones: Readonly<Record<TableZone, readonly TableCard[]>>;
   readonly turn: number;
-  readonly options: TurnOptions;
   /** Última compra pedida com o deck vazio (pelas regras, o jogador perderia). */
   readonly deckedOut: boolean;
 }
@@ -85,7 +84,7 @@ export function setupTable(deck: Deck, setup: TableSetup): TableState {
   const opening = zones.deck.splice(0, Math.max(0, setup.openingCount));
   zones[setup.openingTo].push(...opening);
 
-  const state: TableState = { zones, turn: 1, options: setup.options, deckedOut: false };
+  const state: TableState = { zones, turn: 1, deckedOut: false };
   return drawCards(state, drawsByTurn(1, setup.options));
 }
 
@@ -106,9 +105,7 @@ export function drawCards(state: TableState, count = 1): TableState {
 
 /** Próximo turno: a compra da Draw Phase (sempre 1 depois do turno 1). */
 export function nextTurn(state: TableState): TableState {
-  const turn = state.turn + 1;
-  const draws = drawsByTurn(turn, state.options) - drawsByTurn(state.turn, state.options);
-  return drawCards({ ...state, turn }, draws);
+  return drawCards({ ...state, turn: state.turn + 1 });
 }
 
 /**

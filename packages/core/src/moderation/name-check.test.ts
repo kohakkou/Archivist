@@ -175,11 +175,6 @@ describe('checkName: catálogo', () => {
     }
     expect(rejected).toEqual([]);
   });
-
-  it('a fixture continua batendo com o filtro (também roda no CI, sem snapshot)', () => {
-    const rejected = cardNamesFixture.cardNames.filter(blocked);
-    expect(rejected).toEqual([]);
-  });
 });
 
 describe('assertNameAllowed', () => {
@@ -207,7 +202,7 @@ describe('dados já salvos', () => {
       ['shit'],
     );
     const parsed = parseStoredDeck(structuredClone(deck));
-    expect(parsed).toEqual({ ok: true, deck, migrated: false });
+    expect(parsed).toEqual({ ok: true, deck });
 
     const wantlist = createWantlist({ id: 'w', name: 'Caralho', now });
     const parsedWants = parseStoredWantlist(structuredClone(wantlist));

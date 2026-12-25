@@ -1,3 +1,4 @@
+import { normalizeText } from '../catalog/search';
 import type { BinderCondition, BinderEntry, BinderFinish, Binder } from './binder';
 import { BINDER_CONDITIONS, BINDER_FINISHES } from './binder';
 import type { CardEdition, CardId, CatalogCard } from './card';
@@ -61,13 +62,6 @@ export const isBinderFilterActive = (filter: BinderFilter): boolean =>
   filter.finish !== null ||
   filter.condition !== null;
 
-const fold = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-
 /** Prefixo do set de uma linha (`null` se a edição não está no catálogo). */
 export const binderLineSet = (line: BinderLine): string | null => line.edition?.set.prefix ?? null;
 
@@ -76,10 +70,10 @@ export function filterBinderLines(
   filter: BinderFilter,
 ): readonly BinderLine[] {
   if (!isBinderFilterActive(filter)) return lines;
-  const text = fold(filter.text);
+  const text = normalizeText(filter.text);
   return lines.filter(
     (line) =>
-      (text === '' || fold(line.name).includes(text)) &&
+      (text === '' || normalizeText(line.name).includes(text)) &&
       (filter.set === null || binderLineSet(line) === filter.set) &&
       (filter.finish === null || line.entry.finish === filter.finish) &&
       (filter.condition === null || line.entry.condition === filter.condition),

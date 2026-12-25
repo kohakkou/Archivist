@@ -38,21 +38,12 @@ export interface VersionedLoadResult<S> {
   readonly cacheError: unknown;
 }
 
-export type CatalogLoadResult = VersionedLoadResult<CatalogSnapshot>;
-
 export interface LoadVersionedOptions<S, M> {
   readonly cache: VersionedCache<S>;
   readonly remote: VersionedRemote<S, M>;
   readonly signal?: AbortSignalLike;
   /** Chamado assim que um snapshot em cache é lido, antes de consultar o servidor. */
   readonly onCached?: (snapshot: S) => void;
-}
-
-export type LoadCatalogOptions = LoadVersionedOptions<CatalogSnapshot, CatalogMeta>;
-
-/** Política de carregamento do catálogo; ver `loadVersioned`. */
-export function loadCatalog(options: LoadCatalogOptions): Promise<CatalogLoadResult> {
-  return loadVersioned(options);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { ALLOWED_WORDS, STEMS, WORDS } from './terms';
+import { STEMS, WORDS } from './terms';
 
 /**
  * Filtro de palavrões em nomes escolhidos pelo usuário (deck, wantlist,
@@ -29,7 +29,6 @@ export type NameField =
 
 /** Nome recusado pelo filtro. Não carrega o termo encontrado. */
 export class NameNotAllowedError extends Error {
-  readonly reason = 'offensive' as const;
   constructor(readonly field: NameField) {
     super(`The ${field} name contains a word that isn't allowed.`);
     this.name = 'NameNotAllowedError';
@@ -109,7 +108,6 @@ function termPattern(term: string): string {
 
 const WORD_RE = new RegExp(`^(?:${WORDS.map(termPattern).join('|')})$`);
 const STEM_RE = new RegExp(STEMS.map(termPattern).join('|'));
-const ALLOWED = new Set(ALLOWED_WORDS);
 
 function baseNormalize(text: string): string {
   return (
@@ -152,12 +150,11 @@ export function checkName(text: string): NameCheckResult {
   for (const reading of readings(baseNormalize(text))) {
     const list = words(reading);
     for (const word of list) {
-      if (ALLOWED.has(word)) continue;
       if (WORD_RE.test(word) || STEM_RE.test(word)) return { ok: false, reason: 'offensive' };
     }
     // Termos de STEMS escondidos com separadores dentro da palavra ("fu.ck", "ca ralho").
     const joined = reading.replace(/[^a-z]+/g, '');
-    if (!ALLOWED.has(joined) && STEM_RE.test(joined)) return { ok: false, reason: 'offensive' };
+    if (STEM_RE.test(joined)) return { ok: false, reason: 'offensive' };
   }
   return { ok: true };
 }

@@ -1,39 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { addRound, createTournament, newRound, updateTournament } from '../domain/tournament-ops';
 import type { Tournament } from '../domain/tournament';
-import { tournamentText, tournamentsCsv, type TournamentExportLabels } from './tournament-export';
-
-const labels: TournamentExportLabels = {
-  headers: {
-    tournament: 'Tournament',
-    date: 'Date',
-    format: 'Format',
-    deck: 'Deck',
-    round: 'Round',
-    stage: 'Stage',
-    result: 'Result',
-    matchType: 'Type',
-    games: 'Games',
-    firstGame: 'Started game 1',
-    decidedBy: 'Decided by',
-    opponentChampion: 'Opponent Champion',
-    opponentDeck: 'Opponent deck',
-    opponentName: 'Opponent',
-    comment: 'Comment',
-    list: 'List',
-    listCode: 'List code',
-  },
-  round: (n) => `Round ${n}`,
-  stage: { swiss: 'Swiss', playoff: 'Playoff' },
-  result: { win: 'win', loss: 'loss', draw: 'draw', bye: 'bye', noShow: 'no show' },
-  matchType: { bo1: 'Bo1', bo3: 'Bo3' },
-  started: { me: 'me', opponent: 'opponent' },
-  decidedBy: { random: 'die roll', standing: 'standing' },
-  list: { decklist: 'decklist', photo: 'photo' },
-  format: (id) => id.toLowerCase(),
-  record: (w, l, d, b, n) => `${w}-${l}-${d}${b ? `, ${b} bye` : ''}${n ? `, ${n} no show` : ''}`,
-  placement: (p) => `${p} place`,
-};
+import { tournamentText, tournamentsCsv } from './tournament-export';
+import { tournamentLabels as labels } from '../../test/tournament-labels';
 
 const NOW = '2026-11-27T12:00:00.000Z';
 function sample(): Tournament {
@@ -107,7 +76,7 @@ describe('texto', () => {
   it('cabeçalho com retrospecto e colocação; uma linha por rodada; sem nomes por padrão', () => {
     const text = tournamentText(sample(), labels);
     const lines = text.split('\n');
-    expect(lines[0]).toBe('Copa "Slime", 2026 — 3-0-0, 2 bye · 3rd place');
+    expect(lines[0]).toBe('Copa "Slime", 2026 — 3-0-0, 2 bye · 3rd');
     expect(lines[1]).toBe('2026-11-20 · standard · Slimes — Silvie');
     expect(lines[2]).toBe('List: decklist');
     expect(lines[3]).toBe('Round 1: win 2-1-0 vs Lorraine · Linha 1 linha 2');

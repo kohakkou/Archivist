@@ -29,8 +29,6 @@ export type RoundId = string;
 
 export type RoundResult = 'win' | 'loss' | 'draw' | 'bye' | 'noShow';
 
-/** Resultados que contam como vitória sem partida jogada (mostrados à parte). */
-export const isWalkover = (result: RoundResult): boolean => result === 'bye' || result === 'noShow';
 export type MatchType = 'bo1' | 'bo3';
 export type RoundStage = 'swiss' | 'playoff';
 

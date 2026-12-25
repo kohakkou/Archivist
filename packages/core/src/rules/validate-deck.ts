@@ -1,5 +1,5 @@
 import type { DeckRuleset } from '../catalog/types';
-import { getFormatLimit, type CardId, type CatalogCard, type FormatId } from '../domain/card';
+import { getFormatLimit, type CardId, type CatalogCard } from '../domain/card';
 import type { Deck, DeckEntry } from '../domain/deck';
 import { LEGALITY_ZONES, ZONES, isZoneId, type ZoneId } from '../domain/zones';
 import { DEFAULT_LOCALE, type Locale } from '../i18n';
@@ -59,7 +59,6 @@ export interface ValidationIssue {
 
 export interface ValidationReport {
   readonly status: ValidationStatus;
-  readonly format: FormatId;
   readonly issues: readonly ValidationIssue[];
 }
 
@@ -281,7 +280,7 @@ export function validateDeck(deck: Deck, context: ValidationContext): Validation
       cards: [],
       message: t.noRuleset(),
     });
-    return { status: 'incomplete', format: deck.format, issues };
+    return { status: 'incomplete', issues };
   }
 
   const label = (zone: ZoneId) => ruleset.metadata.decks[zone]?.name ?? ZONES[zone].label;
@@ -316,10 +315,9 @@ export function validateDeck(deck: Deck, context: ValidationContext): Validation
   const rulesetZones: ZoneId[] = [];
   for (const [key, rules] of Object.entries(ruleset.decks)) {
     if (!isZoneId(key) || !LEGALITY_ZONES.includes(key)) {
-      // Zona oficial que o app ainda não modela (ex.: `song`, Song Deck, 2026-12-05):
-      // o deck não tem como ter cartas nela. Se ela pode ficar vazia (contagem só com
-      // limite superior), está satisfeita, como no validador oficial: um deck sem
-      // `# Song Deck` é válido. Se exige cartas, a validação fica incompleta.
+      // Zona oficial que o app ainda não modela: o deck não tem como ter cartas nela. Se ela
+      // pode ficar vazia (contagem só com limite superior), está satisfeita, como no validador
+      // oficial. Se exige cartas, a validação fica incompleta.
       if (optionalZone(rules)) {
         add({
           severity: 'info',
@@ -531,7 +529,6 @@ export function validateDeck(deck: Deck, context: ValidationContext): Validation
   const hasError = issues.some((i) => i.severity === 'error');
   return {
     status: hasError ? 'invalid' : incomplete ? 'incomplete' : 'valid',
-    format: deck.format,
     issues,
   };
 }

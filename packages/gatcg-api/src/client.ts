@@ -1,10 +1,9 @@
 import { API_CONFIG } from './config';
-import type { CatalogCard, CatalogOptionGroups, DeckRuleset, FormatId } from '@ga-deckbuilder/core';
+import type { CatalogOptionGroups, DeckRuleset, FormatId } from '@ga-deckbuilder/core';
 import type { ApiMetaDto } from './dto';
 import { ApiError } from './errors';
 import { HttpClient, type FetchFn, type Query } from './http';
 import {
-  parseCard,
   parseDeckRuleset,
   parseMeta,
   parseOptions,
@@ -18,27 +17,6 @@ import { ParseError } from './parse';
  * documentação oficial; todos são opcionais.
  */
 export interface CardSearchParams {
-  readonly name?: string;
-  readonly slug?: string;
-  readonly type?: readonly string[];
-  readonly element?: readonly string[];
-  readonly class?: readonly string[];
-  readonly prefix?: readonly string[];
-  /** Data `YYYY-MM-DD`: cartas atualizadas DEPOIS desta data (sincronização incremental). */
-  readonly last_update?: string;
-  /** Data `YYYY-MM-DD`: edições atualizadas DEPOIS desta data. */
-  readonly edition_last_update?: string;
-  readonly sort?:
-    | 'collector_number'
-    | 'cost_memory'
-    | 'cost_reserve'
-    | 'durability'
-    | 'level'
-    | 'life'
-    | 'name'
-    | 'power'
-    | 'rarity';
-  readonly order?: 'ASC' | 'DESC';
   readonly page?: number;
   readonly page_size?: number;
 }
@@ -72,49 +50,31 @@ export class GatcgApi {
   }
 
   /** `GET /` — metadados do servidor; usado como verificação de disponibilidade. */
-  getMeta(signal?: AbortSignal): Promise<ApiMetaDto> {
-    return this.get('/', parseMeta, undefined, signal);
+  getMeta(): Promise<ApiMetaDto> {
+    return this.get('/', parseMeta);
   }
 
   /** `GET /cards/search` — uma página de resultados (máx. 50 cartas). */
-  async searchCards(params: CardSearchParams = {}, signal?: AbortSignal): Promise<CardSearchPage> {
+  async searchCards(params: CardSearchParams = {}): Promise<CardSearchPage> {
     const pageSize = params.page_size ?? API_CONFIG.maxPageSize;
     if (pageSize < 1 || pageSize > API_CONFIG.maxPageSize) {
       throw new RangeError(`page_size deve estar entre 1 e ${API_CONFIG.maxPageSize}`);
     }
-    return this.get('/cards/search', parseSearchPage, { ...params, page_size: pageSize }, signal);
-  }
-
-  /** `GET /cards/{slug}` — uma carta. Lança `ApiError` com `kind: 'not-found'` se não existir. */
-  getCardBySlug(slug: string, signal?: AbortSignal): Promise<CatalogCard> {
-    return this.get(`/cards/${encodeURIComponent(slug)}`, (v) => parseCard(v), undefined, signal);
+    return this.get('/cards/search', parseSearchPage, { ...params, page_size: pageSize });
   }
 
   /** `GET /option/search` — listas oficiais de valores (tipos, elementos, sets, raridades…). */
-  getOptions(signal?: AbortSignal): Promise<CatalogOptionGroups> {
-    return this.get('/option/search', parseOptions, undefined, signal);
+  getOptions(): Promise<CatalogOptionGroups> {
+    return this.get('/option/search', parseOptions);
   }
 
   /** `GET /omnidex/decklist-validator?format=` — regras oficiais de construção por formato. */
-  getDeckRuleset(format: FormatId, signal?: AbortSignal): Promise<DeckRuleset> {
-    return this.get('/omnidex/decklist-validator', parseDeckRuleset, { format }, signal);
+  getDeckRuleset(format: FormatId): Promise<DeckRuleset> {
+    return this.get('/omnidex/decklist-validator', parseDeckRuleset, { format });
   }
 
-  /** URL absoluta de uma imagem a partir do caminho relativo informado pela API. */
-  imageUrl(imagePath: string): string {
-    return new URL(imagePath, this.baseUrl).toString();
-  }
-
-  private async get<T>(
-    path: string,
-    parse: (value: unknown) => T,
-    query: Query | undefined,
-    signal: AbortSignal | undefined,
-  ): Promise<T> {
-    const json = await this.http.requestJson(path, {
-      ...(query ? { query } : {}),
-      ...(signal ? { signal } : {}),
-    });
+  private async get<T>(path: string, parse: (value: unknown) => T, query?: Query): Promise<T> {
+    const json = await this.http.requestJson(path, query ? { query } : {});
     try {
       return parse(json);
     } catch (error) {

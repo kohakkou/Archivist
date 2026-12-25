@@ -8,7 +8,6 @@ import { DeckOperationError } from '../domain/deck-ops';
 import { createCardLookup, normalizeCardName } from './card-lookup';
 import {
   buildImportedDeck,
-  createOmnidexTextImporter,
   omnidexSections,
   parseOmnidexText,
   resolveCandidate,
@@ -62,11 +61,6 @@ describe('parseOmnidexText — decklist real (silvie-slime.standard.txt)', () =>
     const missing = preview.candidates.find((c) => c.line === 40);
     expect(missing?.matches).toEqual([]);
     expect(missing?.suggestions[0]?.name).toBe('Reduce to Ash');
-  });
-
-  it('o importador detecta o formato', () => {
-    expect(createOmnidexTextImporter(sections).detect(silvie)).toBe(true);
-    expect(createOmnidexTextImporter(sections).detect('4 Slime Eruption')).toBe(false);
   });
 });
 

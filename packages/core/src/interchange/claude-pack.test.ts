@@ -21,7 +21,7 @@ import {
 } from './claude-pack';
 import { buildImportedDeck, omnidexSections, parseOmnidexText } from './omnidex-text';
 import { exportOmnidexText, omnidexDefaultZones } from './omnidex-text-export';
-import type { TournamentExportLabels } from './tournament-export';
+import { tournamentLabels } from '../../test/tournament-labels';
 
 const rulesets = rulesetsFixture as unknown as Record<string, DeckRuleset>;
 const cards = [
@@ -46,36 +46,9 @@ function deckFrom(text: string, name: string, id = name): Deck {
 
 const card = (name: string) => lookup.findByName(name)[0]!;
 
-const labels: TournamentExportLabels = {
-  headers: {
-    tournament: 'Tournament',
-    date: 'Date',
-    format: 'Format',
-    deck: 'Deck',
-    round: 'Round',
-    stage: 'Stage',
-    result: 'Result',
-    matchType: 'Type',
-    games: 'Games',
-    firstGame: 'Started game 1',
-    decidedBy: 'Decided by',
-    opponentChampion: 'Opponent Champion',
-    opponentDeck: 'Opponent deck',
-    opponentName: 'Opponent',
-    comment: 'Comment',
-    list: 'List',
-    listCode: 'List code',
-  },
-  round: (n) => `Round ${n}`,
-  stage: { swiss: 'Swiss', playoff: 'Playoff' },
-  result: { win: 'win', loss: 'loss', draw: 'draw', bye: 'bye', noShow: 'no show' },
-  matchType: { bo1: 'Bo1', bo3: 'Bo3' },
-  started: { me: 'me', opponent: 'opponent' },
-  decidedBy: { random: 'die roll', standing: 'standing' },
-  list: { decklist: 'decklist', photo: 'photo' },
-  format: (id) => id.charAt(0) + id.slice(1).toLowerCase(),
-  record: (w, l, d, b, n) => `${w}-${l}-${d}${b ? `, ${b} bye` : ''}${n ? `, ${n} no show` : ''}`,
-  placement: (p) => `${p} place`,
+const labels = {
+  ...tournamentLabels,
+  format: (id: string) => id.charAt(0) + id.slice(1).toLowerCase(),
 };
 
 /** Torneio com vitória (Lorraine), derrota sem Champion, no show e bye. */

@@ -26,11 +26,8 @@ export const FRANKFURTER_CONFIG = {
 
 export interface FrankfurterClientOptions {
   readonly userAgent: string;
-  readonly baseUrl?: string;
   readonly fetchFn?: FetchFn;
   readonly sleep?: (ms: number) => Promise<void>;
-  /** Moedas aceitas; padrão: `Intl.supportedValuesOf('currency')` (descarta cripto e metais). */
-  readonly currencies?: readonly string[];
 }
 
 const PATH = '/v2/rates';
@@ -55,13 +52,11 @@ const NON_MONEY = new Set([
 export class FrankfurterClient {
   private readonly http: HttpClient;
   private readonly currencies: ReadonlySet<string>;
-  private readonly baseUrl: string;
 
   constructor(options: FrankfurterClientOptions) {
-    this.baseUrl = options.baseUrl ?? FRANKFURTER_CONFIG.baseUrl;
-    this.currencies = new Set(options.currencies ?? Intl.supportedValuesOf('currency'));
+    this.currencies = new Set(Intl.supportedValuesOf('currency'));
     this.http = new HttpClient({
-      baseUrl: this.baseUrl,
+      baseUrl: FRANKFURTER_CONFIG.baseUrl,
       timeoutMs: FRANKFURTER_CONFIG.timeoutMs,
       retries: FRANKFURTER_CONFIG.retries,
       retryBaseDelayMs: FRANKFURTER_CONFIG.retryBaseDelayMs,
@@ -93,7 +88,7 @@ export class FrankfurterClient {
         throw new ApiError(
           'invalid-response',
           `Formato inesperado: ${error.message}`,
-          new URL(PATH, this.baseUrl).toString(),
+          new URL(PATH, FRANKFURTER_CONFIG.baseUrl).toString(),
         );
       }
       throw error;
@@ -102,7 +97,7 @@ export class FrankfurterClient {
       throw new ApiError(
         'invalid-response',
         'Nenhuma cotação reconhecida',
-        new URL(PATH, this.baseUrl).toString(),
+        new URL(PATH, FRANKFURTER_CONFIG.baseUrl).toString(),
       );
     }
     return { base: 'USD', provider: 'frankfurter', rates };

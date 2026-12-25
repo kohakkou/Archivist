@@ -10,15 +10,8 @@ import { DECK_QUANTITY_MAX, addCard, normalizeDeckName } from '../domain/deck-op
 import { ZONES, type ZoneId } from '../domain/zones';
 import type { DeckRuleset } from '../catalog/types';
 import { DEFAULT_LOCALE, type Locale } from '../i18n';
-import { normalizeCardName } from './card-lookup';
 import { INTERCHANGE_MESSAGES } from './messages';
-import type {
-  CardLookup,
-  DeckImporter,
-  ImportCandidate,
-  ImportIssue,
-  ImportPreview,
-} from './types';
+import type { CardLookup, ImportCandidate, ImportIssue, ImportPreview } from './types';
 
 /**
  * Importação de decklists no formato de texto do Omnidex.
@@ -37,8 +30,6 @@ import type {
  * Extensões deste app (não oficiais): seções `# Maybeboard` e `# Tokens`. O
  * validador oficial ignora `# Maybeboard`; `# Tokens` não foi testado nele.
  */
-
-export const OMNIDEX_TEXT_FORMAT_ID = 'omnidex-text';
 
 const normalizeHeader = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
 
@@ -62,24 +53,6 @@ export function omnidexSections(
 
 const HEADER = /^#\s*(.*)$/;
 const CARD_LINE = /^(\d+)\s+(\S.*)$/;
-
-export function createOmnidexTextImporter(
-  sections: ReadonlyMap<string, ZoneId>,
-  locale: Locale = DEFAULT_LOCALE,
-): DeckImporter {
-  return {
-    id: OMNIDEX_TEXT_FORMAT_ID,
-    label: INTERCHANGE_MESSAGES[locale].omnidexLabel,
-    detect: (input) => {
-      const lines = input.split(/\r?\n/).map((l) => l.trim());
-      return (
-        lines.some((l) => HEADER.test(l) && sections.has(normalizeHeader(l.slice(1)))) &&
-        lines.some((l) => CARD_LINE.test(l))
-      );
-    },
-    parse: (input, lookup) => parseOmnidexText(input, lookup, sections, locale),
-  };
-}
 
 export function parseOmnidexText(
   input: string,
@@ -174,7 +147,7 @@ export function parseOmnidexText(
       message: t.emptyText,
     });
   }
-  return { formatId: OMNIDEX_TEXT_FORMAT_ID, candidates, issues };
+  return { candidates, issues };
 }
 
 /**
@@ -257,7 +230,3 @@ export function buildImportedDeck({
   }
   return { deck, skipped };
 }
-
-/** Nome normalizado de uma linha (útil para agrupar linhas repetidas na prévia). */
-export const importLineKey = (candidate: ImportCandidate) =>
-  `${candidate.zone}:${normalizeCardName(candidate.rawName)}`;

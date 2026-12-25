@@ -1,5 +1,5 @@
 import type { CatalogFacets } from '../catalog/facets';
-import type { CardCost, CardEdition } from './card';
+import { collectorValue, type CardCost, type CardEdition } from './card';
 import { compareCardsInZone, type OrderableCard } from './card-order';
 import type { ZoneId } from './zones';
 
@@ -209,11 +209,6 @@ function sortValue(entry: GroupableEntry, sortBy: SortBy): Rank | null {
   }
 }
 
-function collectorValue(collectorNumber: string): number {
-  const value = Number.parseInt(collectorNumber, 10);
-  return Number.isNaN(value) ? Number.POSITIVE_INFINITY : value;
-}
-
 /** Comparador das entradas dentro de um grupo: critério, depois nome e `cardId`. */
 export function compareGroupedEntries(
   sortBy: SortBy,
@@ -240,8 +235,8 @@ export function compareGroupedEntries(
 
 /**
  * Separa as entradas de uma zona em grupos ordenados, cada um com as entradas
- * já ordenadas. Sem agrupamento (`'none'`), devolve um único grupo (vazio se
- * não houver entradas, nenhum grupo).
+ * já ordenadas. Sem agrupamento (`'none'`), devolve um único grupo; sem
+ * entradas, nenhum.
  */
 export function groupEntries<T extends GroupableEntry>(
   entries: readonly T[],

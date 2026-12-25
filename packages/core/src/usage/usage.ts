@@ -36,7 +36,6 @@ export const USAGE_PAGES = [
   'binder',
   'backup',
 ] as const;
-export type UsagePage = (typeof USAGE_PAGES)[number];
 
 /** Ações-chave contadas em `feature` (uma contagem por ação concluída). */
 export const USAGE_FEATURES = [
@@ -262,11 +261,10 @@ export function dailySeries(
   rows: readonly UsageRow[],
   event: string,
   days: readonly string[],
-  dim?: string,
 ): number[] {
   const byDay = new Map<string, number>();
   for (const row of rows) {
-    if (row.event !== event || (dim !== undefined && row.dim !== dim)) continue;
+    if (row.event !== event) continue;
     byDay.set(row.day, (byDay.get(row.day) ?? 0) + row.count);
   }
   return days.map((day) => byDay.get(day) ?? 0);

@@ -227,7 +227,7 @@ describe('parseStoredWantlist', () => {
 
   it('lê um registro válido sem migração', () => {
     const result = parseStoredWantlist(structuredClone(stored()));
-    expect(result).toEqual({ ok: true, wantlist: stored(), migrated: false });
+    expect(result).toEqual({ ok: true, wantlist: stored() });
   });
 
   it('junta entradas repetidas sem perder cópias', () => {
@@ -235,7 +235,6 @@ describe('parseStoredWantlist', () => {
     raw.entries.push({ ...(raw.entries[0] as object), quantity: 1, note: '' });
     const result = parseStoredWantlist(raw);
     expect(result.ok && result.wantlist.entries).toMatchObject([{ quantity: 3, note: 'Foil' }]);
-    expect(result.ok && result.migrated).toBe(true);
   });
 
   it('versão mais nova e dados inválidos viram problemas, sem exceção', () => {
@@ -244,9 +243,10 @@ describe('parseStoredWantlist', () => {
       problem: 'future-version',
     });
     expect(
-      parseStoredWantlist({ ...stored(), entries: [{ cardId: 'x', quantity: 0 }] }),
+      parseStoredWantlist({ ...stored(), entries: [{ ...stored().entries[0], quantity: 0 }] }),
     ).toMatchObject({ ok: false, problem: 'invalid' });
-    expect(parseStoredWantlist('lixo')).toMatchObject({ ok: false, problem: 'invalid' });
+    for (const bad of ['lixo', { ...stored(), entries: 'x' }])
+      expect(parseStoredWantlist(bad)).toMatchObject({ ok: false, problem: 'invalid' });
     expect(toStoredWantlistRecord('w9', null)).toMatchObject({ kind: 'unreadable', id: 'w9' });
   });
 });

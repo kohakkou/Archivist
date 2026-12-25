@@ -71,11 +71,7 @@ export const isFoilFinish = (finish: BinderFinish): boolean => finish !== 'norma
  * `editionId`, `finish`, `condition`); `quantity` inteiro entre 1 e
  * `BINDER_QUANTITY_MAX`.
  */
-export interface BinderEntry {
-  readonly cardId: CardId;
-  readonly editionId: EditionId;
-  readonly finish: BinderFinish;
-  readonly condition: BinderCondition;
+export interface BinderEntry extends BinderKey {
   readonly quantity: number;
   /** Nome da carta ao ser adicionada (exibição sem o catálogo carregado). */
   readonly nameSnapshot: string;
@@ -210,7 +206,7 @@ const withEntries = (binder: Binder, entries: readonly BinderEntry[]): Binder =>
 const capped = (quantity: number) => Math.min(BINDER_QUANTITY_MAX, quantity);
 
 /** Junta `source` em `target` (soma; fica a observação do destino, ou a da origem). */
-const mergeInto = (target: BinderEntry, source: BinderEntry): BinderEntry => ({
+export const mergeBinderEntry = (target: BinderEntry, source: BinderEntry): BinderEntry => ({
   ...target,
   quantity: capped(target.quantity + source.quantity),
   note: target.note || source.note,
@@ -243,24 +239,15 @@ export function addToBinder(
     finish: card.finish ?? DEFAULT_BINDER_FINISH,
     condition: card.condition ?? DEFAULT_BINDER_CONDITION,
   };
+  const entry: BinderEntry = { ...key, quantity, nameSnapshot: card.name, note: normalizedNote };
   const index = binder.entries.findIndex((e) => sameBinderEntry(e, key));
   if (index === -1) {
     if (binder.entries.length >= BINDER_ENTRIES_MAX) throw binderFull();
-    const entry: BinderEntry = {
-      ...key,
-      quantity,
-      nameSnapshot: card.name,
-      note: normalizedNote,
-    };
     return withEntries(binder, [...binder.entries, entry]);
   }
   return withEntries(
     binder,
-    binder.entries.map((e, i) =>
-      i === index
-        ? { ...e, quantity: capped(e.quantity + quantity), note: e.note || normalizedNote }
-        : e,
-    ),
+    binder.entries.map((e, i) => (i === index ? mergeBinderEntry(e, entry) : e)),
   );
 }
 
@@ -312,7 +299,7 @@ function rekey(binder: Binder, key: BinderKey, change: Partial<BinderKey>): Bind
     binder,
     binder.entries
       .filter((e) => e !== source)
-      .map((e) => (e === target ? mergeInto(e, source) : e)),
+      .map((e) => (e === target ? mergeBinderEntry(e, source) : e)),
   );
 }
 
@@ -351,13 +338,7 @@ export function touchBinder(binder: Binder, now: string): Binder {
   return { ...binder, updatedAt: now };
 }
 
-export interface DuplicateBinderInput {
-  readonly id: BinderId;
-  readonly name: string;
-  readonly now: string;
-}
-
-export function duplicateBinder(binder: Binder, { id, name, now }: DuplicateBinderInput): Binder {
+export function duplicateBinder(binder: Binder, { id, name, now }: NewBinderInput): Binder {
   return {
     ...binder,
     id,
@@ -411,7 +392,7 @@ export function mergeBinderEntries(binder: Binder, incoming: readonly BinderEntr
     const existing = byKey.get(id);
     byKey.set(
       id,
-      existing ? mergeInto(existing, entry) : { ...entry, quantity: capped(entry.quantity) },
+      existing ? mergeBinderEntry(existing, entry) : { ...entry, quantity: capped(entry.quantity) },
     );
   }
   if (byKey.size > BINDER_ENTRIES_MAX) throw binderFull();

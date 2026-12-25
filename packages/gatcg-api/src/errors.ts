@@ -7,8 +7,6 @@ export type ApiErrorKind =
   | 'network'
   /** A requisição excedeu o tempo limite configurado. */
   | 'timeout'
-  /** A requisição foi cancelada pelo chamador (AbortSignal). */
-  | 'aborted'
   /** Recurso inexistente (HTTP 404). */
   | 'not-found'
   /** Excesso de requisições (HTTP 429). */
@@ -40,8 +38,4 @@ export class ApiError extends Error {
       (this.kind === 'http' && this.status !== null && this.status >= 500)
     );
   }
-}
-
-export function isApiError(error: unknown): error is ApiError {
-  return error instanceof ApiError;
 }

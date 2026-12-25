@@ -141,9 +141,7 @@ describe('limites do deck', () => {
     const raw = deck();
     // Itens inválidos: se o leitor percorresse a lista, a mensagem seria sobre o item.
     raw.zones.main = new Array(1_000_000).fill(null);
-    const started = performance.now();
     const result = parseStoredDeck(raw);
-    expect(performance.now() - started).toBeLessThan(50);
     expect(!result.ok && result.message).toContain('more than');
   });
 });

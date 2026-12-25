@@ -6,7 +6,16 @@ import {
   type DeckVersion,
 } from './deck';
 import { CARD_ID_PATTERN, RECORD_LIMITS } from './limits';
-import { ZONE_IDS, isZoneId, type ZoneId } from './zones';
+import {
+  fail,
+  isObject,
+  readRecord,
+  readRevision,
+  str,
+  type ParseResult,
+  type Raw,
+} from './stored-record';
+import { isZoneId, type ZoneId } from './zones';
 
 const LIMITS = RECORD_LIMITS.deck;
 
@@ -23,27 +32,7 @@ export type StoredDeckProblem =
   | 'invalid' // estrutura irreconhecível ou campos inválidos
   | 'future-version'; // gravado por uma versão mais nova do app
 
-export type ParseStoredDeckResult =
-  | { readonly ok: true; readonly deck: Deck; readonly migrated: boolean }
-  | { readonly ok: false; readonly problem: StoredDeckProblem; readonly message: string };
-
-type Raw = Record<string, unknown>;
-
-const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-class ParseError extends Error {}
-
-function fail(message: string): never {
-  throw new ParseError(message);
-}
-
-/** Texto obrigatório com teto de tamanho (spec 10: dados lidos não são confiáveis). */
-function str(raw: Raw, key: string, path: string, max: number): string {
-  const value = raw[key];
-  if (typeof value !== 'string') fail(`${path}.${key}: expected text`);
-  if (value.length > max) fail(`${path}.${key}: more than ${max} characters`);
-  return value;
-}
+export type ParseStoredDeckResult = ParseResult<'deck', Deck>;
 
 /** Lista com teto de itens, conferido antes de percorrer (registro adulterado não trava). */
 function list(value: unknown, max: number, path: string): readonly unknown[] {
@@ -87,16 +76,12 @@ function mergeDuplicates(entries: readonly DeckEntry[]): readonly DeckEntry[] {
       existing ? { ...existing, quantity: existing.quantity + entry.quantity } : entry,
     );
   }
-  return byId.size === entries.length ? entries : [...byId.values()];
+  return [...byId.values()];
 }
 
-function parseZones(
-  raw: unknown,
-  path = 'deck.zones',
-): { zones: Deck['zones']; normalized: boolean } {
+function parseZones(raw: unknown, path = 'deck.zones'): Deck['zones'] {
   if (!isObject(raw)) fail(`${path}: expected an object`);
   const zones: Record<ZoneId, readonly DeckEntry[]> = { ...createEmptyZones() };
-  let normalized = false;
   for (const [key, value] of Object.entries(raw)) {
     if (!isZoneId(key)) fail(`${path}.${key}: unknown zone`);
     const entries = list(value, LIMITS.zoneEntries, `${path}.${key}`).map((entry, i) =>
@@ -105,11 +90,9 @@ function parseZones(
     const merged = mergeDuplicates(entries);
     if (merged.some((entry) => entry.quantity > LIMITS.quantity))
       fail(`${path}.${key}: more than ${LIMITS.quantity} copies of a card`);
-    if (merged !== entries) normalized = true;
     zones[key] = merged;
   }
-  if (ZONE_IDS.some((zone) => !(zone in raw))) normalized = true;
-  return { zones, normalized };
+  return zones;
 }
 
 function parseTags(raw: unknown): readonly string[] {
@@ -120,22 +103,18 @@ function parseTags(raw: unknown): readonly string[] {
   return tags as string[];
 }
 
-function parseVersions(raw: unknown): { versions: readonly DeckVersion[]; normalized: boolean } {
-  let normalized = false;
-  const versions = list(raw, LIMITS.versions, 'deck.versions').map((value, i): DeckVersion => {
+function parseVersions(raw: unknown): readonly DeckVersion[] {
+  return list(raw, LIMITS.versions, 'deck.versions').map((value, i): DeckVersion => {
     const path = `deck.versions[${i}]`;
     if (!isObject(value)) fail(`${path}: expected an object`);
-    const parsed = parseZones(value['zones'], `${path}.zones`);
-    if (parsed.normalized) normalized = true;
     return {
       id: str(value, 'id', path, RECORD_LIMITS.idLength),
       label: str(value, 'label', path, LIMITS.versionLabel),
       createdAt: str(value, 'createdAt', path, RECORD_LIMITS.timestamp),
       format: str(value, 'format', path, RECORD_LIMITS.format),
-      zones: parsed.zones,
+      zones: parseZones(value['zones'], `${path}.zones`),
     };
   });
-  return { versions, normalized };
 }
 
 /** Migrações: cada função leva um registro da versão N para N + 1. */
@@ -161,22 +140,7 @@ const MIGRATIONS: Readonly<Record<number, (raw: Raw) => Raw>> = {
 };
 
 export function parseStoredDeck(value: unknown): ParseStoredDeckResult {
-  try {
-    if (!isObject(value)) fail('deck: expected an object');
-    const version = value['schemaVersion'];
-    if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-      fail('deck.schemaVersion: missing or invalid');
-    }
-    if (version > DECK_SCHEMA_VERSION) {
-      return {
-        ok: false,
-        problem: 'future-version',
-        message:
-          `Deck saved by a newer version of the app (schema ${version}; ` +
-          `this version understands up to ${DECK_SCHEMA_VERSION}).`,
-      };
-    }
-
+  return readRecord('deck', DECK_SCHEMA_VERSION, value, (value, version) => {
     let raw: Raw = value;
     for (let v = version; v < DECK_SCHEMA_VERSION; v++) {
       const migrate = MIGRATIONS[v];
@@ -184,10 +148,7 @@ export function parseStoredDeck(value: unknown): ParseStoredDeckResult {
       raw = migrate(raw);
     }
 
-    const revision = raw['revision'];
-    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
-      fail('deck.revision: expected an integer ≥ 0');
-    }
+    const revision = readRevision(raw, 'deck');
     const favorite = raw['favorite'];
     if (typeof favorite !== 'boolean') fail('deck.favorite: expected true or false');
     const folder = raw['folder'];
@@ -197,8 +158,8 @@ export function parseStoredDeck(value: unknown): ParseStoredDeckResult {
     const notes = typeof raw['notes'] === 'string' ? raw['notes'] : '';
     if (notes.length > LIMITS.notes) fail(`deck.notes: more than ${LIMITS.notes} characters`);
     const tags = parseTags(raw['tags']);
-    const parsedVersions = parseVersions(raw['versions']);
-    const { zones, normalized } = parseZones(raw['zones']);
+    const versions = parseVersions(raw['versions']);
+    const zones = parseZones(raw['zones']);
     const deck: Deck = {
       schemaVersion: DECK_SCHEMA_VERSION,
       id: str(raw, 'id', 'deck', RECORD_LIMITS.idLength),
@@ -209,20 +170,12 @@ export function parseStoredDeck(value: unknown): ParseStoredDeckResult {
       favorite,
       folder,
       tags,
-      versions: parsedVersions.versions,
+      versions,
       createdAt: str(raw, 'createdAt', 'deck', RECORD_LIMITS.timestamp),
       updatedAt: str(raw, 'updatedAt', 'deck', RECORD_LIMITS.timestamp),
       revision,
     };
     if (deck.id === '') fail('deck.id: empty');
-    return {
-      ok: true,
-      deck,
-      migrated: version !== DECK_SCHEMA_VERSION || normalized || parsedVersions.normalized,
-    };
-  } catch (error) {
-    if (error instanceof ParseError)
-      return { ok: false, problem: 'invalid', message: error.message };
-    throw error;
-  }
+    return deck;
+  });
 }

@@ -50,8 +50,6 @@ export interface TournamentExportLabels {
     byes: number,
     noShows: number,
   ) => string;
-  /** Sufixo de colocação no texto ("3º lugar"). */
-  readonly placement: (value: string) => string;
 }
 
 export interface TournamentExportOptions {
@@ -138,7 +136,7 @@ export function tournamentText(
   const record = matchRecord(tournament.rounds);
   const head = [
     `${tournament.name} — ${labels.record(record.wins, record.losses, record.draws, record.byes, record.noShows)}`,
-    tournament.placement ? labels.placement(tournament.placement) : '',
+    tournament.placement,
   ]
     .filter(Boolean)
     .join(' · ');

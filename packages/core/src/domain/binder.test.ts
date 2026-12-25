@@ -78,6 +78,7 @@ describe('createBinder / nome', () => {
     expect(() => createBinder({ id: 'x', name: ' ', now: NOW })).toThrow(BinderOperationError);
     try {
       renameBinder(empty(), 'a'.repeat(BINDER_NAME_MAX_LENGTH + 1));
+      throw new Error('deveria recusar');
     } catch (error) {
       expect(error).toMatchObject({ code: 'invalid-name', reason: 'too-long' });
     }
@@ -286,11 +287,11 @@ describe('parseStoredBinder', () => {
     expect(parseStoredBinder(raw)).toMatchObject({ ok: false, problem: 'invalid' });
   });
 
-  it('entradas repetidas são somadas (migrated), sem perder cópias', () => {
+  it('entradas repetidas são somadas, sem perder cópias', () => {
     const raw = stored();
     raw.entries.push({ ...raw.entries[0] });
     const result = parseStoredBinder(raw);
-    expect(result).toMatchObject({ ok: true, migrated: true });
+    expect(result).toMatchObject({ ok: true });
     if (result.ok) expect(result.binder.entries[0]?.quantity).toBe(4);
   });
 });

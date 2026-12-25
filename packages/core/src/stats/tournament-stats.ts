@@ -1,3 +1,4 @@
+import { normalizeText } from '../catalog/search';
 import type { FormatId } from '../domain/card';
 import { byeGames } from '../domain/tournament-ops';
 import type { MatchType, Tournament, TournamentRound } from '../domain/tournament';
@@ -217,22 +218,20 @@ export const EMPTY_TOURNAMENT_FILTER: TournamentFilter = {
   text: '',
 };
 
-const fold = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-
 export function filterTournaments(
   tournaments: readonly Tournament[],
   filter: TournamentFilter,
 ): Tournament[] {
-  const text = fold(filter.text);
-  const deck = filter.deckName ? fold(filter.deckName) : null;
+  const text = normalizeText(filter.text);
+  const deck = filter.deckName ? normalizeText(filter.deckName) : null;
   return tournaments
     .filter(
       (t) =>
         (!filter.from || t.date >= filter.from) &&
         (!filter.to || t.date <= filter.to) &&
         (!filter.format || t.format === filter.format) &&
-        (!deck || fold(t.deck?.name ?? '') === deck) &&
-        (!text || fold(t.name).includes(text)),
+        (!deck || normalizeText(t.deck?.name ?? '') === deck) &&
+        (!text || normalizeText(t.name).includes(text)),
     )
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
 }

@@ -3,10 +3,8 @@ import { TOURNAMENT_LIMITS, type Tournament, type TournamentRound } from './tour
 import {
   TournamentOperationError,
   addRound,
-  byeWouldClear,
   clearForBye,
   clearForNoShow,
-  noShowWouldClear,
   setTournamentFinished,
   createTournament,
   duplicateTournament,
@@ -70,9 +68,8 @@ describe('torneio', () => {
     const list = { kind: 'decklist' as const, code: 'GADB1;X', sourceDeckId: 'd1', savedAt: NOW };
     const from = { deckId: 'd1', name: 'Silvie Slime', champion: 'Silvie' };
     expect(setTournamentList(base(), list, from).deck).toEqual(from);
-    const named = updateTournament(base(), {});
     const keep = setTournamentList(
-      { ...named, deck: { deckId: null, name: 'Meu', champion: null } },
+      { ...base(), deck: { deckId: null, name: 'Meu', champion: null } },
       list,
       from,
     );
@@ -158,7 +155,6 @@ describe('rodadas', () => {
       firstGameStart: { decidedBy: 'random', iStarted: true },
       comment: 'Faltou gente',
     });
-    expect(byeWouldClear(filled)).toBe(true);
     const bye = clearForBye(filled);
     expect(bye).toMatchObject({
       result: 'bye',
@@ -169,7 +165,6 @@ describe('rodadas', () => {
       firstGameStart: null,
       comment: 'Faltou gente',
     });
-    expect(byeWouldClear(bye)).toBe(false);
     expect(normalizeRound({ ...filled, result: 'bye' }).opponentName).toBe('');
   });
 
@@ -200,7 +195,6 @@ describe('no show e finalizar (2026-11-28)', () => {
       games: { wins: 2, losses: 0, draws: 0 },
       firstGameStart: { decidedBy: 'random', iStarted: true },
     });
-    expect(noShowWouldClear(filled)).toBe(true);
     const ns = clearForNoShow(filled);
     expect(ns).toMatchObject({
       result: 'noShow',

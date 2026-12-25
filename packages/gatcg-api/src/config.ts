@@ -2,8 +2,8 @@
  * Configuração da integração com a API oficial de Grand Archive.
  * Docs: https://api-docs.gatcg.com/
  *
- * A API é pública, sem autenticação, e responde com CORS `*`
- * (verificado em 2026-11-13), portanto é consumida diretamente pelo navegador.
+ * A API é pública e sem autenticação. Só o servidor e o build a consultam; o site lê o snapshot
+ * do catálogo. As imagens das cartas vêm direto dela (CORS `*`, verificado em 2026-11-13).
  */
 export const API_CONFIG = {
   baseUrl: 'https://api.gatcg.com',

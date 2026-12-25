@@ -33,7 +33,6 @@ export interface PrintCard {
   readonly key: string;
   readonly cardId: CardId;
   readonly name: string;
-  readonly zone: ZoneId;
   readonly editionId: EditionId | null;
   /** Caminho da imagem na API; `null` fora do catálogo (a interface mostra nome e quantidade). */
   readonly imagePath: string | null;
@@ -105,7 +104,6 @@ export function printSheets(
           key: `${zone}:${entry.cardId}:${i}`,
           cardId: entry.cardId,
           name,
-          zone,
           editionId: edition?.id ?? null,
           imagePath: edition?.imagePath ?? null,
           vault,

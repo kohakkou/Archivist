@@ -26,9 +26,6 @@ export type Query = Readonly<Record<string, QueryValue>>;
 
 export interface RequestOptions {
   readonly query?: Query;
-  readonly signal?: AbortSignal;
-  readonly method?: 'GET' | 'POST';
-  readonly body?: unknown;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -53,8 +50,8 @@ export function buildUrl(baseUrl: string, path: string, query?: Query): string {
 }
 
 /**
- * Cliente HTTP mínimo para JSON, com timeout, cancelamento, novas tentativas
- * com backoff exponencial (apenas para GET e erros transitórios) e erros tipados.
+ * Cliente HTTP mínimo para JSON, com timeout, novas tentativas
+ * com backoff exponencial (erros transitórios) e erros tipados.
  */
 export class HttpClient {
   private readonly options: HttpClientOptions;
@@ -69,7 +66,7 @@ export class HttpClient {
 
   async requestJson(path: string, opts: RequestOptions = {}): Promise<unknown> {
     const url = buildUrl(this.options.baseUrl, path, opts.query);
-    const text = await this.request(url, opts, 'application/json');
+    const text = await this.request(url, 'application/json');
     try {
       return JSON.parse(text) as unknown;
     } catch {
@@ -80,46 +77,30 @@ export class HttpClient {
   /** Corpo da resposta como texto (ex.: `last-updated.txt`). */
   requestText(path: string, opts: RequestOptions = {}): Promise<string> {
     const url = buildUrl(this.options.baseUrl, path, opts.query);
-    return this.request(url, opts, 'text/plain, */*');
+    return this.request(url, 'text/plain, */*');
   }
 
-  private async request(url: string, opts: RequestOptions, accept: string): Promise<string> {
-    const method = opts.method ?? 'GET';
-    const maxAttempts = method === 'GET' ? this.options.retries + 1 : 1;
+  private async request(url: string, accept: string): Promise<string> {
+    const maxAttempts = this.options.retries + 1;
 
-    let lastError: ApiError | null = null;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    for (let attempt = 1; ; attempt++) {
       try {
-        return await this.attempt(url, method, opts, accept);
+        return await this.attempt(url, accept);
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
-        lastError = error;
         if (!error.isRetryable || attempt === maxAttempts) throw error;
         await this.sleep(this.options.retryBaseDelayMs * 2 ** (attempt - 1));
       }
     }
-    // Inalcançável: o laço sempre retorna ou lança.
-    throw lastError ?? new ApiError('network', 'Falha desconhecida', url);
   }
 
-  private async attempt(
-    url: string,
-    method: string,
-    opts: RequestOptions,
-    accept: string,
-  ): Promise<string> {
-    if (opts.signal?.aborted) {
-      throw new ApiError('aborted', 'Requisição cancelada', url);
-    }
-
+  private async attempt(url: string, accept: string): Promise<string> {
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
     }, this.options.timeoutMs);
-    const onCallerAbort = () => controller.abort();
-    opts.signal?.addEventListener('abort', onCallerAbort, { once: true });
 
     // O timeout cobre a requisição inteira, inclusive a leitura do corpo.
     const failure = (error: unknown, status: number | null): ApiError => {
@@ -131,19 +112,12 @@ export class HttpClient {
           status,
         );
       }
-      if (opts.signal?.aborted) {
-        return new ApiError('aborted', 'Requisição cancelada', url, status);
-      }
       return new ApiError('network', `Falha de rede: ${describe(error)}`, url, status);
     };
 
     try {
       const headers: Record<string, string> = { ...this.options.headers, Accept: accept };
-      const init: RequestInit = { method, signal: controller.signal, headers };
-      if (opts.body !== undefined) {
-        headers['Content-Type'] = 'application/json';
-        init.body = JSON.stringify(opts.body);
-      }
+      const init: RequestInit = { method: 'GET', signal: controller.signal, headers };
 
       let response: Response;
       try {
@@ -165,7 +139,6 @@ export class HttpClient {
       }
     } finally {
       clearTimeout(timer);
-      opts.signal?.removeEventListener('abort', onCallerAbort);
     }
   }
 }

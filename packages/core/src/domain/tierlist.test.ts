@@ -40,7 +40,7 @@ const base = (): Tierlist =>
       now: '2026-11-24T00:00:00Z',
     }),
     refs,
-  ).tierlist;
+  );
 
 /** Cada carta exatamente uma vez. */
 function assertUnique(tierlist: Tierlist) {
@@ -59,10 +59,7 @@ describe('tierlist: criação e itens', () => {
 
   it('acrescentar pelo filtro não duplica (nem o que já está num tier)', () => {
     let tl = moveTierItem(base(), a!, 't1');
-    const result = addTierItems(tl, [refs[0]!, refs[1]!, { cardId: 'novacarta0', name: 'Nova' }]);
-    tl = result.tierlist;
-    expect(result.added).toBe(1);
-    expect(result.skipped).toBe(2);
+    tl = addTierItems(tl, [refs[0]!, refs[1]!, { cardId: 'novacarta0', name: 'Nova' }]);
     assertUnique(tl);
     expect(countTierItems(tl)).toBe(7);
   });

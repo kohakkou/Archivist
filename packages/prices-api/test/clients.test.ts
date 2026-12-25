@@ -27,7 +27,8 @@ async function failure(promise: Promise<unknown>): Promise<ApiError> {
   throw new Error('deveria ter falhado');
 }
 
-const hvn = (tcgcsvSample as Record<string, { products: unknown; prices: unknown }>)['24070'];
+const sample = tcgcsvSample as Record<string, { products: unknown; prices: unknown }>;
+const hvn = sample['24070'];
 
 describe('TcgcsvClient', () => {
   it('lê produtos reais: número, raridade e selados sem número', async () => {
@@ -46,10 +47,11 @@ describe('TcgcsvClient', () => {
   });
 
   it('lê preços reais (sem `totalItems`), com marketPrice nulo', async () => {
-    const fetchFn = fakeFetch(() => json(hvn?.prices));
+    const fetchFn = fakeFetch(() => json(sample['23133']?.prices));
     const client = new TcgcsvClient({ userAgent: UA, fetchFn, sleep: () => Promise.resolve() });
-    const prices = await client.getPrices(24070);
-    expect(prices.length).toBeGreaterThan(0);
+    const prices = await client.getPrices(23133);
+    expect(prices.some((p) => p.marketPrice === null)).toBe(true);
+    expect(prices.some((p) => typeof p.marketPrice === 'number')).toBe(true);
     expect(prices.every((p) => p.subTypeName === 'Normal' || p.subTypeName === 'Foil')).toBe(true);
   });
 

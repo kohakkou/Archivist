@@ -101,17 +101,4 @@ describe('matchEditions com set inferido', () => {
     expect(result.report.unmappedPrefixes).not.toContain('KSP');
     expect(result.report.inferredSets.map((s) => s.prefix)).toEqual(['KSP']);
   });
-
-  it('inferNewSets: false mantém o comportamento só com a tabela', () => {
-    const result = matchEditions({
-      cards: kspCards,
-      rarityOptions,
-      products: tcgProducts,
-      prices: tcgPrices,
-      setMap: withoutKsp,
-      inferNewSets: false,
-    });
-    expect(result.report.unmappedPrefixes).toContain('KSP');
-    expect(result.report.inferredSets).toEqual([]);
-  });
 });

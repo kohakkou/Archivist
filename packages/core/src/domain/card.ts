@@ -124,13 +124,13 @@ export function getDefaultEdition(card: CatalogCard): CardEdition | null {
 }
 
 /** Parte numérica inicial do número de colecionador (`044A` → 44); sem número, vai por último. */
-function collectorValue(collectorNumber: string): number {
+export function collectorValue(collectorNumber: string): number {
   const value = Number.parseInt(collectorNumber, 10);
   return Number.isNaN(value) ? Number.POSITIVE_INFINITY : value;
 }
 
 /** Comparação por unidades de código: igual em qualquer idioma do navegador. */
-function byCodeUnits(a: string, b: string): number {
+export function byCodeUnits(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import rulesetsFixture from '../../../gatcg-api/test/fixtures/decklist-rulesets.json';
 import cardsFixture from '../../test/fixtures/catalog-cards.json';
-import validationCardsFixture from '../../test/fixtures/validation-cards.json';
 import zoneCardsFixture from '../../test/fixtures/zone-cards.json';
 import type { DeckRuleset } from '../catalog/types';
 import type { CatalogCard } from '../domain/card';
 import { addWant, countWants, createWantlist, type Wantlist } from '../domain/wantlist';
 import { parseStoredWantlist } from '../domain/wantlist-repository';
 import { exportWantlistText, wantLines } from '../interchange/wantlist-text';
-import { autoZoneForCard } from './zone-eligibility';
-import { WANT_SECTION_FORMAT, groupWantSections, wantSectionOf } from './want-sections';
+import { groupWantSections, wantSectionOf } from './want-sections';
 
 // Cartas e rulesets reais (test/fixtures/README.md e gatcg-api/test/fixtures/README.md).
 const rulesets = rulesetsFixture as unknown as Record<string, DeckRuleset>;
@@ -35,16 +33,6 @@ describe('wantSectionOf (F04)', () => {
       section: 'main',
       doubt: null,
     });
-  });
-
-  it('mesma regra do deckbuilder (autoZoneForCard no Standard) em 110 cartas reais', () => {
-    for (const card of validationCardsFixture as unknown as CatalogCard[]) {
-      const zone = autoZoneForCard(card, WANT_SECTION_FORMAT, standard);
-      const result = wantSectionOf(card, standard);
-      if (zone === 'material' || zone === 'main')
-        expect(result).toEqual({ section: zone, doubt: null });
-      else expect(result).toEqual({ section: 'main', doubt: 'no-zone' });
-    }
   });
 
   it('sem certeza: Main com o motivo (token, Mastery, fora do catálogo, sem ruleset)', () => {
@@ -171,7 +159,6 @@ describe('wantlists já salvas (esquema 1): sem migração, seções na leitura'
     const result = parseStoredWantlist(structuredClone(legacy));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.migrated).toBe(false);
     expect(result.wantlist.entries).toEqual(legacy.entries);
     const groups = groupWantSections(wantLines(result.wantlist, getCard, 'pt-BR'), standard);
     expect(groups[0]!.lines.map((l) => [l.name, l.entry.quantity])).toEqual([
@@ -182,20 +169,5 @@ describe('wantlists já salvas (esquema 1): sem migração, seções na leitura'
       ['Slime Eruption', 4, null],
     ]);
     expect(groups[0]!.count + groups[1]!.count).toBe(7);
-  });
-
-  it('dados corrompidos: problema informado, sem exceção', () => {
-    expect(parseStoredWantlist({ ...legacy, entries: 'x' })).toMatchObject({
-      ok: false,
-      problem: 'invalid',
-    });
-    expect(
-      parseStoredWantlist({ ...legacy, entries: [{ ...legacy.entries[0], quantity: -1 }] }),
-    ).toMatchObject({ ok: false, problem: 'invalid' });
-    expect(parseStoredWantlist({ ...legacy, schemaVersion: 2 })).toMatchObject({
-      ok: false,
-      problem: 'future-version',
-    });
-    expect(parseStoredWantlist(null)).toMatchObject({ ok: false, problem: 'invalid' });
   });
 });

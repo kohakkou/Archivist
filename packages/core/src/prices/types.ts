@@ -82,14 +82,6 @@ export type UnmatchedReason =
   /** Mais de um produto possível (ou nenhum com a raridade certa). */
   | 'ambiguous';
 
-export const UNMATCHED_REASONS: readonly UnmatchedReason[] = [
-  'unmapped-set',
-  'no-tcgplayer-set',
-  'no-number-match',
-  'name-mismatch',
-  'ambiguous',
-];
-
 /** Uma taxa de câmbio a partir de 1 USD, com a data da cotação (varia por moeda). */
 export interface FxRate {
   readonly rate: number;

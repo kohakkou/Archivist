@@ -1,6 +1,6 @@
 export { GatcgApi, type CardSearchParams, type GatcgApiOptions } from './client';
 export { API_CONFIG } from './config';
-export { ApiError, isApiError, type ApiErrorKind } from './errors';
+export { ApiError, type ApiErrorKind } from './errors';
 export { HttpClient, type FetchFn, type HttpClientOptions } from './http';
 export {
   ParseError,
