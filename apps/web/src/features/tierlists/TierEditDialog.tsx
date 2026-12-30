@@ -12,6 +12,7 @@ import {
   type Tierlist,
 } from '@ga-deckbuilder/core';
 import { useI18n } from '../../i18n/store';
+import { isComposing } from '../../ui/keyboard';
 import { Modal } from '../../ui/Modal';
 import { ErrorAlert } from '../../ui/ErrorAlert';
 
@@ -123,7 +124,7 @@ function TierEditRow({
           onChange={(e) => setLabel(e.target.value)}
           onBlur={commitLabel}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Enter' && !isComposing(e.nativeEvent)) e.currentTarget.blur();
           }}
         />
       </div>

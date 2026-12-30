@@ -54,6 +54,15 @@
     line-height: 1.2;
   }
 
+  /* Japonês: "カウンター" numa linha só; "ウォントリスト" quebra onde o dicionário marca. */
+  .app-nav__label {
+    word-break: keep-all;
+  }
+
+  :root:lang(ja) .app-nav__link {
+    padding-inline: 3px;
+  }
+
   .app-nav__icon {
     display: block;
     width: 22px;

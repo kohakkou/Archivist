@@ -28,7 +28,7 @@ import { FilterPanel } from './FilterPanel';
 import type { AddToOption } from './AddToMenu';
 import type { WantAddMode } from '../wantlists/AddToWantlist';
 import type { BinderAddMode } from '../binders/AddToBinder';
-import { isDialogOpen, isTextTarget } from '../../ui/keyboard';
+import { isComposing, isDialogOpen, isTextTarget } from '../../ui/keyboard';
 import { CARD_SIZES, useCardSize, type CardSize } from '../../ui/useCardSize';
 import { SEARCH_MAX_LENGTH } from '../../ui/search';
 
@@ -180,7 +180,7 @@ function Browser({
             onChange={(e) => updateQuery({ text: e.target.value })}
             onKeyDown={(e) => {
               // Esc limpa a busca (nem todo navegador faz isso em type="search").
-              if (e.key === 'Escape' && query.text !== '') {
+              if (e.key === 'Escape' && query.text !== '' && !isComposing(e.nativeEvent)) {
                 e.preventDefault();
                 updateQuery({ text: '' });
               }

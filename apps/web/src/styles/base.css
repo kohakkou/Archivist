@@ -38,6 +38,15 @@ body {
   color: var(--text);
 }
 
+/* Japonês: sem pontuação no começo da linha e, onde o navegador souber, quebra entre frases. */
+:root:lang(ja) body {
+  line-break: strict;
+}
+
+:root:lang(ja) :is(h1, h2, h3, button, label, .story__opening, .story__title) {
+  word-break: auto-phrase;
+}
+
 /* Marca na Cinzel (identidade). */
 .brand {
   font-family: var(--font-display);

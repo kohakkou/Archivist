@@ -264,7 +264,63 @@ const ptBR: PackMessages = {
     `Binder "${name}": fora do catálogo, exportadas pelo nome salvo: ${names.join(', ')}`,
 };
 
-const MESSAGES: Record<Locale, PackMessages> = { en, 'pt-BR': ptBR };
+const ja: PackMessages = {
+  title: 'Archivist — Claude用パッケージ',
+  meta: (date, version, catalog, locale) =>
+    `作成日 ${date} · Archivist ${version} · ` +
+    `${catalog ? `カタログ ${catalog}` : 'カタログなし'} · 言語 ${locale}`,
+  howToTitle: 'リストの読み方と返し方',
+  howTo: [
+    'カード名は公式の英語名です。カードテキストはこのパッケージに含まれません。',
+    'チェック結果はArchivistによるもので、未完了の場合があります。各デッキの状態を確認してください。',
+    'デッキや変更を提案するときは、**完全なリスト**を**Omnidexのテキスト形式**でコードブロックに入れて' +
+      '返してください。セクションは`# Material Deck`、`# Main Deck`、`# Sideboard`、カードは1行に1種類で' +
+      '`<枚数> <正確な英語カード名>`（「x」は付けない）です。Archivistのエクスポートと同じ形式の例：',
+    'ユーザーはそのテキストを**デッキ → デッキリストをインポート**に貼り付けます。',
+  ],
+  howToExample: 'Maybeboardは検討中のカードで、デッキの一部ではありません。',
+  decks: (n) => `デッキ（${n}）`,
+  format: 'フォーマット',
+  champion: 'Champion',
+  noChampion: 'なし',
+  validation: 'チェック結果',
+  legal: '使用可',
+  errors: (n) => `エラー${n}件`,
+  incomplete: '未完了',
+  counts: '枚数',
+  issues: 'エラーと警告',
+  severity: { error: 'エラー', warning: '警告', info: '情報' },
+  curve: 'コストカーブ（Main）',
+  elements: 'エレメント',
+  types: 'タイプ',
+  unknownCards: (n) => `${n}枚はカタログにないため集計外`,
+  notes: 'メモ',
+  decklist: 'デッキリスト（Omnidexテキスト）：',
+  emptyDeck: '公式ゾーンにカードがありません。',
+  maybeboard: 'Maybeboard（デッキの一部ではない）：',
+  tokens: 'Tokens（公式リストの対象外）：',
+  outOfCatalog: '（カタログになし）',
+  outOfCatalogList: 'カタログにないカード（保存時の名前で記載）：',
+  wantlists: (n) => `ウォントリスト（${n}）`,
+  cards: (n) => `${n}枚`,
+  tournaments: (n, rounds) => `大会の記録（${n}大会、${rounds}ラウンド）`,
+  overall: '通算戦績',
+  matches: 'マッチ',
+  games: 'ゲーム',
+  byChampion: '相手のChampion別',
+  byDeck: '使用デッキ別',
+  notRecorded: '（未記録）',
+  matchesUnit: (n) => `${n}マッチ`,
+  binders: (n) => `バインダー（${n}）`,
+  warnDeck: (name, names) =>
+    `デッキ「${name}」：カタログにないため、保存時の名前で書き出しました：${names.join('、')}`,
+  warnWantlist: (name, names) =>
+    `ウォントリスト「${name}」：カタログにないため、保存時の名前で書き出しました：${names.join('、')}`,
+  warnBinder: (name, names) =>
+    `バインダー「${name}」：カタログにないため、保存時の名前で書き出しました：${names.join('、')}`,
+};
+
+const MESSAGES: Record<Locale, PackMessages> = { en, 'pt-BR': ptBR, ja };
 
 // ---------------------------------------------------------------------------
 // Markdown seguro

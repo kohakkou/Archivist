@@ -25,6 +25,26 @@ describe('wrapText (comentários da imagem do torneio)', () => {
     expect(wrapText(ctx, 'abcdefghijklmno', 50, 6)).toEqual(['abcde', 'fghij', 'klmno']);
   });
 
+  test('japonês, sem espaços: quebra entre caracteres e não perde nenhum', () => {
+    const text = 'ラウンド3はとても長い試合だった。「次は勝つ」と決めた！';
+    const lines = wrapText(ctx, text, 80, 20);
+    expect(lines.join('')).toBe(text);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(8);
+      expect(line).not.toMatch(/^[、。」！ー]/);
+      expect(line).not.toMatch(/「$/);
+    }
+  });
+
+  test('japonês com nome em inglês: a palavra fica inteira e o espaço continua', () => {
+    expect(wrapText(ctx, '相手はSilvie Lorraineだった', 110, 6)).toEqual([
+      '相手はSilvie',
+      'Lorraineだった',
+    ]);
+    expect(wrapText(ctx, '相手は Silvie だった', 200, 6)).toEqual(['相手は Silvie だった']);
+  });
+
   test('passa do limite de linhas: a última termina com "…"', () => {
     const lines = wrapText(ctx, 'aa bb cc dd ee', 20, 2);
     expect(lines).toHaveLength(2);

@@ -23,7 +23,7 @@ O **Archivist** é um deckbuilder web, rápido e leve, para **Grand Archive TCG*
   imprimir (Print & Play), contador de dano e preços de referência do TCGplayer.
 - **Funciona offline** e pode ser instalado como app. Os dados ficam no seu navegador; uma conta
   opcional (Google ou Discord) sincroniza entre aparelhos.
-- Inglês e português do Brasil.
+- Inglês, português do Brasil e japonês.
 
 ## Rodando localmente
 

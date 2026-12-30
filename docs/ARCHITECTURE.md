@@ -439,30 +439,45 @@ um tamanho de fonte só na imagem inteira (testado em `web/test/image-names.test
 > endereços como `api.gatcg.com`). Diz o que importa para quem usa ("dados oficiais de Grand
 > Archive", "salvo neste aparelho"). Marcas que a pessoa reconhece e usa ficam (TCGplayer,
 > Omnidex, Google, Discord). Exceção: Privacidade e Termos, que precisam nomear os serviços.
-- **Inglês por padrão** (decisão de projeto), com português (pt-BR) no seletor do cabeçalho, ao
-  lado do botão de tema. A escolha fica no `localStorage` (`ga-locale`); `public/prefs-init.js`
-  aplica o `lang` do `<html>` antes do app carregar. Sem detecção automática do idioma do
-  navegador: quem não escolheu vê inglês.
+- **Idioma do navegador** (decisão do mantenedor, 2026-12-30): português abre em português (pt-BR),
+  japonês em japonês e qualquer outro em inglês (`localeForLanguage`, `core/i18n.ts`), até a pessoa
+  escolher no seletor do cabeçalho, ao lado do botão de tema. A escolha fica no
+  `localStorage` (`ga-locale`) e vale mais que o navegador; `public/prefs-init.js` repete a regra
+  para aplicar o `lang` do `<html>` antes do app carregar.
 - **Sem dependência**: `apps/web/src/i18n/en.ts` é o dicionário de referência (e a fonte do tipo
-  `Messages`); `pt-BR.ts` precisa ter as mesmas chaves, conferidas pelo TypeScript. Textos com
+  `Messages`); `pt-BR.ts` e `ja.ts` precisam ter as mesmas chaves, conferidas pelo TypeScript. Textos com
   número ou nome são funções (`deckList.showing(visible, total)`), o que tipa os parâmetros e
   resolve plurais. `store.ts` guarda o idioma num estado de módulo com `useSyncExternalStore`:
   componentes usam `useI18n()` (mensagens, `number`, `decimal`, `date`, `dateTime` via `Intl`);
   código fora de componentes (persistência, rede) usa `messages()`.
 - **Domínio (`core`)**: as mensagens que ele gera (validação, importação, código do deck, avisos
-  da exportação Omnidex) existem nos dois idiomas, em `rules/validation-messages.ts` e
+  da exportação Omnidex) existem em todos os idiomas, em `rules/validation-messages.ts` e
   `interchange/messages.ts`; as funções recebem `locale` (padrão `'en'`). Erros lançados
   (`DeckOperationError`, `DeckOrganizeError`, `DeckRepositoryError`) têm `code`/`kind` e `reason`;
   a interface escolhe o texto em `i18n/deck-errors.ts` e a `message` do erro é só técnica (inglês).
 - **Termos do jogo** (Main Deck, Champion, Floating Memory, Memory/Reserve, nomes e textos das
-  cartas, rótulos de tipos/elementos/raridades da API) ficam em inglês nos dois idiomas.
+  cartas, rótulos de tipos/elementos/raridades da API) ficam em inglês em todos os idiomas.
+  Em japonês, o resto do vocabulário (先攻/後攻, 墓地, e リザーブ/メモリー
+  em katakana para os custos) segue o que jogadores
+  japoneses escrevem: não foi encontrado livro de regras oficial em japonês.
+- **Japonês além dos textos:** `:root:lang(ja)` em `tokens.css` cita fontes mincho e góticas do
+  sistema (a Alice e a Cinzel não têm kana nem kanji), usadas também no canvas; `isComposing`
+  (`ui/keyboard.ts`) ignora Enter e Esc da conversão do teclado; `normalizeText` aceita largura
+  cheia; `wrapText` quebra entre caracteres sem deixar pontuação no começo da linha; a moeda de um
+  navegador `ja` sem região é o iene. O filtro de nomes (`moderation`) só conhece termos em inglês
+  e português.
+- **Acrescentar um idioma:** incluir em `LOCALES` (`core/i18n.ts`) e `USAGE_LOCALES`; o TypeScript
+  acusa os dicionários e mensagens que faltam. À mão: `public/prefs-init.js`, `privacy.html`,
+  `terms.html` e o `noscript` do `index.html`.
 - A imagem exportada sai no idioma da interface. Os formatos de texto (Omnidex, código do deck)
   não mudam com o idioma.
 - Testes: as suítes ponta a ponta existentes rodam em português (`launchBrowser` grava `pt-BR`) e
   conferem a tradução completa; `e2e/i18n.e2e.mjs` abre como primeiro acesso (inglês), procura
   português sobrando no texto, rótulos acessíveis, títulos e placeholders das telas e diálogos
   principais (com um controle que prova que o detector acha português), roda o axe em inglês e
-  testa a troca de idioma.
+  testa a troca de idioma. Depois repete em japonês: procura inglês ou português sobrando, roda o
+  axe, confere que nenhuma tela ganha rolagem lateral em 360 px e que o resumo do deck e as opções
+  da imagem cabem no celular (`auto-phrase` não quebra palavras longas em katakana).
 
 ### 5.8 Conforto de uso (2026-11-14)
 - **Desfazer/refazer** (`features/deck-editor/edit-history.ts`, funções puras com testes): cada
@@ -1364,7 +1379,7 @@ E2e: `e2e/collection.e2e.mjs`.
 ## 7. Convenções
 
 - **Idioma:** código e identificadores em inglês; comentários e documentação em português
-  (pt-BR). Textos de UI só nos dicionários de `apps/web/src/i18n/` (inglês e português; ver §5.7),
+  (pt-BR). Textos de UI só nos dicionários de `apps/web/src/i18n/` (inglês, português e japonês; ver §5.7),
   nunca escritos direto nos componentes. Nomes de cartas/termos do jogo permanecem em inglês.
 - **TypeScript estrito** (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
   `verbatimModuleSyntax`). Use `import type` para tipos.

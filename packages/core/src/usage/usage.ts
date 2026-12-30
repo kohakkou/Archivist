@@ -52,7 +52,7 @@ export type UsageFeature = (typeof USAGE_FEATURES)[number];
 
 export const USAGE_DEVICES = ['phone', 'tablet', 'desktop'] as const;
 export const USAGE_THEMES = ['light', 'dark', 'midnight'] as const;
-export const USAGE_LOCALES = ['en', 'pt-BR'] as const;
+export const USAGE_LOCALES = ['en', 'pt-BR', 'ja'] as const;
 export const USAGE_MODES = ['browser', 'installed'] as const;
 
 /** Versão do site (`x.y.z`). */

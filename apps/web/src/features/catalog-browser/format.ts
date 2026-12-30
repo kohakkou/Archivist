@@ -8,17 +8,14 @@ import {
   type FacetOption,
 } from '@ga-deckbuilder/core';
 
-/** Termos do jogo ficam em inglês, como na API e nas cartas impressas. */
-export function formatCost(cost: CardCost | null): string {
+/** `names`: os mesmos nomes do filtro de custo (em inglês, salvo em japonês). */
+export function formatCost(
+  cost: CardCost | null,
+  names: { readonly memory: string; readonly reserve: string },
+): string {
   if (!cost) return '—';
-  return `${cost.value} (${COST_KIND_NAMES[cost.kind]})`;
+  return `${cost.value} (${cost.kind === 'aria' ? 'Aria' : names[cost.kind]})`;
 }
-
-const COST_KIND_NAMES: Readonly<Record<CardCost['kind'], string>> = {
-  memory: 'Memory',
-  reserve: 'Reserve',
-  aria: 'Aria',
-};
 
 export function formatSpeed(speed: CatalogCard['speed']): string | null {
   if (speed === null) return null;

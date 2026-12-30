@@ -63,12 +63,19 @@ const REGION_CURRENCY: Readonly<Record<string, string>> = {
   ZA: 'ZAR',
 };
 
+/**
+ * Idiomas falados num país só, cujo navegador costuma vir sem região (`ja`, seguido de `en-US`):
+ * sem isto, a região do segundo idioma daria dólar a quase todo mundo no Japão.
+ */
+const LANGUAGE_REGION: Readonly<Record<string, string>> = { ja: 'JP' };
+
 export const BASE_CURRENCY = 'USD';
 
-/** Região de uma etiqueta de idioma (`pt-BR` → `BR`); `null` sem região. */
+/** Região de uma etiqueta de idioma (`pt-BR` → `BR`, `ja` → `JP`); `null` sem região. */
 function regionOf(tag: string): string | null {
   try {
-    return new Intl.Locale(tag).region ?? null;
+    const { language, region } = new Intl.Locale(tag);
+    return region ?? LANGUAGE_REGION[language] ?? null;
   } catch {
     return null;
   }

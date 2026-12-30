@@ -37,6 +37,7 @@ import { groupWantSections } from '../rules/want-sections';
 const UNKNOWN_VERSION: Record<Locale, string> = {
   en: 'version not in catalog',
   'pt-BR': 'versão fora do catálogo',
+  ja: 'カタログにないバージョン',
 };
 
 /** Linha pronta para exibição de uma entrada (nome, versão e observação). */

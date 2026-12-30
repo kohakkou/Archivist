@@ -294,7 +294,8 @@ function CodeExport({
       <hr className="export-divider" />
       <p className="muted small">
         {t.codeIntro}
-        <strong>{t.codeWhere}</strong>.
+        <strong>{t.codeWhere}</strong>
+        {t.codeAfter}
       </p>
       <label className="field">
         <span className="field__label">{t.code}</span>

@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
+import { isComposing } from './keyboard';
 
 /**
  * Campo que grava ao sair: Enter sai (e grava), Esc desfaz o que foi digitado e sai sem gravar.
@@ -13,6 +14,7 @@ export function useCommitOnBlur(commit: () => void, reset: () => void) {
       cancelled.current = false;
     },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (isComposing(event.nativeEvent)) return;
       if (event.key === 'Escape') {
         cancelled.current = true;
         reset();

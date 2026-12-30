@@ -1,10 +1,10 @@
 import { plural } from '@ga-deckbuilder/core';
 
 /**
- * Textos da interface em inglês — a fonte dos tipos: `pt-BR.ts` precisa ter
+ * Textos da interface em inglês — a fonte dos tipos: `pt-BR.ts` e `ja.ts` precisam ter
  * exatamente as mesmas chaves (o TypeScript acusa qualquer texto faltando).
- * Termos do jogo (Main Deck, Champion, Floating Memory…) ficam em inglês nos
- * dois idiomas, como na API e nas cartas.
+ * Termos do jogo (Main Deck, Champion, Floating Memory…) ficam em inglês em
+ * todos os idiomas, como na API e nas cartas.
  */
 export const en = {
   common: {
@@ -31,7 +31,7 @@ export const en = {
     navCounter: 'Counter',
     footerData: 'Card data and images: official Grand Archive sources.',
     footerFan: 'Fan project, not official.',
-    // Colofão da página inicial: o mote em latim (Eclesiastes 1:2), igual nos dois idiomas.
+    // Colofão da página inicial: o mote em latim (Eclesiastes 1:2), igual em todos os idiomas.
     colophon: 'Vanitas vanitatum et omnia vanitas',
     version: (version: string) => `Version ${version}`,
     privacy: 'Privacy',
@@ -456,6 +456,8 @@ export const en = {
     cost: 'Cost',
     costKind: 'Cost type',
     any: 'Any',
+    memory: 'Memory',
+    reserve: 'Reserve',
     costValue: 'Cost value',
     rarity: 'Rarity (any edition)',
     set: 'Set (any edition)',
@@ -1352,6 +1354,8 @@ export const en = {
     title: 'Statistics',
     noCards: 'No cards.',
     summaryMain: (n: number) => `Main Deck: ${plural(n, 'card', 'cards')}`,
+    /** Entre o total e o custo médio, no resumo do deck. */
+    summarySeparator: ', ',
     summaryAverage: (value: string) => `average cost ${value}`,
     zonesLabel: 'Cards per zone',
     empty: 'The deck is empty.',
@@ -1570,6 +1574,7 @@ export const en = {
     downloadTxt: 'Download .txt',
     codeIntro: 'The whole deck, except the notes. To open it, paste it in ',
     codeWhere: 'Decks → Import decklist',
+    codeAfter: '.',
     code: 'Code',
     copyCode: 'Copy code',
     imageError: 'Could not generate the image.',
@@ -2291,7 +2296,7 @@ export const en = {
     },
     devices: { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop' },
     themes: { light: 'Light', dark: 'Dark', midnight: 'Nightframe' },
-    locales: { en: 'English', 'pt-BR': 'Português' },
+    locales: { en: 'English', 'pt-BR': 'Português', ja: '日本語' },
     modes: { browser: 'Browser', installed: 'Installed app' },
     providers: { google: 'Google', discord: 'Discord' },
     recordKinds: {

@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n';
 
-/** Textos de importação e exportação por idioma. Exemplos de formato ficam iguais nos dois. */
+/** Textos de importação e exportação por idioma. Exemplos de formato ficam iguais em todos. */
 export interface InterchangeMessages {
   // Texto do Omnidex
   unknownSection(title: string): string;
@@ -98,4 +98,42 @@ const ptBR: InterchangeMessages = {
     `O formato identifica cartas pelo nome, e há mais de uma carta chamada ${names.map((n) => `"${n}"`).join(', ')}: ao importar, a carta pode ser outra.`,
 };
 
-export const INTERCHANGE_MESSAGES: Record<Locale, InterchangeMessages> = { en, 'pt-BR': ptBR };
+const ja: InterchangeMessages = {
+  unknownSection: (title) =>
+    `不明なセクション：「${title}」。使えるセクションは${SECTIONS}, Maybeboardです。` +
+    'このセクションのカードはインポートされません。',
+  malformedLineX: (text) =>
+    `無効な行：「${text}」。「x」を付けずに「4 カード名」と書いてください（Omnidexは「4x」を受け付けません）。`,
+  malformedLine: (text) =>
+    `無効な行：「${text}」。「枚数 カード名」の形式で書いてください（例：「4 Slime Eruption」）。`,
+  missingSection: (text) =>
+    `「${text}」はセクション（例：「# Main Deck」）より前にあるため、インポートされません。`,
+  invalidQuantity: (text) => `「${text}」の枚数が正しくありません（1～99の整数）。`,
+  cardNotFound: (name) => `カタログにカードが見つかりません：「${name}」。`,
+  ambiguousName: (count, name) =>
+    `「${name}」という名前のカードが${count}種類あります。インポートするカードを選んでください。`,
+  emptyText: 'テキストにカードが見つかりませんでした。',
+  unknownCodeVersion: (prefix) =>
+    `このアプリが対応していないバージョンのコードです（${prefix}）。アプリを更新してください。`,
+  invalidCode: 'デッキコードが無効です。',
+  invalidCodeNameFormat: 'デッキコードが無効です：名前またはフォーマットが破損しています。',
+  invalidCodeNoFormat: 'デッキコードが無効です：フォーマットがありません。',
+  invalidCodeZone: (letter) =>
+    `デッキコードが無効です：ゾーン「${letter}」が不明か、重複しています。`,
+  invalidCodeEntry: (raw, zone) => `デッキコードが無効です：${zone}の項目「${raw}」。`,
+  codeCardNotFound: (cardId, zone) => `カード${cardId}（${zone}）は現在のカタログにありません。`,
+  unknownCard: (cardId) => `不明なカード（${cardId}）`,
+  emptyCode: 'コードにカードが含まれていません。',
+  appZoneIgnored: (zone) =>
+    `${zone}はこのアプリ独自のゾーンです。Omnidexはインポート時にこのセクションを無視します。`,
+  exportedBySavedName: (names) =>
+    `現在のカタログにないため、保存時の名前で書き出しました：${names.join('、')}。`,
+  ambiguousExport: (names) =>
+    `この形式はカードを名前で識別しますが、${names.map((n) => `「${n}」`).join('、')}という名前のカードは複数あります。インポート時に別のカードになる可能性があります。`,
+};
+
+export const INTERCHANGE_MESSAGES: Record<Locale, InterchangeMessages> = {
+  en,
+  'pt-BR': ptBR,
+  ja,
+};

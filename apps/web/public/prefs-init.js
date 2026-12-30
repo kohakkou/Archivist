@@ -1,8 +1,11 @@
-/* global localStorage, document, matchMedia */
+/* global localStorage, document, matchMedia, navigator */
 // Aplica as preferências salvas antes da primeira pintura: tema (claro, escuro,
 // Nightframe ou pelo horário), evitando um "piscar" do tema errado, e idioma (atributo `lang`). Arquivo
 // externo (não inline) por causa da CSP `script-src 'self'`. As mesmas chaves e cores
 // são usadas por src/ui/theme.ts e src/i18n/store.ts.
+// Idioma do navegador: português, japonês ou, para os demais, inglês. A escolha salva vem abaixo.
+var language = (navigator.language || '').toLowerCase().split('-')[0];
+document.documentElement.lang = language === 'pt' ? 'pt-BR' : language === 'ja' ? 'ja' : 'en';
 try {
   var colors = { light: '#f3efe6', dark: '#10131b', midnight: '#000000' };
   var theme = localStorage.getItem('ga-theme');
@@ -24,7 +27,8 @@ try {
     for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', colors[theme]);
   }
   var locale = localStorage.getItem('ga-locale');
-  if (locale === 'en' || locale === 'pt-BR') document.documentElement.lang = locale;
+  if (locale === 'en' || locale === 'pt-BR' || locale === 'ja')
+    document.documentElement.lang = locale;
 } catch {
-  // Sem acesso ao armazenamento: tema do sistema e idioma padrão (inglês).
+  // Sem acesso ao armazenamento: tema do sistema e idioma do navegador.
 }

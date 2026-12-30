@@ -26,9 +26,6 @@ const COST_OPTIONS: readonly ChipOption<CostBucket>[] = COST_BUCKETS.map((value)
 export function FilterPanel({ id, query, facets, onChange }: FilterPanelProps) {
   const { m } = useI18n();
   const t = m.filters;
-  // Memory/Reserve são termos do jogo (inglês nos dois idiomas).
-  const kindLabel = (kind: CostKindFilter) =>
-    kind === 'any' ? t.any : kind === 'memory' ? 'Memory' : 'Reserve';
 
   return (
     <div id={id} className="filter-panel">
@@ -63,7 +60,7 @@ export function FilterPanel({ id, query, facets, onChange }: FilterPanelProps) {
               className="segmented__item"
               onClick={() => onChange({ costKind: kind })}
             >
-              {kindLabel(kind)}
+              {t[kind]}
             </button>
           ))}
         </div>

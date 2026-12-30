@@ -93,11 +93,12 @@ export const DEFAULT_SORT: CardSort = { key: 'name', direction: 'asc' };
 
 /**
  * Normaliza texto para busca: minúsculas, sem acentos, apóstrofos e aspas
- * tipográficas unificados e espaços colapsados.
+ * tipográficas unificados e espaços colapsados. NFKD também junta as letras de
+ * largura cheia do teclado japonês (`Ｓｉｌｖｉｅ` → `silvie`).
  */
 export function normalizeText(value: string): string {
   return value
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[‘’ʼ]/g, "'")
     .replace(/[“”]/g, '"')

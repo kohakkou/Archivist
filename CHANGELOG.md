@@ -34,6 +34,22 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 4.0.0 (2026-12-30)
+
+-   **Site em japonês:** 日本語 entra no seletor de idioma, com a interface inteira, as mensagens de
+    validação e importação, a imagem exportada, a Privacidade e os Termos. Nomes e textos de
+    cartas e os termos do jogo (Main Deck, Champion, elementos, tipos) continuam em inglês, como
+    nos outros idiomas.
+-   **Idioma inicial:** sem uma escolha salva, o site abre no idioma do navegador: português,
+    japonês ou, para os demais, inglês.
+-   **Termos:** se as traduções divergirem, vale a versão em português.
+-   **Digitação em japonês:** o Enter que confirma a conversão e o Esc que a cancela não salvam nem
+    limpam mais o campo antes da hora; a busca aceita letras de largura cheia (Ｓｉｌｖｉｅ), e as
+    tags também se separam com 「、」.
+-   **Nomes em qualquer alfabeto:** o arquivo baixado mantém o nome do deck em japonês em vez de
+    virar "deck", e as observações em japonês quebram linha na imagem do torneio.
+-   **Moeda:** navegadores em japonês começam com os preços em iene.
+
 ## 3.7.0 (2026-12-25)
 
 -   **Código:** revisão geral do site. O que decks, wantlists, tierlists, binders e torneios

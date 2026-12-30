@@ -22,7 +22,7 @@ const PARALLEL = Math.max(2, Math.min(8, availableParallelism()));
 function usage(message) {
   console.error(
     `${message}\nUso: bun run shot <rota…> [--sizes 360,1280] [--themes ${THEMES.join(',')}] ` +
-      "[--deck lista.txt] [--eval 'expressão'] [--full] [--locale pt-BR|en] [--out pasta]\n" +
+      "[--deck lista.txt] [--eval 'expressão'] [--full] [--locale pt-BR|en|ja] [--out pasta]\n" +
       'Rotas: "#/decks", "#/catalog"… ou @deck, o editor da lista importada com --deck.',
   );
   process.exit(2);
@@ -79,7 +79,7 @@ function settle(page) {
     const missing = () => {
       const main = document.querySelector('main');
       if (!main?.innerText.trim()) return 'conteúdo';
-      if (/^(Carregando|Loading)/m.test(main.innerText)) return 'dados';
+      if (/^(Carregando|Loading)|読み込み中/m.test(main.innerText)) return 'dados';
       if (document.fonts.status !== 'loaded') return 'fontes';
       const images = [...document.querySelectorAll('img')].filter(inView);
       if (images.some((image) => !image.complete)) return 'imagens';
@@ -110,7 +110,7 @@ async function importDeck(page) {
   await page.locator('.import-textarea').waitFor();
   await page.locator('.import-textarea').fill(deck);
   await page.locator('.import-summary').waitFor();
-  await page.getByRole('button', { name: /^(Criar|Create) deck$/ }).click();
+  await page.getByRole('button', { name: /^(Criar deck|Create deck|デッキを作成)$/ }).click();
   await page.locator('.deck-editor').waitFor();
   // O mouse ficaria sobre o que aparecesse no lugar do botão.
   await page.mouse.move(0, 0);

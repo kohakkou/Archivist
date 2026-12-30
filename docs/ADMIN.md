@@ -122,7 +122,7 @@ Lista fechada em `packages/core/src/usage/usage.ts` (`USAGE_EVENTS`):
 
 **Acrescentar um evento ou função:** (1) incluir o valor em `USAGE_FEATURES` (ou criar o evento)
 em `core/usage/usage.ts`; (2) chamar `track('feature', '<valor>')` no ponto onde a ação conclui;
-(3) incluir o rótulo em `admin.features` nos dois idiomas (`en.ts`, `pt-BR.ts`); (4) conferir se a
+(3) incluir o rótulo em `admin.features` em todos os idiomas (`en.ts`, `pt-BR.ts`, `ja.ts`); (4) conferir se a
 Política de Privacidade ainda descreve o que é medido. O TypeScript não acusa rótulo faltando em
 `features` (o painel mostra a chave crua), então confira o rótulo à mão.
 

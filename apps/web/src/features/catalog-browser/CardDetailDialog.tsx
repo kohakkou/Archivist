@@ -201,7 +201,7 @@ function CardDetail({
   });
 
   const stats: [string, string | number | null][] = [
-    [t.statCost, formatCost(card.cost)],
+    [t.statCost, formatCost(card.cost, m.filters)],
     [t.statLevel, card.level],
     [t.statPower, card.power],
     [t.statLife, card.life],

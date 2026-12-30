@@ -397,6 +397,9 @@ function DeckCard(props: {
   );
 }
 
+/** Vírgula, também a japonesa (`、`) e a de largura cheia (`，`). */
+const splitTags = (text: string) => text.split(/[,、，]/);
+
 function OrganizeForm(props: {
   readonly deck: Deck;
   readonly folders: readonly string[];
@@ -409,13 +412,12 @@ function OrganizeForm(props: {
   const { error, busy, submit } = useSubmit(props.onSubmit);
   const { m } = useI18n();
   const t = m.organize;
-  const current = tagText.split(',').map((t) => t.trim().toLowerCase());
+  const current = splitTags(tagText).map((t) => t.trim().toLowerCase());
   const folderProblemId = useId();
   const tagProblemId = useId();
   const folderProblem = useNameProblem(folder, 'folder', props.deck.folder ?? '');
   // Só tags novas: as já salvas continuam valendo. Cada tag é checada sozinha.
-  const blockedTag = tagText
-    .split(',')
+  const blockedTag = splitTags(tagText)
     .map((tag) => tag.trim())
     .filter((tag) => tag && !props.deck.tags.some((old) => old.toLowerCase() === tag.toLowerCase()))
     .find((tag) => !checkName(tag).ok);
@@ -427,7 +429,7 @@ function OrganizeForm(props: {
       className="form"
       onSubmit={(e) => {
         e.preventDefault();
-        void submit(folder, tagText.split(','));
+        void submit(folder, splitTags(tagText));
       }}
     >
       <label className="field">

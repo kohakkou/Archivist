@@ -23,7 +23,7 @@
   Print & Play proxies, a damage counter and TCGplayer reference prices.
 - **Works offline** and installs as an app. Your data stays in your browser; an optional account
   (Google or Discord) syncs it across devices.
-- English and Brazilian Portuguese.
+- English, Brazilian Portuguese and Japanese.
 
 ## Running locally
 

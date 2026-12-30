@@ -18,6 +18,9 @@ describe('currencyForLocale', () => {
     expect(currencyForLocale(['en', 'pt-PT'])).toBe('EUR');
     expect(currencyForLocale(['es-MX'])).toBe('MXN');
     expect(currencyForLocale(['en-GB'])).toBe('GBP');
+    // Navegador em japonês: o primeiro idioma vem sem região.
+    expect(currencyForLocale(['ja', 'en-US', 'en'])).toBe('JPY');
+    expect(currencyForLocale(['ja-JP'])).toBe('JPY');
   });
 
   it('sem região, região desconhecida ou etiqueta inválida: USD', () => {

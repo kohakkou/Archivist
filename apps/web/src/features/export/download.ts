@@ -12,12 +12,13 @@ export function download(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Nome de arquivo seguro a partir de um nome (deck, wantlist). */
+/** Nome de arquivo seguro a partir de um nome (deck, wantlist), em qualquer alfabeto. */
 export function fileBase(name: string, fallback: string): string {
   const base = name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[^\w-]+/g, '-')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-')
     .replace(/^-+|-+$/g, '')
     .toLowerCase();
   return base || fallback;

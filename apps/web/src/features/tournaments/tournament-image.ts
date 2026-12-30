@@ -131,6 +131,19 @@ export function resultColor(result: ImageRoundResult, colors: Palette): string {
   return colors.accent;
 }
 
+/**
+ * Trechos que não se separam: palavras e, em japonês (sem espaços), cada caractere com a pontuação
+ * que não pode começar (`。」ー`) nem terminar (`「（`) uma linha.
+ */
+const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff00-\\uff60';
+const NO_START =
+  '、。，．・：；？！」』）】〉》〕］｝ー々…‥～ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ';
+const NO_END = '「『（【〈《〔［｛';
+const PIECES = new RegExp(
+  `[${NO_END}]*(?:[^\\s${CJK}]+|[${CJK}])[${NO_START}]*|[${NO_END}]+`,
+  'gu',
+);
+
 /** Quebra em linhas que cabem em `max`; palavras longas demais são cortadas. */
 export function wrapText(
   ctx: CanvasRenderingContext2D,
@@ -141,9 +154,13 @@ export function wrapText(
   const lines: string[] = [];
   for (const paragraph of text.trim().split(/\r?\n/)) {
     let line = '';
-    for (const word of paragraph.split(/\s+/)) {
-      if (!word) continue;
-      const next = line ? `${line} ${word}` : word;
+    let end = 0;
+    for (const match of paragraph.matchAll(PIECES)) {
+      const word = match[0];
+      // Espaço só onde o texto tem: entre caracteres japoneses não há.
+      const gap = match.index > end ? ' ' : '';
+      end = match.index + word.length;
+      const next = line ? `${line}${gap}${word}` : word;
       if (ctx.measureText(next).width <= max) {
         line = next;
         continue;

@@ -83,6 +83,15 @@ h1 {
   margin: 0 0 4px;
 }
 
+/* Japonês: nenhuma linha começa com pontuação ou "ー", e o título cabe numa linha no celular. */
+:lang(ja) {
+  line-break: strict;
+}
+
+h1:lang(ja) {
+  font-size: min(1.9rem, 7.4vw);
+}
+
 h2 {
   font-size: 1.2rem;
   margin: 32px 0 8px;

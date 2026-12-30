@@ -1,32 +1,39 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_LOCALE, isLocale, type Locale } from '@ga-deckbuilder/core';
+import { isLocale, localeForLanguage, type Locale } from '@ga-deckbuilder/core';
 import { en, type Messages } from './en';
+import { ja } from './ja';
 import { ptBR } from './pt-BR';
 
 /**
- * Idioma da interface. Inglês por padrão; a escolha fica neste navegador
- * (`localStorage`, mesma chave lida por `public/prefs-init.js`). Um estado de
+ * Idioma da interface. Sem escolha, o do navegador (português, japonês ou, para
+ * os demais, inglês); a escolha fica neste navegador (`localStorage`). A mesma
+ * regra, com a mesma chave, está em `public/prefs-init.js`. Um estado de
  * módulo (e não só um contexto React) permite traduzir também mensagens
  * criadas fora de componentes (erros de armazenamento, rede…).
  */
 
 export const LOCALE_STORAGE_KEY = 'ga-locale';
 
-const MESSAGES: Record<Locale, Messages> = { en, 'pt-BR': ptBR };
+const MESSAGES: Record<Locale, Messages> = { en, 'pt-BR': ptBR, ja };
 
 /** Nome de cada idioma nele mesmo, para o seletor. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', 'pt-BR': 'Português' };
+export const LOCALE_NAMES: Record<Locale, string> = {
+  en: 'English',
+  'pt-BR': 'Português',
+  ja: '日本語',
+};
 
-function readStoredLocale(): Locale {
+function initialLocale(): Locale {
   try {
     const value = localStorage.getItem(LOCALE_STORAGE_KEY);
-    return isLocale(value) ? value : DEFAULT_LOCALE;
+    if (isLocale(value)) return value;
   } catch {
-    return DEFAULT_LOCALE;
+    // Sem armazenamento: vale o idioma do navegador.
   }
+  return localeForLanguage(typeof navigator === 'undefined' ? undefined : navigator.language);
 }
 
-let current: Locale = readStoredLocale();
+let current: Locale = initialLocale();
 const listeners = new Set<() => void>();
 
 export function getLocale(): Locale {

@@ -10,7 +10,7 @@ import { addCard, setNotes } from '../domain/deck-ops';
 import { addRound, createTournament, newRound } from '../domain/tournament-ops';
 import type { Tournament } from '../domain/tournament';
 import { addWant, createWantlist } from '../domain/wantlist';
-import type { Locale } from '../i18n';
+import { LOCALES } from '../i18n';
 import { createCardLookup } from './card-lookup';
 import {
   DEFAULT_CLAUDE_PACK_OPTIONS,
@@ -303,8 +303,8 @@ describe('buildClaudePack', () => {
     expect(markdown).not.toContain('$');
   });
 
-  it('determinístico, em en e pt-BR', () => {
-    for (const locale of ['en', 'pt-BR'] as Locale[]) {
+  it('determinístico, em todos os idiomas', () => {
+    for (const locale of LOCALES) {
       const make = () =>
         buildClaudePack(input({ decks: [silvie, silvie], tournaments: [tournament()], locale }))
           .markdown;
@@ -314,6 +314,11 @@ describe('buildClaudePack', () => {
     expect(english).toStartWith('# Archivist — package for Claude\nGenerated on 2026-12-04');
     expect(english).toContain('## How to read and return lists');
     expect(english).toContain('Validation: ');
+    const japanese = buildClaudePack(input({ decks: [silvie], locale: 'ja' })).markdown;
+    expect(japanese).toStartWith('# Archivist — Claude用パッケージ\n作成日 2026-12-04');
+    expect(japanese).toContain('## リストの読み方と返し方');
+    // Os títulos das seções voltam pelo importador: não se traduzem.
+    expect(japanese).toContain('# Main Deck\n');
   });
 
   it('decks na ordem recebida', () => {

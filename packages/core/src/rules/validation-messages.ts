@@ -243,4 +243,86 @@ const en: ValidationMessages = {
     `${card}: ${plural(n, 'copy', 'copies')}; the format's official legality allows at most ${limit}.`,
 };
 
-export const VALIDATION_MESSAGES: Record<Locale, ValidationMessages> = { en, 'pt-BR': ptBR };
+// ---------- 日本語 ----------
+
+const jaAmount = ({ op, value }: Bound, unit = '枚') =>
+  ({
+    '>=': `${value}${unit}以上`,
+    '<=': `${value}${unit}以下`,
+    '=': `ちょうど${value}${unit}`,
+    '<': `${value}${unit}未満`,
+    '>': `${value}${unit}より多く`,
+  })[op];
+
+function jaRule(rule: RuleFilter): string {
+  const parts: string[] = [];
+  if (rule.level !== null) parts.push(`レベル${rule.level}`);
+  if (rule.classes) parts.push(`クラス：${rule.classes.map(titleCase).join(' ')}`);
+  if (rule.types) parts.push(`タイプ：${rule.types.map(titleCase).join(' ')}`);
+  if (rule.costType === 'MEMORY') parts.push('メモリーコスト');
+  if (rule.costType === 'RESERVE') parts.push('リザーブコスト');
+  if (rule.effectIncludes !== null) parts.push(`テキストに「${rule.effectIncludes}」を含む`);
+  return parts.join('、');
+}
+
+const jaUnknown = (part: UnknownPart): string => {
+  switch (part.kind) {
+    case 'zone':
+      return `ゾーン「${part.key}」`;
+    case 'rule':
+      return `${part.zone}のルール「${part.key}」`;
+    case 'count':
+      return `${part.zone}の枚数制限`;
+    case 'count-bonus':
+      return `${part.zone}の上限の追加`;
+    case 'eligibility':
+      return `${part.zone}に入れられるカードのルール`;
+    case 'type-count':
+      return `${part.zone}のタイプ別枚数`;
+    case 'expect':
+      return `${part.zone}の必須条件`;
+    case 'quantity':
+      return `${part.zone}の同じカードの枚数制限`;
+    case 'points':
+      return `${part.zone}のポイントのルール`;
+  }
+};
+
+const ja: ValidationMessages = {
+  unknownRule: (part) =>
+    `公式ルールの${jaUnknown(part)}に、このアプリはまだ対応していません。チェックは未完了です。`,
+  unsupportedZone: (zone) =>
+    `${zone}：このフォーマットの任意のゾーンですが、このアプリではまだ構築できません。空として扱い、デッキをチェックします。`,
+  excludedZone: (zone, n) =>
+    `${zone}：${n}枚はチェックの対象外です（アプリ独自のゾーンで、公式のデッキには含まれません）。`,
+  noRuleset: () =>
+    'フォーマットの公式ルールを利用できないため（カタログ未読み込み）、デッキをチェックしていません。',
+  cardsNotFound: (names) =>
+    `${names.length}種類のカードが現在のカタログにないため、チェックできませんでした：${names.join('、')}。`,
+  unexpectedZone: (zone, n) =>
+    `このフォーマットに${zone}はありません。このゾーンから${n}枚を外してください。`,
+  deckLimit: (zone, total, bound, bonus) =>
+    `${zone}は${total}枚です。${jaAmount(bound)}にしてください。` +
+    (bonus > 0 ? `（デッキのカードの効果で上限が${bonus}枚増えています）` : ''),
+  notAllowed: (card, zone) => `公式フォーマットのルールでは、${card}を${zone}に入れられません。`,
+  zoneLocked: (zone, cards, deck) =>
+    `${zone}を使うには、${deck ? `${deck}に` : ''}${cards.join('または') || '使用可能にするカード'}が必要です。`,
+  ruleCount: (zone, bound, rule, n, listed) =>
+    `${zone}では、次の条件に合うカードを${jaAmount(bound)}にしてください（${jaRule(rule)}）。現在${n}枚${listed.length > 0 ? `：${listed.join('、')}` : ''}。`,
+  copies: (card, n, zone, withSideboard, bound) =>
+    `${card}：${n}枚${withSideboard ? `（${zone} + Sideboard）` : ''}。${zone}では${jaAmount(bound)}にしてください。`,
+  points: (zone, total, bound, legend) =>
+    `${zone}は合計${total}点です。${jaAmount(bound, '点')}にしてください。` +
+    (legend.length > 0
+      ? `1枚あたりの点数（本来のゾーン別）：${legend.map((l) => `${l.zone} ${l.points}点`).join('、')}。`
+      : ''),
+  banned: (card) => `${card}はこのフォーマットで禁止されています。`,
+  legalityLimit: (card, n, limit) =>
+    `${card}：${n}枚。このフォーマットの公式制限では${limit}枚までです。`,
+};
+
+export const VALIDATION_MESSAGES: Record<Locale, ValidationMessages> = {
+  en,
+  'pt-BR': ptBR,
+  ja,
+};

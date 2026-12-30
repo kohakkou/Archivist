@@ -92,7 +92,7 @@ export function useStatsSummary(deck: Deck): string | null {
       ]
         .filter(Boolean)
         // Vírgula: ao quebrar a linha, nenhuma começa com um separador solto.
-        .join(', ')
+        .join(t.summarySeparator)
     : null;
 }
 
