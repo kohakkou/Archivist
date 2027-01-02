@@ -101,6 +101,16 @@ export function FilterPanel({ id, query, facets, onChange }: FilterPanelProps) {
         </select>
       </label>
 
+      {/* Vazio só com um catálogo guardado antes de o dado existir, aberto sem rede. */}
+      {facets.artChampions.length > 0 && (
+        <ChipGroup
+          legend={t.artChampion}
+          options={facets.artChampions}
+          selected={query.artChampions}
+          onChange={(artChampions) => onChange({ artChampions })}
+        />
+      )}
+
       <label className="field">
         <span className="field__label">{t.hideBanned}</span>
         <select

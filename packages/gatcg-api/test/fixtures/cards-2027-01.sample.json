@@ -1,0 +1,274 @@
+[
+  {
+    "classes": [
+      "TAMER"
+    ],
+    "cost_memory": null,
+    "cost_reserve": 2,
+    "cost": {
+      "type": "reserve",
+      "value": "2"
+    },
+    "created_at": "2024-10-11T12:00:00.000Z",
+    "default_edition": "lky1psl4ii",
+    "durability": null,
+    "effect": "**On Enter:** Put a **buff** counter on another target ally you control. *(Allies get +1 [POWER] and +1 [LIFE] for each **buff** counter on them.)*\n\n[Level 2+] **On Enter:** Put a **buff** counter on another target ally you control. *(Apply this effect only if your champion is level 2 or higher.)*",
+    "effect_raw": "On Enter: Put a buff counter on another target ally you control. (Allies get +1 POWER and +1 LIFE for each buff counter on them.)\n\n[Level 2+] On Enter: Put a buff counter on another target ally you control. (Apply this effect only if your champion is level 2 or higher.)",
+    "element": "WIND",
+    "elements": [
+      "WIND"
+    ],
+    "flavor": null,
+    "last_update": "2025-01-20T19:14:05.812Z",
+    "legality": null,
+    "level": null,
+    "life": 1,
+    "name": "Brisk Windtrotter",
+    "power": 1,
+    "referenced_by": [],
+    "references": [],
+    "rule": [],
+    "slug": "brisk-windtrotter",
+    "speed": null,
+    "subtypes": [
+      "TAMER",
+      "ANIMAL",
+      "HORSE"
+    ],
+    "types": [
+      "ALLY"
+    ],
+    "uuid": "mala1jaff7",
+    "editions": [
+      {
+        "uuid": "lky1psl4ii",
+        "card_id": "mala1jaff7",
+        "slug": "brisk-windtrotter-amb",
+        "image": "/cards/images/lky1psl4ii.jpg",
+        "collector_number": "171",
+        "rarity": 2,
+        "set": {
+          "created_at": "2024-10-11T12:00:00+00:00",
+          "id": "7pk8b8vm9v",
+          "language": "EN",
+          "last_update": "2025-01-18T17:40:17.152+00:00",
+          "name": "Mortal Ambition",
+          "prefix": "AMB",
+          "release_date": "2024-10-11T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": true,
+        "illustrator": "木叶",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": null,
+        "other_orientations": [],
+        "champions": []
+      },
+      {
+        "uuid": "O3p1zaxny1",
+        "card_id": "mala1jaff7",
+        "slug": "brisk-windtrotter-rdo",
+        "image": "/cards/images/O3p1zaxny1.jpg",
+        "collector_number": "258",
+        "rarity": 2,
+        "set": {
+          "created_at": "2026-03-28T03:41:55.711+00:00",
+          "id": "90ec0d2ed5",
+          "language": "EN",
+          "last_update": "2026-03-28T03:41:55.711+00:00",
+          "name": "Radiant Origins",
+          "prefix": "RDO",
+          "release_date": "2026-04-03T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": false,
+        "illustrator": "木叶",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": null,
+        "other_orientations": [],
+        "champions": []
+      },
+      {
+        "uuid": "gK0Ff5YjYs",
+        "card_id": "mala1jaff7",
+        "slug": "brisk-windtrotter-sp4",
+        "image": "/cards/images/gK0Ff5YjYs.jpg",
+        "collector_number": "003",
+        "rarity": 2,
+        "set": {
+          "created_at": "2026-07-02T05:53:09.201+00:00",
+          "id": "a4feffd891",
+          "language": "EN",
+          "last_update": "2026-07-02T05:53:09.201+00:00",
+          "name": "Supporter Pack 4",
+          "prefix": "SP4",
+          "release_date": "1970-01-01T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": false,
+        "illustrator": "Primea Studio",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": "“Let’s see where the winds take us!”",
+        "other_orientations": [],
+        "champions": [
+          "Silvie"
+        ]
+      }
+    ]
+  },
+  {
+    "classes": [
+      "TAMER"
+    ],
+    "cost_memory": null,
+    "cost_reserve": 2,
+    "cost": {
+      "type": "reserve",
+      "value": "2"
+    },
+    "created_at": "2023-01-01T12:00:00.000Z",
+    "default_edition": "5veutczb25",
+    "durability": null,
+    "effect": "Your champion gets +2 level until end of turn.\n\n[Class Bonus] ***Harmonize*** — If you've activated a Melody card this turn, draw a card.",
+    "effect_raw": "Your champion gets +2 level until end of turn.\n\n[Class Bonus] Harmonize — If you've activated a Melody card this turn, draw a card.",
+    "element": "NORM",
+    "elements": [
+      "NORM"
+    ],
+    "flavor": "Melodies sound ever more beautiful with strong accompaniment.",
+    "last_update": "2025-01-21T14:04:18.630Z",
+    "legality": null,
+    "level": null,
+    "life": null,
+    "name": "Empowering Harmony",
+    "power": null,
+    "referenced_by": [],
+    "references": [],
+    "rule": [],
+    "slug": "empowering-harmony",
+    "speed": false,
+    "subtypes": [
+      "TAMER",
+      "SKILL",
+      "HARMONY"
+    ],
+    "types": [
+      "ACTION"
+    ],
+    "uuid": "Kc5Bktw0yK",
+    "editions": [
+      {
+        "uuid": "5veutczb25",
+        "card_id": "Kc5Bktw0yK",
+        "slug": "empowering-harmony-doa-alter",
+        "image": "/cards/images/5veutczb25.jpg",
+        "collector_number": "083",
+        "rarity": 1,
+        "set": {
+          "created_at": "2023-04-28T12:00:00+00:00",
+          "id": "0ytSM0g3IQ",
+          "language": "EN",
+          "last_update": "2025-01-18T17:40:17.152+00:00",
+          "name": "Dawn of Ashes Alter Edition",
+          "prefix": "DOA Alter",
+          "release_date": "2023-04-28T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": true,
+        "illustrator": "道漫",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": null,
+        "other_orientations": [],
+        "champions": []
+      },
+      {
+        "uuid": "TutGiIEvBD",
+        "card_id": "Kc5Bktw0yK",
+        "slug": "empowering-harmony-doa1e",
+        "image": "/cards/images/TutGiIEvBD.jpg",
+        "collector_number": "083",
+        "rarity": 1,
+        "set": {
+          "created_at": "2023-01-01T12:00:00+00:00",
+          "id": "qJQf0KvMlM",
+          "language": "EN",
+          "last_update": "2025-01-18T17:40:17.152+00:00",
+          "name": "Dawn of Ashes First Edition",
+          "prefix": "DOA 1st",
+          "release_date": "2023-01-01T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": false,
+        "illustrator": "道漫",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": null,
+        "other_orientations": [],
+        "champions": []
+      },
+      {
+        "uuid": "r0zadf9q1w",
+        "card_id": "Kc5Bktw0yK",
+        "slug": "empowering-harmony-doasd",
+        "image": "/cards/images/r0zadf9q1w.jpg",
+        "collector_number": "044",
+        "rarity": 1,
+        "set": {
+          "created_at": "2023-04-28T12:00:00+00:00",
+          "id": "LD4LDYXx1k",
+          "language": "EN",
+          "last_update": "2025-01-18T17:40:17.152+00:00",
+          "name": "Dawn of Ashes Starter Decks",
+          "prefix": "DOASD",
+          "release_date": "2023-04-28T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": false,
+        "illustrator": "道漫",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": null,
+        "other_orientations": [],
+        "champions": []
+      },
+      {
+        "uuid": "Ofeg5iXC2B",
+        "card_id": "Kc5Bktw0yK",
+        "slug": "empowering-harmony-gsc",
+        "image": "/cards/images/Ofeg5iXC2B.jpg",
+        "collector_number": "002",
+        "rarity": 6,
+        "set": {
+          "created_at": "2023-03-01T12:00:00+00:00",
+          "id": "cyWbKxReII",
+          "language": "EN",
+          "last_update": "2025-01-18T17:40:17.152+00:00",
+          "name": "GenSeCha",
+          "prefix": "GSC",
+          "release_date": "2023-03-01T00:00:00"
+        },
+        "configuration": "default",
+        "orientation": null,
+        "is_default": false,
+        "illustrator": "Hori",
+        "effect": null,
+        "effect_raw": null,
+        "flavor": "\"Next time, it'll be my concert!\"",
+        "other_orientations": [],
+        "champions": [
+          "Silvie"
+        ]
+      }
+    ]
+  }
+]

@@ -140,9 +140,9 @@ web: loadVersioned ◄───────────────────�
 
 ### 3.1 Edição exibida (2026-11-19)
 
-Uma carta tem várias edições (coleções, raridades e artes diferentes). Coleção e raridade são
-**filtros de edição** e valem para a mesma edição: "SP2 + raridade 2" só traz cartas com uma
-edição SP2 de raridade 2 (antes, cada filtro era testado contra todas as edições, e Aesan
+Uma carta tem várias edições (coleções, raridades e artes diferentes). Coleção, raridade e Champion
+na arte (`CardQuery.artChampions`, desde 2027-01-02) são **filtros de edição** e valem para a mesma
+edição: "SP2 + raridade 2" só traz cartas com uma edição SP2 de raridade 2 (antes, cada filtro era testado contra todas as edições, e Aesan
 Protector entrava sem ter essa edição).
 
 - **Regra única** (`resolveDisplayEdition`, `core/domain/card.ts`): entre as edições que atendem

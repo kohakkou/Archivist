@@ -10,6 +10,7 @@ alguns foram **reduzidos**:
 | `decklist-rulesets.json` | `GET /omnidex/decklist-validator?format=STANDARD\|DRAFT\|PANTHEON` | Nenhuma (respostas completas, agrupadas por formato). |
 | `cards-2026-12.sample.json` | `GET /cards/{slug}` para `chromatic` (custo `aria`) e `dielectric-prelate` (`legality.DRAFT: null`), capturadas em **2026-12-05** | As mesmas de `cards.sample.json`: só os campos de topo que ela tem, primeira edição, campos de edição não consumidos removidos. |
 | `decklist-rulesets-2026-12.json` | Mesmo endpoint de `decklist-rulesets.json`, capturado em **2026-12-05** (já com a zona `song`) | Nenhuma. |
+| `cards-2027-01.sample.json` | `GET /cards/{slug}` para `brisk-windtrotter` e `empowering-harmony`, capturadas em **2027-01-02** (com `editions[].champions`) | As mesmas de `cards-2026-12.sample.json`, mas com **todas** as edições e o campo `champions`. |
 
 Ao atualizar, registre a data da captura e a redução aplicada nesta tabela. Fixtures servem
 para testar o mapeamento e o tratamento de dados — não são fonte de verdade sobre cartas.

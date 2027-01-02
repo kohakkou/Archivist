@@ -15,7 +15,7 @@ import {
  * com OU (ex.: elemento FIRE ou WATER); grupos diferentes, com E. É a mesma
  * lógica padrão (`*_logic=OR`) da API oficial.
  *
- * Filtros de edição (coleção e raridade) valem para a MESMA edição: "SP2 +
+ * Filtros de edição (coleção, raridade e Champion na arte) valem para a MESMA edição: "SP2 +
  * raridade 2" só casa com uma carta que tenha uma edição SP2 de raridade 2.
  * A edição que representa a carta no resultado (arte, ordenação) é a padrão
  * * se ela casar; senão, `resolveDisplayEdition` (docs/ARCHITECTURE.md §3.1).
@@ -51,6 +51,8 @@ export interface CardQuery {
    * de uma das raridades.
    */
   readonly setPrefix: string | null;
+  /** Champions na arte (filtro de edição: ver `setPrefix`). */
+  readonly artChampions: readonly string[];
   /** Oculta cartas com `legality[formato].limit === 0` (banidas) nesse formato. */
   readonly hideBannedIn: FormatId | null;
 }
@@ -65,6 +67,7 @@ export const EMPTY_QUERY: CardQuery = {
   costs: [],
   rarities: [],
   setPrefix: null,
+  artChampions: [],
   hideBannedIn: null,
 };
 
@@ -76,6 +79,7 @@ export function countActiveFilters(query: CardQuery): number {
     query.classes.length +
     query.costs.length +
     query.rarities.length +
+    query.artChampions.length +
     (query.costKind === 'any' ? 0 : 1) +
     (query.setPrefix === null ? 0 : 1) +
     (query.hideBannedIn === null ? 0 : 1)
@@ -157,16 +161,17 @@ function anyOf<T>(wanted: readonly T[], has: (value: T) => boolean): boolean {
   return wanted.length === 0 || wanted.some(has);
 }
 
-/** Há filtro que depende da edição (coleção ou raridade)? */
+/** Há filtro que depende da edição (coleção, raridade ou Champion na arte)? */
 export function hasEditionFilter(query: CardQuery): boolean {
-  return query.setPrefix !== null || query.rarities.length > 0;
+  return query.setPrefix !== null || query.rarities.length > 0 || query.artChampions.length > 0;
 }
 
 /** A edição atende, ao mesmo tempo, a todos os filtros de edição da busca? */
 export function editionMatchesQuery(edition: CardEdition, query: CardQuery): boolean {
   return (
     (query.setPrefix === null || edition.set.prefix === query.setPrefix) &&
-    (query.rarities.length === 0 || query.rarities.includes(edition.rarity))
+    (query.rarities.length === 0 || query.rarities.includes(edition.rarity)) &&
+    anyOf(query.artChampions, (name) => edition.champions?.includes(name) ?? false)
   );
 }
 

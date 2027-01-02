@@ -100,6 +100,7 @@ export function parseEdition(value: unknown, path: string): CardEdition {
   const obj = readObject(value, path);
   const setObj = readObject(obj['set'], `${path}.set`);
   const setPath = `${path}.set`;
+  const champions = readStringArray(obj, 'champions', path);
   return {
     id: readString(obj, 'uuid', path),
     slug: readString(obj, 'slug', path),
@@ -120,6 +121,8 @@ export function parseEdition(value: unknown, path: string): CardEdition {
         : readEnum(obj, 'orientation', ['front', 'back'], path),
     isDefault: readBoolean(obj, 'is_default', path),
     illustrator: readNullableString(obj, 'illustrator', path),
+    // A maioria das edições não tem nenhum: a lista vazia só pesaria no catálogo.
+    ...(champions.length > 0 && { champions }),
     effectText: readNullableString(obj, 'effect_raw', path),
     flavor: readNullableString(obj, 'flavor', path),
     otherFaces: parseOtherFaces(obj['other_orientations'], `${path}.other_orientations`),
