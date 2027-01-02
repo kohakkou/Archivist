@@ -42,7 +42,7 @@ do histórico da `main`, quando a versão passou a aparecer no site.
     nos outros idiomas.
 -   **Idioma inicial:** sem uma escolha salva, o site abre no idioma do navegador: português,
     japonês ou, para os demais, inglês.
--   **Termos:** se as traduções divergirem, vale a versão em português.
+-   **Termos e Privacidade:** se as traduções divergirem, vale a versão em português.
 -   **Digitação em japonês:** o Enter que confirma a conversão e o Esc que a cancela não salvam nem
     limpam mais o campo antes da hora; a busca aceita letras de largura cheia (Ｓｉｌｖｉｅ), e as
     tags também se separam com 「、」.
