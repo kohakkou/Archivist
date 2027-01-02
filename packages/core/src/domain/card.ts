@@ -78,6 +78,11 @@ export interface CardEdition {
   readonly orientation: 'front' | 'back' | null;
   readonly isDefault: boolean;
   readonly illustrator: string | null;
+  /**
+   * Champions que aparecem na arte, segundo a API (ex.: `Silvie`). Ausente quando não há nenhum
+   * marcado, e também num catálogo guardado no navegador antes da 3.8.0.
+   */
+  readonly champions?: readonly string[];
   /** Texto de efeito da edição, apenas quando difere do texto da carta. */
   readonly effectText: string | null;
   /** Flavor da edição, apenas quando difere do flavor da carta. */

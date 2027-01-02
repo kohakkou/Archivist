@@ -62,6 +62,7 @@ O mapper (`src/mappers.ts`) converte o JSON para `CatalogCard` (`@ga-deckbuilder
 | `rule[]` | `rulings[]` | `title: ""` normalizado para `null` |
 | `default_edition` | `defaultEditionId` | |
 | `editions[]` | `editions[]` | `image`, `set{id,name,prefix,language,release_date}`, `collector_number`, `rarity`, `configuration`, `orientation`, `other_orientations` |
+| `editions[].champions` | `editions[].champions` | Champions que aparecem na arte daquela edição (ex.: `["Silvie"]`). Lista vazia não é guardada |
 | `last_update` | `lastUpdate` | Base da sincronização incremental |
 
 Ignorados de propósito: campos deprecados (`cost_memory`, `cost_reserve`, `element`,
@@ -83,6 +84,11 @@ adicionados quando houver uso).
    Opções novas no mesmo dia: tipo `UNLOCKABLE`, subtipos `PROGRAM`, `SIGNATURE` e `SONG`, sets
    `CBL`, `CBL 1st`, `CBLP`, `CBLEVP`, `CBLOS`, `PD-SKY`, `PD-HMO`, `ReC-SKY` e `ReC-MST`; o
    ruleset ganhou a zona `song` (`GAME-RULES.md` §2).
+6. **2027-01-02**, Champion na arte: `/cards/search?champion=Silvie` filtra (o nome diferencia
+   maiúsculas) e `champion_logic=AND` funciona sem estar documentado. Só os **20 primeiros**
+   `champion=` valem; os demais são ignorados sem aviso. O app não usa esse filtro: lê a marca
+   em cada edição na sincronização (23 nomes, 749 cartas e 1.462 edições marcadas nessa data).
+   Lista vazia não diferencia "nenhum Champion" de "não marcado".
 
 ### Coleções (`editions[].set`), verificado no snapshot de 2026-11-18
 - 64 coleções. O `id` é o identificador estável; o `prefix` é único por `id` (nenhum prefixo

@@ -279,6 +279,23 @@ const resultsCount = async (page) => {
     (await aesanTile.count()) === 1 && (await aesanSrc())?.includes('41t70u4bzz'),
   );
   await page.getByRole('button', { name: 'Limpar busca e filtros' }).click();
+
+  // Champion na arte: a Brisk Windtrotter só tem a Silvie na SP4 (gK0Ff5YjYs); a padrão é a AMB.
+  const artGroup = filters.getByRole('group', { name: 'Champion na arte' });
+  await artGroup.getByRole('button', { name: 'Silvie', exact: true }).click();
+  await search.fill('Brisk Windtrotter');
+  await page.waitForTimeout(300);
+  const windtrotter = page.locator('.card-grid__item', { hasText: /^Brisk Windtrotter$/ });
+  ok(
+    'Champion na arte: carta na edição que tem a Silvie',
+    (await windtrotter.count()) === 1 &&
+      (await windtrotter.locator('img').getAttribute('src'))?.includes('gK0Ff5YjYs'),
+  );
+  await artGroup.getByRole('button', { name: 'Silvie', exact: true }).click();
+  await artGroup.getByRole('button', { name: 'Zander', exact: true }).click();
+  await page.waitForTimeout(300);
+  ok('Champion na arte: outro Champion deixa a carta de fora', (await windtrotter.count()) === 0);
+  await page.getByRole('button', { name: 'Limpar busca e filtros' }).click();
   await page.waitForTimeout(200);
 
   // Diálogo de detalhe: Esc

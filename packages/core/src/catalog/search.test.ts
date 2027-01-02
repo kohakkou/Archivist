@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { getDefaultEdition, resolveDisplayEdition, type CatalogCard } from '../domain/card';
+import artChampionFixture from '../../test/fixtures/art-champion-cards.json';
 import cardsFixture from '../../test/fixtures/catalog-cards.json';
 import editionCardsFixture from '../../test/fixtures/catalog-edition-cards.json';
 import importCatalog from '../../test/fixtures/import-catalog.json';
@@ -180,6 +181,39 @@ const shown = (query: Partial<CardQuery>, sort?: CardSort) =>
   );
 const editionOf = (name: string, query: Partial<CardQuery>) =>
   results(query).find((r) => r.card.name === name)?.edition ?? null;
+
+describe('searchCatalog: Champion na arte', () => {
+  // Brisk Windtrotter (Silvie só na SP4) e Empowering Harmony (Silvie só na GSC, raridade 6).
+  const artCards = artChampionFixture as unknown as CatalogCard[];
+  const mixed = buildCardIndex([...artCards, ...editionCards]);
+  const found = (query: Partial<CardQuery>) =>
+    searchCatalog(mixed, { ...EMPTY_QUERY, ...query }).map(
+      ({ card, edition }) => `${card.name} ${edition?.set.prefix}`,
+    );
+
+  it('traz só cartas com o Champion na arte, na edição que tem essa arte', () => {
+    expect(found({ artChampions: ['Silvie'] })).toEqual([
+      'Brisk Windtrotter SP4',
+      'Empowering Harmony GSC',
+    ]);
+    expect(found({ artChampions: ['Lorraine'] })).toEqual([]);
+  });
+
+  it('vários Champions somam; com raridade e coleção, vale a mesma edição', () => {
+    expect(found({ artChampions: ['Lorraine', 'Silvie'] })).toHaveLength(2);
+    expect(found({ artChampions: ['Silvie'], rarities: [6] })).toEqual(['Empowering Harmony GSC']);
+    expect(found({ artChampions: ['Silvie'], setPrefix: 'AMB' })).toEqual([]);
+  });
+
+  it('conta como filtro ativo, e a lista sai das próprias cartas', () => {
+    expect(countActiveFilters({ ...EMPTY_QUERY, artChampions: ['Silvie', 'Rai'] })).toBe(2);
+    expect(buildFacets(optionsFixture, artCards).artChampions).toEqual([
+      { value: 'Silvie', label: 'Silvie', short: null },
+    ]);
+    // Catálogo guardado antes de o dado existir: sem opções e sem erro.
+    expect(buildFacets(optionsFixture, editionCards).artChampions).toEqual([]);
+  });
+});
 
 describe('searchCatalog: edição exibida', () => {
   it('filtro SP2: Aesan Protector aparece com a edição SP2 #001 (arte própria), não a DOA Alter', () => {

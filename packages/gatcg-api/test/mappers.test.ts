@@ -9,6 +9,7 @@ import {
 } from '../src/mappers';
 import { ParseError } from '../src/parse';
 import cards202612 from './fixtures/cards-2026-12.sample.json';
+import cards202701 from './fixtures/cards-2027-01.sample.json';
 import cardsFixture from './fixtures/cards.sample.json';
 import rulesetsFixture from './fixtures/decklist-rulesets.json';
 
@@ -38,6 +39,15 @@ describe('parseCard (respostas reais)', () => {
     expect(edition?.imagePath).toBe('/cards/images/eslfpwkkbb.jpg');
     expect(edition?.set.prefix).toBe('DOA Alter');
     expect(edition?.collectorNumber).toBe('001');
+  });
+
+  it('guarda os Champions da arte por edição, só quando há algum', () => {
+    const [windtrotter] = cards202701.map((card) => parseCard(card));
+    expect(windtrotter?.editions.map((e) => [e.set.prefix, e.champions])).toEqual([
+      ['AMB', undefined],
+      ['RDO', undefined],
+      ['SP4', ['Silvie']],
+    ]);
   });
 
   it('converte speed=true em "fast" e custo de reserva', () => {

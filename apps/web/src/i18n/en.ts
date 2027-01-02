@@ -460,6 +460,7 @@ export const en = {
     rarity: 'Rarity (any edition)',
     set: 'Set (any edition)',
     allSets: 'All',
+    artChampion: 'Champion in the artwork',
     hideBanned: 'Hide cards banned in',
     noFormat: 'No format',
   },

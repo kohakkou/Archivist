@@ -19,6 +19,8 @@ export interface CatalogFacets {
   readonly rarities: readonly FacetOption<number>[];
   /** Apenas sets que têm ao menos uma edição no catálogo. */
   readonly sets: readonly FacetOption[];
+  /** Champions que aparecem em alguma arte (não há lista oficial em `/option/search`). */
+  readonly artChampions: readonly FacetOption[];
   readonly formats: readonly FacetOption[];
 }
 
@@ -74,6 +76,9 @@ export function buildFacets(
     ),
     rarities,
     sets,
+    artChampions: [...used((card) => card.editions.flatMap((edition) => edition.champions ?? []))]
+      .sort((a, b) => a.localeCompare(b, 'en'))
+      .map((name) => ({ value: name, label: name, short: null })),
     formats: group('gameFormat').map(toFacet),
   };
 }

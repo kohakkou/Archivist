@@ -451,6 +451,7 @@ export const ptBR: Messages = {
     rarity: 'Raridade (qualquer edição)',
     set: 'Coleção (qualquer edição)',
     allSets: 'Todas',
+    artChampion: 'Champion na arte',
     hideBanned: 'Ocultar cartas banidas em',
     noFormat: 'Nenhum formato',
   },

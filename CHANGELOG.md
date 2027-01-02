@@ -34,6 +34,12 @@ internos (`core`, `gatcg-api`, `server`) não são publicados e ficam em
 As versões anteriores a 0.4.5 foram atribuídas em 2026-11-19, a partir
 do histórico da `main`, quando a versão passou a aparecer no site.
 
+## 3.8.0 (2027-01-02)
+
+-   **Champion na arte:** novo filtro no catálogo e na busca dos editores, com os Champions que
+    aparecem na ilustração, segundo os dados oficiais. A carta é mostrada na edição que tem essa
+    arte, e dá para escolher mais de um Champion ou combinar com os outros filtros.
+
 ## 3.7.0 (2026-12-25)
 
 -   **Código:** revisão geral do site. O que decks, wantlists, tierlists, binders e torneios
